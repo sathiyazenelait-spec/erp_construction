@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import LinkComponent from "next/link";
 import {
   LayoutDashboard, Target, TrendingUp, FileText, Users, Megaphone, FolderKanban, FileEdit,
-  BarChart3, Bot, Trophy, Settings, LogOut, Building2, Bell, Calendar
+  BarChart3, Bot, Trophy, Settings, LogOut, Building2, Bell, Calendar, X, CheckCheck, Clock, ShieldAlert
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
 
@@ -26,9 +26,59 @@ export default function BDDLayout({ children }: { children: React.ReactNode }) {
   const [profileName, setProfileName] = useState("");
   const [avatarInitials, setAvatarInitials] = useState("");
   const [sidebarMenus, setSidebarMenus] = useState("");
-  const [headerDate, setHeaderDate] = useState("Wednesday, 28 May 2025");
+  const [headerDate, setHeaderDate] = useState("28 November 2026, Saturday");
   const [loading, setLoading] = useState(true);
   const [tier, setTier] = useState<string>("");
+
+  // Notification States
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState([
+    {
+      id: 1,
+      title: "New High-Value Lead",
+      message: "Ravi Kumar registered interest in High-Rise Tower project (Budget: ₹80L - 1.2Cr).",
+      time: "10 mins ago",
+      unread: true,
+      href: "/business-director/leads",
+      type: "lead"
+    },
+    {
+      id: 2,
+      title: "Tender Bid Shortlisted (L1)",
+      message: "State PWD Metro Flyover tender (₹ 45.0 Cr) shortlisted for commercial opening.",
+      time: "45 mins ago",
+      unread: true,
+      href: "/business-director/tenders",
+      type: "tender"
+    },
+    {
+      id: 3,
+      title: "Commercial Proposal Under Review",
+      message: "IT Park Phase-1 proposal (₹ 20.0 Cr) reviewed by ABC Developers board.",
+      time: "2 hours ago",
+      unread: true,
+      href: "/business-director/proposals",
+      type: "proposal"
+    },
+    {
+      id: 4,
+      title: "New Opportunity Registered",
+      message: "Villa Community project in Coimbatore added to pipeline with 60% win probability.",
+      time: "5 hours ago",
+      unread: false,
+      href: "/business-director/opportunities",
+      type: "opportunity"
+    },
+    {
+      id: 5,
+      title: "Monthly Revenue Quota",
+      message: "Sales team reached 83% of monthly bookings target (₹ 12.4 Cr / ₹ 15.0 Cr).",
+      time: "1 day ago",
+      unread: false,
+      href: "/business-director/targets",
+      type: "target"
+    }
+  ]);
 
   useEffect(() => {
     const s = getSession();
@@ -37,9 +87,22 @@ export default function BDDLayout({ children }: { children: React.ReactNode }) {
       setRole(s.role);
     }
     setTier((localStorage.getItem("selected_login_tier") || "Enterprise").toLowerCase());
+
+    // Format current live date
+    try {
+      const now = new Date();
+      const formatted = now.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        weekday: "long"
+      });
+      setHeaderDate(formatted);
+    } catch (e) {}
+
     const orgId = s?.organizationId || 1;
     const token = localStorage.getItem("buildcon_token");
-    fetch(`https://erp-construction.onrender.com/api/business-director/dashboard/org/${orgId}`, {
+    fetch(`http://localhost:8081/api/business-director/dashboard/org/${orgId}`, {
       headers: { "Authorization": `Bearer ${token}` }
     })
       .then((res) => res.json())
@@ -213,10 +276,99 @@ export default function BDDLayout({ children }: { children: React.ReactNode }) {
                 <Calendar className="h-3.5 w-3.5 text-blue-400" />
                 {headerDate}
               </div>
-              <button className="relative p-2 rounded-lg bg-[#111C30] border border-slate-850 text-slate-300 hover:bg-slate-800">
-                <Bell className="h-4 w-4" />
-                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500"></span>
-              </button>
+              {/* Notification Bell & Dropdown */}
+              <div className="relative">
+                <button 
+                  onClick={() => setShowNotifications(!showNotifications)}
+                  className="relative p-2 rounded-lg bg-[#111C30] hover:bg-slate-800 border border-slate-850 text-slate-300 hover:text-white transition cursor-pointer"
+                  title="Notifications"
+                >
+                  <Bell className="h-4 w-4" />
+                  {notifications.filter((n) => n.unread).length > 0 && (
+                    <>
+                      <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500 animate-ping"></span>
+                      <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500"></span>
+                    </>
+                  )}
+                </button>
+
+                {showNotifications && (
+                  <div className="absolute right-0 top-11 w-80 sm:w-96 bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-4 z-50 text-slate-200 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs text-white">BD Executive Notifications</span>
+                        <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30">
+                          {notifications.filter((n) => n.unread).length} New
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))}
+                          className="text-[10px] text-blue-400 hover:text-blue-300 hover:underline px-1.5 py-0.5 cursor-pointer font-medium"
+                        >
+                          Mark all read
+                        </button>
+                        <button
+                          onClick={() => setShowNotifications(false)}
+                          className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 max-h-80 overflow-y-auto pr-1 divide-y divide-slate-800/60">
+                      {notifications.map((n) => (
+                        <div
+                          key={n.id}
+                          onClick={() => {
+                            setNotifications((prev) =>
+                              prev.map((item) => (item.id === n.id ? { ...item, unread: false } : item))
+                            );
+                            setShowNotifications(false);
+                            router.push(n.href);
+                          }}
+                          className={`pt-2.5 pb-2 px-2.5 rounded-xl transition cursor-pointer flex items-start gap-2.5 group ${
+                            n.unread ? "bg-slate-800/40 hover:bg-slate-800/70" : "hover:bg-slate-800/20 opacity-80 hover:opacity-100"
+                          }`}
+                        >
+                          <div className="mt-0.5 p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 group-hover:bg-blue-500/20 transition shrink-0">
+                            {n.type === "lead" && <Target className="w-3.5 h-3.5 text-emerald-400" />}
+                            {n.type === "tender" && <Trophy className="w-3.5 h-3.5 text-yellow-400" />}
+                            {n.type === "proposal" && <FileEdit className="w-3.5 h-3.5 text-blue-400" />}
+                            {n.type === "opportunity" && <FolderKanban className="w-3.5 h-3.5 text-cyan-400" />}
+                            {n.type === "target" && <TrendingUp className="w-3.5 h-3.5 text-violet-400" />}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-xs font-bold text-white group-hover:text-cyan-300 transition-colors truncate">
+                                {n.title}
+                              </span>
+                              <span className="text-[10px] text-slate-500 whitespace-nowrap font-mono">{n.time}</span>
+                            </div>
+                            <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-2 leading-relaxed">
+                              {n.message}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-800 mt-2 text-center">
+                      <button
+                        onClick={() => {
+                          setShowNotifications(false);
+                          router.push("/business-director/leads");
+                        }}
+                        className="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold hover:underline cursor-pointer"
+                      >
+                        View All Pipeline Leads & Deals →
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 

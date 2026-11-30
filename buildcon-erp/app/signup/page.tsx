@@ -109,7 +109,7 @@ export default function Signup() {
         roleSegment = "admin";
       }
 
-      const endpoint = `https://erp-construction.onrender.com/api/${roleSegment}/signup`;
+      const endpoint = `http://localhost:8081/api/${roleSegment}/signup`;
       const payload = { username, email, password, role, organizationId };
 
       const res = await fetch(endpoint, {

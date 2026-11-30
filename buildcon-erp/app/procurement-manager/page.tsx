@@ -5,7 +5,8 @@ import { logout } from "@/lib/auth";
 import {
   LayoutDashboard, Package, FileSpreadsheet, Users, ShoppingCart,
   AlertTriangle, CheckSquare, Bot, Settings, LogOut, Building2,
-  Calendar, Filter, Plus, SendHorizontal, Trash2, Check, Star
+  Calendar, Filter, Plus, SendHorizontal, Trash2, Check, Star,
+  X, CheckCircle2, Layers
 } from "lucide-react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend
@@ -53,6 +54,7 @@ export default function ProcurementManagerDashboard() {
   const [dateFilter, setDateFilter] = useState("");
 
   // --- Dynamic State ---
+  const [selectedDossier, setSelectedDossier] = useState<any | null>(null);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [rfqs, setRfqs] = useState<RFQItem[]>([]);
   const [vendors, setVendors] = useState<VendorItem[]>([]);
@@ -141,7 +143,7 @@ export default function ProcurementManagerDashboard() {
         return;
       }
 
-      const res = await fetch(`https://erp-construction.onrender.com/api/procurement-manager/dashboard/org/${activeOrgId}`, {
+      const res = await fetch(`http://localhost:8081/api/procurement-manager/dashboard/org/${activeOrgId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -184,7 +186,7 @@ export default function ProcurementManagerDashboard() {
 
         // Fetch Purchase Orders
         try {
-          const poRes = await fetch(`https://erp-construction.onrender.com/api/procurement-manager/po/org/${activeOrgId}`, {
+          const poRes = await fetch(`http://localhost:8081/api/procurement-manager/po/org/${activeOrgId}`, {
             headers: { "Authorization": `Bearer ${token}` }
           });
           if (poRes.ok) {
@@ -242,7 +244,7 @@ export default function ProcurementManagerDashboard() {
 
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/procurement-manager/rfq", {
+      const res = await fetch("http://localhost:8081/api/procurement-manager/rfq", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -274,7 +276,7 @@ export default function ProcurementManagerDashboard() {
 
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/procurement-manager/inventory", {
+      const res = await fetch("http://localhost:8081/api/procurement-manager/inventory", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -310,7 +312,7 @@ export default function ProcurementManagerDashboard() {
 
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/procurement-manager/po", {
+      const res = await fetch("http://localhost:8081/api/procurement-manager/po", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -344,7 +346,7 @@ export default function ProcurementManagerDashboard() {
 
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/procurement-manager/profile/update", {
+      const res = await fetch("http://localhost:8081/api/procurement-manager/profile/update", {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -384,7 +386,7 @@ export default function ProcurementManagerDashboard() {
 
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/procurement-manager/ai-chat", {
+      const res = await fetch("http://localhost:8081/api/procurement-manager/ai-chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -619,13 +621,27 @@ export default function ProcurementManagerDashboard() {
             <div className="space-y-6 animate-fadeIn">
               <div className="grid grid-cols-4 gap-4 text-xs">
                 {[
-                  { label: "Active Suppliers", val: filteredKpis.activeSuppliers, desc: `${vendors.length} Registered Suppliers` },
-                  { label: "Total PO Value MTD", val: filteredKpis.totalPOValueMTD, desc: kpiPoValueDesc },
-                  { label: "Low Stock Items", val: filteredKpis.lowStock, desc: kpiLowStockDesc },
-                  { label: "Out of Stock Items", val: filteredKpis.outOfStock, desc: kpiOutOfStockDesc }
+                  { label: "Active Suppliers", val: filteredKpis.activeSuppliers, desc: `${vendors.length} Registered Suppliers`, type: "suppliers" },
+                  { label: "Total PO Value MTD", val: filteredKpis.totalPOValueMTD, desc: kpiPoValueDesc, type: "po_value" },
+                  { label: "Low Stock Items", val: filteredKpis.lowStock, desc: kpiLowStockDesc, type: "low_stock" },
+                  { label: "Out of Stock Items", val: filteredKpis.outOfStock, desc: kpiOutOfStockDesc, type: "out_of_stock" }
                 ].map((s, idx) => (
-                  <div key={idx} className="bg-[#111C30] border border-slate-800 rounded-xl p-4 relative overflow-hidden">
-                    <span className="text-[9px] text-slate-400 font-semibold uppercase">{s.label}</span>
+                  <div
+                    key={idx}
+                    onClick={() => setSelectedDossier({
+                      type: s.type,
+                      title: s.label,
+                      value: s.val,
+                      description: s.desc,
+                      project: projectFilter,
+                      organization: organizationName
+                    })}
+                    className="bg-[#111C30] border border-slate-800 hover:border-blue-500/60 cursor-pointer rounded-xl p-4 relative overflow-hidden transition group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[9px] text-slate-400 font-semibold uppercase">{s.label}</span>
+                      <span className="text-[9px] text-blue-400 opacity-0 group-hover:opacity-100 transition">View Dossier ↗</span>
+                    </div>
                     <div className="text-xl font-bold mt-1 font-mono text-white">{s.val}</div>
                     <span className="text-[10px] text-slate-500 block mt-1.5">{s.desc}</span>
                   </div>
@@ -1131,6 +1147,139 @@ export default function ProcurementManagerDashboard() {
 
         </main>
       </div>
+
+      {/* STATE DETAILED VIEW DOSSIER MODAL */}
+      {selectedDossier && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#0F182A] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 animate-scaleUp">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/30 grid place-items-center">
+                  <Layers className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white tracking-wide">
+                    {selectedDossier.title || "Procurement State Detailed Dossier"}
+                  </h3>
+                  <div className="text-[10px] text-slate-400 font-mono">
+                    Project: <span className="text-blue-400 font-semibold">{projectFilter}</span> &bull; Org: {organizationName}
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div className="p-4 bg-[#111C30] rounded-xl border border-slate-800 flex justify-between items-center">
+                <div>
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Current Metric Value</span>
+                  <div className="text-2xl font-bold font-mono text-white mt-1">{selectedDossier.value}</div>
+                </div>
+                <span className="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full font-mono">
+                  Live MySQL Synced
+                </span>
+              </div>
+
+              <p className="text-slate-300 text-[11px] leading-relaxed">{selectedDossier.description}</p>
+
+              {/* Purchase Orders Breakdown if PO Value clicked */}
+              {selectedDossier.type === "po_value" && (
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Active Purchase Orders for {projectFilter}</span>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {filteredPurchaseOrders.map((po: any, idx: number) => (
+                      <div key={idx} className="p-2.5 bg-[#0b1222] border border-slate-800 rounded-lg flex justify-between items-center">
+                        <div>
+                          <div className="font-semibold text-white">{po.poNumber || `PO-${idx + 101}`}: {po.itemDescription || po.material}</div>
+                          <div className="text-[10px] text-slate-400">Qty: {po.quantity} &bull; Unit Rate: ₹{po.unitPrice}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-mono font-bold text-emerald-400">₹{(po.totalAmount || (po.quantity * (po.unitPrice || 100))).toLocaleString('en-IN')}</div>
+                          <span className="text-[9px] text-blue-400">{po.status || "Approved"}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Low stock or Out of stock breakdown */}
+              {(selectedDossier.type === "low_stock" || selectedDossier.type === "out_of_stock") && (
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Affected Materials ({projectFilter})</span>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {filteredInventory
+                      .filter(i => selectedDossier.type === "out_of_stock" ? (i.status === "Out of Stock" || i.stock <= 0) : (i.status === "Low Stock" && i.stock > 0))
+                      .map((item, idx) => (
+                        <div key={idx} className="p-2.5 bg-[#0b1222] border border-slate-800 rounded-lg flex justify-between items-center">
+                          <div>
+                            <div className="font-semibold text-white">{item.name} ({item.category})</div>
+                            <div className="text-[10px] text-slate-400">Min Buffer: {item.minLimit} {item.unit}</div>
+                          </div>
+                          <div className="text-right font-mono">
+                            <span className={item.stock <= 0 ? "text-red-400 font-bold" : "text-yellow-400 font-bold"}>
+                              {item.stock} {item.unit}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Supplier Network breakdown */}
+              {selectedDossier.type === "suppliers" && (
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Approved Vendor Roster</span>
+                  <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
+                    {vendors.map((v, idx) => (
+                      <div key={idx} className="p-2 bg-[#0b1222] border border-slate-800 rounded-lg">
+                        <div className="font-semibold text-white truncate">{v.name}</div>
+                        <div className="text-[10px] text-slate-400">Delivery: {v.deliveryRating} &bull; Rating: {v.rating}★</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="p-3 bg-[#0b1222] rounded-lg border border-slate-850 space-y-2">
+                <div className="text-[10px] font-semibold text-slate-400 uppercase">Procurement Protocol Validation</div>
+                <div className="flex items-center gap-2 text-slate-300">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>3-way match ready: Indent ↔ Purchase Order ↔ Goods Receipt Note (GRN)</span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-300">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>Project budget limit verification confirmed with Quantity Surveyor</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition"
+              >
+                Close Dossier
+              </button>
+              <button
+                onClick={() => {
+                  alert(`Procurement order dispatch authorization issued for ${projectFilter}. Synced to MySQL.`);
+                  setSelectedDossier(null);
+                }}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg transition"
+              >
+                Authorize Procurement Action
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

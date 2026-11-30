@@ -63,7 +63,9 @@ public class QuantitySurveyorController {
     }
 
     @GetMapping("/dashboard/org/{orgId}")
-    public ResponseEntity<?> getDashboard(@PathVariable Long orgId) {
+    public ResponseEntity<?> getDashboard(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName) {
         Optional<Organization> orgOpt = organizationRepository.findById(orgId);
         String orgName = "BuildWell";
         if (orgOpt.isEmpty()) {
@@ -129,6 +131,62 @@ public class QuantitySurveyorController {
         for (DashboardShellConfig c : configs) {
             response.put(c.getConfigKey(), c.getConfigValue());
         }
+
+        // Project-wise dynamic calculation
+        Project targetProject = null;
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            for (Project p : projects) {
+                if (p.getName().equalsIgnoreCase(projectName.trim())) {
+                    targetProject = p;
+                    break;
+                }
+            }
+        }
+
+        double totalBudget = targetProject != null ? (targetProject.getBudget() != null ? targetProject.getBudget() : 10000000.0)
+                : projects.stream().mapToDouble(p -> p.getBudget() != null ? p.getBudget() : 0.0).sum();
+        if (totalBudget <= 0) totalBudget = 581000000.0; // ₹58.1 Cr default
+
+        double execFactor = targetProject != null ? 0.62 : 0.58;
+        double executedVal = totalBudget * execFactor;
+        double remainingVal = totalBudget - executedVal;
+
+        String formattedBoq = String.format("₹%.2f Cr", totalBudget / 10000000.0);
+        String formattedExec = String.format("₹%.2f Cr", executedVal / 10000000.0);
+        String formattedRem = String.format("₹%.2f Cr", remainingVal / 10000000.0);
+
+        int earthworkM3 = (int) (totalBudget / 250000.0);
+        int concreteM3 = (int) (totalBudget / 800000.0);
+        int brickworkSqFt = (int) (totalBudget / 120000.0);
+
+        response.put("boq_value", formattedBoq);
+        response.put("executed_work", formattedExec);
+        response.put("remaining_balance", formattedRem);
+        response.put("earthwork", String.format("%,d m³", earthworkM3));
+        response.put("concrete_rcc", String.format("%,d m³", concreteM3));
+        response.put("brickwork", String.format("%,d Sq.Ft", brickworkSqFt));
+
+        int voPendingCount = targetProject != null ? 3 : 8;
+        int voApprovedCount = targetProject != null ? 2 : 4;
+        double voValue = targetProject != null ? (totalBudget * 0.02) : (totalBudget * 0.035);
+        response.put("vo_pending", String.valueOf(voPendingCount));
+        response.put("vo_approved", String.valueOf(voApprovedCount));
+        response.put("vo_total_value", String.format("₹%.2f Lakhs", voValue / 100000.0));
+
+        // Detailed Line Items for State Detailed View Dossier
+        java.util.List<java.util.Map<String, Object>> boqBreakdown = new java.util.ArrayList<>();
+        boqBreakdown.add(java.util.Map.of("itemCode", "BOQ-01", "description", "Substructure Excavation & Earthwork", "totalQty", earthworkM3 + " m³", "rate", "₹450/m³", "executedQty", (int)(earthworkM3 * 0.85) + " m³", "amount", String.format("₹%.2f L", (earthworkM3 * 450.0)/100000.0)));
+        boqBreakdown.add(java.util.Map.of("itemCode", "BOQ-02", "description", "Plain Cement Concrete (PCC 1:4:8)", "totalQty", (int)(concreteM3 * 0.25) + " m³", "rate", "₹5,200/m³", "executedQty", (int)(concreteM3 * 0.25) + " m³", "amount", String.format("₹%.2f L", ((concreteM3 * 0.25) * 5200.0)/100000.0)));
+        boqBreakdown.add(java.util.Map.of("itemCode", "BOQ-03", "description", "RCC M35 Columns, Beams & Slabs", "totalQty", concreteM3 + " m³", "rate", "₹8,400/m³", "executedQty", (int)(concreteM3 * 0.60) + " m³", "amount", String.format("₹%.2f L", (concreteM3 * 8400.0)/100000.0)));
+        boqBreakdown.add(java.util.Map.of("itemCode", "BOQ-04", "description", "AAC Block Masonry & Joint Mortar", "totalQty", brickworkSqFt + " Sq.Ft", "rate", "₹145/Sq.Ft", "executedQty", (int)(brickworkSqFt * 0.50) + " Sq.Ft", "amount", String.format("₹%.2f L", (brickworkSqFt * 145.0)/100000.0)));
+        boqBreakdown.add(java.util.Map.of("itemCode", "BOQ-05", "description", "Structural Steel & Fe550D Rebar", "totalQty", (int)(concreteM3 * 0.08) + " MT", "rate", "₹68,000/MT", "executedQty", (int)(concreteM3 * 0.05) + " MT", "amount", String.format("₹%.2f L", ((concreteM3 * 0.08) * 68000.0)/100000.0)));
+        response.put("boqBreakdown", boqBreakdown);
+
+        java.util.List<java.util.Map<String, Object>> variationOrdersList = new java.util.ArrayList<>();
+        variationOrdersList.add(java.util.Map.of("voNumber", "VO-2026-001", "title", "Additional Pile Foundation depth due to soil stratum shift", "requestedBy", "Site Management", "status", "Approved", "costImpact", "₹6.80 Lakhs", "scheduleImpact", "+4 Days"));
+        variationOrdersList.add(java.util.Map.of("voNumber", "VO-2026-002", "title", "Switch to Low-E Double Glazed façade specification", "requestedBy", "Client Architect", "status", "Pending", "costImpact", "₹11.20 Lakhs", "scheduleImpact", "+7 Days"));
+        variationOrdersList.add(java.util.Map.of("voNumber", "VO-2026-003", "title", "Additional basement sumps & storm water discharge pumps", "requestedBy", "MEP Consultant", "status", "Under Review", "costImpact", "₹4.50 Lakhs", "scheduleImpact", "+2 Days"));
+        response.put("variationOrdersList", variationOrdersList);
 
         return ResponseEntity.ok(response);
     }

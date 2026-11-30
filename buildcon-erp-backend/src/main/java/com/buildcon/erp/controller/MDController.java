@@ -239,14 +239,29 @@ public class MDController {
         return ResponseEntity.ok(Map.of("response", response));
     }
 
-    @GetMapping("/executive/metrics")
-    public ResponseEntity<?> getExecutiveMetrics(Principal principal) {
-        String username = principal.getName();
-        MD md = mdRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("Managing Director not found"));
+    @GetMapping({"/executive/metrics", "/executive/metrics/org/{orgId}"})
+    public ResponseEntity<?> getExecutiveMetrics(@PathVariable(required = false) Long orgId, Principal principal) {
+        if (orgId == null && principal != null) {
+            String username = principal.getName();
+            Optional<MD> mdOpt = mdRepository.findByUsername(username);
+            if (mdOpt.isPresent()) {
+                orgId = mdOpt.get().getOrganizationId();
+            }
+        }
+        if (orgId == null) {
+            orgId = 1L;
+        }
 
-        Long orgId = md.getOrganizationId();
-        List<Project> projects = orgId != null ? projectRepository.findByOrganizationId(orgId) : List.of();
+        Optional<Organization> orgOpt = organizationRepository.findById(orgId);
+        String orgName = orgOpt.map(Organization::getName).filter(n -> !n.isBlank()).orElse("BuildWell Constructions Ltd");
+
+        List<Project> projects = projectRepository.findByOrganizationId(orgId);
+        if (projects.isEmpty()) {
+            projects = projectRepository.findByOrganizationId(1L);
+            if (projects.isEmpty()) {
+                projects = projectRepository.findAll();
+            }
+        }
 
         double healthIndex = 94.2;
         double targetEfficiency = 98.4;
@@ -260,17 +275,21 @@ public class MDController {
         timeline.add(Map.of("m", "Apr", "index", 91));
         timeline.add(Map.of("m", "May", "index", 92));
 
+        int count = projects.size();
+        int onTrackCount = 0;
+        int criticalCount = 0;
+        int delayedCount = 0;
+        double totalBudget = 0;
+
         if (!projects.isEmpty()) {
             double totalProgress = 0;
-            int onTrackCount = 0;
-            double totalBudget = 0;
-            int criticalCount = 0;
-            int delayedCount = 0;
 
             for (Project p : projects) {
                 double progress = 0;
                 try {
-                    if (p.getWorkforceDetails() != null) {
+                    if (p.getActualProgress() != null) {
+                        progress = p.getActualProgress();
+                    } else if (p.getWorkforceDetails() != null) {
                         progress = Double.parseDouble(p.getWorkforceDetails());
                     }
                 } catch (NumberFormatException ignored) {}
@@ -279,20 +298,19 @@ public class MDController {
                 totalBudget += p.getBudget() != null ? p.getBudget() : 0.0;
 
                 String status = p.getStatus() != null ? p.getStatus() : "";
-                if ("On Track".equalsIgnoreCase(status) || "Planning".equalsIgnoreCase(status)) {
+                if ("On Track".equalsIgnoreCase(status) || "Active".equalsIgnoreCase(status) || "Planning".equalsIgnoreCase(status)) {
                     onTrackCount++;
-                } else if ("Critical".equalsIgnoreCase(status)) {
+                } else if ("Critical".equalsIgnoreCase(status) || "Rejected".equalsIgnoreCase(status) || "Suspended".equalsIgnoreCase(status)) {
                     criticalCount++;
                 } else if ("Delayed".equalsIgnoreCase(status)) {
                     delayedCount++;
                 }
             }
 
-            int count = projects.size();
-            healthIndex = 100.0 - (criticalCount * 15.0) - (delayedCount * 5.0);
+            healthIndex = 100.0 - (criticalCount * 10.0) - (delayedCount * 2.5);
             if (healthIndex < 20.0) healthIndex = 20.0;
 
-            targetEfficiency = ((double) onTrackCount / count) * 100.0;
+            targetEfficiency = count > 0 ? ((double) onTrackCount / count) * 100.0 : 0.0;
 
             double budgetInCr = totalBudget > 1000 ? totalBudget / 10000000.0 : totalBudget;
             totalProfitForecast = budgetInCr * 0.15;
@@ -309,11 +327,19 @@ public class MDController {
         timeline.add(Map.of("m", "Jun", "index", (int) Math.round(healthIndex)));
 
         Map<String, Object> response = new HashMap<>();
+        response.put("organizationName", orgName);
+        response.put("organizationId", orgId);
         response.put("healthIndex", String.format("%.1f%%", healthIndex));
         response.put("targetEfficiency", String.format("%.1f%%", targetEfficiency));
         response.put("totalProfitForecast", String.format("₹ %.1f Cr", totalProfitForecast));
         response.put("operationSpeedIndex", speedIndex);
         response.put("timeline", timeline);
+        response.put("projects", projects);
+        response.put("totalProjects", count);
+        response.put("onTrackCount", onTrackCount);
+        response.put("delayedCount", delayedCount);
+        response.put("criticalCount", criticalCount);
+        response.put("totalBudgetCr", String.format("₹ %.2f Cr", totalBudget / 10000000.0));
 
         return ResponseEntity.ok(response);
     }

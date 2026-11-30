@@ -46,7 +46,7 @@ export default function DemoModal({ isOpen, onClose }: DemoModalProps) {
         chairmanPhone: chairmanPhone.trim()
       };
 
-      const res = await fetch("https://erp-construction.onrender.com/api/organizations", {
+      const res = await fetch("http://localhost:8081/api/organizations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)

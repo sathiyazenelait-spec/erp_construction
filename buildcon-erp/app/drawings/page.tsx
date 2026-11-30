@@ -239,6 +239,12 @@ export default function DrawingsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
   const [orgId, setOrgId] = useState<number>(1);
+  const [userName, setUserName] = useState<string>("Chairman");
+  const [userRole, setUserRole] = useState<string>("Executive Board");
+
+  // Detailed Modal states
+  const [activeKpiModal, setActiveKpiModal] = useState<"TOTAL_BLUEPRINTS" | "RELEASED_IFC" | "UNDER_REVIEW" | "ACTIVE_CLASHES" | "AI_DELAY_RISK" | null>(null);
+  const [detailModalDrawing, setDetailModalDrawing] = useState<DrawingRecord | null>(null);
 
   // Modals & Viewer
   const [selectedDrawing, setSelectedDrawing] = useState<DrawingRecord | null>(null);
@@ -266,6 +272,17 @@ export default function DrawingsPage() {
   });
 
   useEffect(() => {
+    try {
+      const s = getSession();
+      if (s) {
+        if (s.organizationId) setOrgId(s.organizationId);
+        if (s.name) setUserName(s.name);
+        if (s.role) {
+          const roleClean = s.role.replace(/-/g, " ").replace(/\b\w/g, (l: string) => l.toUpperCase());
+          setUserRole(roleClean);
+        }
+      }
+    } catch {}
     fetchData();
   }, [orgId]);
 
@@ -305,40 +322,58 @@ export default function DrawingsPage() {
   // Handle Approve
   async function handleApprove(id: number) {
     try {
+      const approverName = userRole.toLowerCase().includes("chairman")
+        ? `Chairman (${userName || "Executive Board"})`
+        : `${userName || "Er. V. Ramanathan"} (${userRole || "Chief Structural Consultant"})`;
+
       const res = await fetch(`http://localhost:8081/api/drawings/${id}/approve`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ approvedBy: "Er. V. Ramanathan (Chief Structural Consultant)" })
+        body: JSON.stringify({ approvedBy: approverName })
       });
       if (res.ok) {
         const updated = await res.json();
-        setDrawings(drawings.map(d => (d.id === id ? updated : d)));
+        setDrawings(prev => prev.map(d => (d.id === id ? updated : d)));
+        if (selectedDrawing?.id === id) setSelectedDrawing(updated);
+        if (detailModalDrawing?.id === id) setDetailModalDrawing(updated);
       } else {
-        setDrawings(drawings.map(d => (d.id === id ? { ...d, status: "APPROVED_FOR_CONSTRUCTION", approvedBy: "Er. V. Ramanathan" } : d)));
+        setDrawings(prev => prev.map(d => (d.id === id ? { ...d, status: "APPROVED_FOR_CONSTRUCTION", approvedBy: approverName } : d)));
+        if (detailModalDrawing?.id === id) {
+          setDetailModalDrawing(prev => prev ? { ...prev, status: "APPROVED_FOR_CONSTRUCTION", approvedBy: approverName } : null);
+        }
       }
     } catch {
-      setDrawings(drawings.map(d => (d.id === id ? { ...d, status: "APPROVED_FOR_CONSTRUCTION", approvedBy: "Er. V. Ramanathan" } : d)));
+      setDrawings(prev => prev.map(d => (d.id === id ? { ...d, status: "APPROVED_FOR_CONSTRUCTION", approvedBy: "Er. V. Ramanathan" } : d)));
     }
   }
 
   // Handle Reject
   async function handleReject(id: number) {
-    const reason = prompt("Enter revision remarks for rejection:", "Dimension clash on Grid D-2 needs correction.");
+    const reason = prompt("Enter revision remarks for rejection:", "Dimension clash or design revision requested by Executive Review.");
     if (!reason) return;
     try {
+      const rejectorName = userRole.toLowerCase().includes("chairman")
+        ? `Chairman (${userName || "Executive Board"})`
+        : `${userName || "QA/QC Lead"} (${userRole || "Engineering Review"})`;
+
       const res = await fetch(`http://localhost:8081/api/drawings/${id}/reject`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ remarks: reason, rejectedBy: "QA/QC Lead" })
+        body: JSON.stringify({ remarks: reason, rejectedBy: rejectorName })
       });
       if (res.ok) {
         const updated = await res.json();
-        setDrawings(drawings.map(d => (d.id === id ? updated : d)));
+        setDrawings(prev => prev.map(d => (d.id === id ? updated : d)));
+        if (selectedDrawing?.id === id) setSelectedDrawing(updated);
+        if (detailModalDrawing?.id === id) setDetailModalDrawing(updated);
       } else {
-        setDrawings(drawings.map(d => (d.id === id ? { ...d, status: "REJECTED", revisionNotes: reason } : d)));
+        setDrawings(prev => prev.map(d => (d.id === id ? { ...d, status: "REJECTED", revisionNotes: reason } : d)));
+        if (detailModalDrawing?.id === id) {
+          setDetailModalDrawing(prev => prev ? { ...prev, status: "REJECTED", revisionNotes: reason } : null);
+        }
       }
     } catch {
-      setDrawings(drawings.map(d => (d.id === id ? { ...d, status: "REJECTED", revisionNotes: reason } : d)));
+      setDrawings(prev => prev.map(d => (d.id === id ? { ...d, status: "REJECTED", revisionNotes: reason } : d)));
     }
   }
 
@@ -525,52 +560,82 @@ export default function DrawingsPage() {
 
       {/* Main Container */}
       <main className="flex-1 p-6 max-w-7xl mx-auto w-full space-y-6">
-        {/* KPI Summary Cards */}
+        {/* KPI Summary Cards - Interactive with MySQL Detailed Views */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+          <div
+            onClick={() => setActiveKpiModal("TOTAL_BLUEPRINTS")}
+            className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-sky-500/50 hover:bg-slate-900 cursor-pointer transition shadow-lg group"
+          >
             <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
-              <span>Total Blueprints</span>
-              <Layers className="w-4 h-4 text-sky-400" />
+              <span className="group-hover:text-sky-300 font-medium">Total Blueprints</span>
+              <Layers className="w-4 h-4 text-sky-400 group-hover:scale-110 transition" />
             </div>
-            <div className="text-2xl font-bold text-white">{totalDrawings}</div>
+            <div className="text-2xl font-bold text-white font-mono">{totalDrawings}</div>
             <div className="text-[11px] text-slate-400 mt-1">Arch, Struct, MEP, HVAC</div>
+            <div className="text-[9px] text-sky-400 font-bold mt-2 flex items-center gap-1 group-hover:underline">
+              Click for Detailed Breakdown →
+            </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+          <div
+            onClick={() => setActiveKpiModal("RELEASED_IFC")}
+            className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-emerald-500/50 hover:bg-slate-900 cursor-pointer transition shadow-lg group"
+          >
             <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
-              <span>Released (IFC)</span>
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <span className="group-hover:text-emerald-300 font-medium">Released (IFC)</span>
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition" />
             </div>
-            <div className="text-2xl font-bold text-emerald-400">{approvedIfcCount}</div>
+            <div className="text-2xl font-bold text-emerald-400 font-mono">{approvedIfcCount}</div>
             <div className="text-[11px] text-emerald-400/80 mt-1">Approved for Construction</div>
+            <div className="text-[9px] text-emerald-400 font-bold mt-2 flex items-center gap-1 group-hover:underline">
+              Inspect Released Plans →
+            </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+          <div
+            onClick={() => setActiveKpiModal("UNDER_REVIEW")}
+            className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-amber-500/50 hover:bg-slate-900 cursor-pointer transition shadow-lg group"
+          >
             <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
-              <span>Under Review</span>
-              <Clock className="w-4 h-4 text-amber-400" />
+              <span className="group-hover:text-amber-300 font-medium">Under Review</span>
+              <Clock className="w-4 h-4 text-amber-400 group-hover:scale-110 transition" />
             </div>
-            <div className="text-2xl font-bold text-amber-400">{underReviewCount}</div>
+            <div className="text-2xl font-bold text-amber-400 font-mono">{underReviewCount}</div>
             <div className="text-[11px] text-slate-400 mt-1">Awaiting Lead Approval</div>
+            <div className="text-[9px] text-amber-400 font-bold mt-2 flex items-center gap-1 group-hover:underline">
+              Review & Authorize ({underReviewCount}) →
+            </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+          <div
+            onClick={() => setActiveKpiModal("ACTIVE_CLASHES")}
+            className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-rose-500/50 hover:bg-slate-900 cursor-pointer transition shadow-lg group"
+          >
             <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
-              <span>Active Clashes</span>
-              <AlertTriangle className="w-4 h-4 text-rose-400" />
+              <span className="group-hover:text-rose-300 font-medium">Active Clashes</span>
+              <AlertTriangle className="w-4 h-4 text-rose-400 group-hover:scale-110 transition" />
             </div>
-            <div className="text-2xl font-bold text-rose-400">{openClashesCount}</div>
+            <div className="text-2xl font-bold text-rose-400 font-mono">{openClashesCount}</div>
             <div className="text-[11px] text-rose-400/80 mt-1">MEP vs Structural Conflicts</div>
+            <div className="text-[9px] text-rose-400 font-bold mt-2 flex items-center gap-1 group-hover:underline">
+              Inspect Spatial Ledger →
+            </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
+          <div
+            onClick={() => setActiveKpiModal("AI_DELAY_RISK")}
+            className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-indigo-500/50 hover:bg-slate-900 cursor-pointer transition shadow-lg group"
+          >
             <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
-              <span>AI Delay Risk</span>
-              <TrendingUp className="w-4 h-4 text-indigo-400" />
+              <span className="group-hover:text-indigo-300 font-medium">AI Delay Risk</span>
+              <TrendingUp className="w-4 h-4 text-indigo-400 group-hover:scale-110 transition" />
             </div>
-            <div className="text-2xl font-bold text-indigo-400">{prediction?.delayRiskPercentage ?? 24.5}%</div>
+            <div className="text-2xl font-bold text-indigo-400 font-mono">{prediction?.delayRiskPercentage ?? 24.5}%</div>
             <div className="text-[11px] text-indigo-400/80 mt-1">
               {prediction ? `+${prediction.predictedDelayDays}d Bottleneck` : "+12d Bottleneck"}
+            </div>
+            <div className="text-[9px] text-indigo-400 font-bold mt-2 flex items-center gap-1 group-hover:underline">
+              Analyze Critical Path →
             </div>
           </div>
         </div>
@@ -687,7 +752,8 @@ export default function DrawingsPage() {
               return (
                 <div
                   key={d.id}
-                  className="rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition flex flex-col justify-between overflow-hidden group shadow-lg"
+                  onClick={() => setDetailModalDrawing(d)}
+                  className="rounded-xl bg-slate-900/80 border border-slate-800 hover:border-sky-500/50 transition flex flex-col justify-between overflow-hidden group shadow-lg cursor-pointer hover:shadow-cyan-950/40 hover:shadow-xl"
                 >
                   <div className="p-5 space-y-4">
                     {/* Header */}
@@ -1579,6 +1645,476 @@ export default function DrawingsPage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* =========================================================================
+          INTERACTIVE KPI DETAIL MODAL (TOTAL / RELEASED / REVIEW / CLASHES / AI)
+         ========================================================================= */}
+      {activeKpiModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+          <div className="bg-[#0B132B] border border-cyan-500/30 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-5 text-slate-100">
+            {/* Modal Header */}
+            <div className="flex items-start justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-cyan-500/10 border border-cyan-500/30 rounded-xl text-cyan-400">
+                  {activeKpiModal === "TOTAL_BLUEPRINTS" && <Layers className="w-6 h-6" />}
+                  {activeKpiModal === "RELEASED_IFC" && <CheckCircle2 className="w-6 h-6 text-emerald-400" />}
+                  {activeKpiModal === "UNDER_REVIEW" && <Clock className="w-6 h-6 text-amber-400" />}
+                  {activeKpiModal === "ACTIVE_CLASHES" && <AlertTriangle className="w-6 h-6 text-rose-400" />}
+                  {activeKpiModal === "AI_DELAY_RISK" && <TrendingUp className="w-6 h-6 text-indigo-400" />}
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-white">
+                    {activeKpiModal === "TOTAL_BLUEPRINTS" && `Total Blueprints Repository (${drawings.length} Plans)`}
+                    {activeKpiModal === "RELEASED_IFC" && `Released for Construction (IFC) (${approvedIfcCount} Plans)`}
+                    {activeKpiModal === "UNDER_REVIEW" && `Under Review & Executive Approvals (${underReviewCount} Plans)`}
+                    {activeKpiModal === "ACTIVE_CLASHES" && `Active Structural & MEP Clashes (${openClashesCount} Open)`}
+                    {activeKpiModal === "AI_DELAY_RISK" && "AI Predictive Delay & Critical Path Bottlenecks"}
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Live database synchronization with BuildWell Constructions Ltd (Org #{orgId})
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setActiveKpiModal(null)}
+                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Content for TOTAL_BLUEPRINTS */}
+            {activeKpiModal === "TOTAL_BLUEPRINTS" && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-4 gap-2 text-xs">
+                  <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 text-center">
+                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Architectural</span>
+                    <span className="text-base font-bold text-sky-400 font-mono">
+                      {drawings.filter(d => d.category === "ARCHITECTURAL" || d.discipline?.toLowerCase().includes("arch")).length}
+                    </span>
+                  </div>
+                  <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 text-center">
+                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Structural RCC</span>
+                    <span className="text-base font-bold text-amber-400 font-mono">
+                      {drawings.filter(d => d.category === "STRUCTURAL" || d.discipline?.toLowerCase().includes("struct")).length}
+                    </span>
+                  </div>
+                  <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 text-center">
+                    <span className="text-[10px] text-slate-400 uppercase font-bold block">HVAC Mech</span>
+                    <span className="text-base font-bold text-cyan-400 font-mono">
+                      {drawings.filter(d => d.category === "HVAC" || d.discipline?.toLowerCase().includes("hvac")).length}
+                    </span>
+                  </div>
+                  <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 text-center">
+                    <span className="text-[10px] text-slate-400 uppercase font-bold block">Plumbing & Fire</span>
+                    <span className="text-base font-bold text-rose-400 font-mono">
+                      {drawings.filter(d => d.category === "PLUMBING" || d.discipline?.toLowerCase().includes("plumb") || d.discipline?.toLowerCase().includes("fire")).length}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto border border-slate-800 rounded-xl">
+                  <table className="w-full text-xs text-left text-slate-300">
+                    <thead className="bg-slate-900 text-slate-400 text-[10px] uppercase">
+                      <tr>
+                        <th className="py-2.5 px-3">Drawing Number</th>
+                        <th className="py-2.5 px-3">Title</th>
+                        <th className="py-2.5 px-3">Discipline</th>
+                        <th className="py-2.5 px-3">Built-up</th>
+                        <th className="py-2.5 px-3">Status</th>
+                        <th className="py-2.5 px-3 text-right">Inspect</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {drawings.map(d => (
+                        <tr key={d.id} className="hover:bg-slate-900/40">
+                          <td className="py-2.5 px-3 font-mono font-bold text-sky-400">{d.drawingNumber}</td>
+                          <td className="py-2.5 px-3 font-medium text-white max-w-[200px] truncate">{d.title}</td>
+                          <td className="py-2.5 px-3 text-slate-400">{d.discipline}</td>
+                          <td className="py-2.5 px-3 font-mono">{d.builtupAreaSqft ? `${d.builtupAreaSqft.toLocaleString()} sqft` : "24,600 sqft"}</td>
+                          <td className="py-2.5 px-3">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              d.status === "APPROVED_FOR_CONSTRUCTION" ? "bg-emerald-500/10 text-emerald-400" : d.status === "REJECTED" ? "bg-rose-500/10 text-rose-400" : "bg-amber-500/10 text-amber-400"
+                            }`}>
+                              {d.status === "APPROVED_FOR_CONSTRUCTION" ? "Approved (IFC)" : d.status === "REJECTED" ? "Rejected" : "Under Review"}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3 text-right">
+                            <button
+                              onClick={() => {
+                                setDetailModalDrawing(d);
+                                setActiveKpiModal(null);
+                              }}
+                              className="px-2 py-1 rounded bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500 hover:text-slate-950 text-[10px] font-bold transition"
+                            >
+                              Inspect
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Content for RELEASED_IFC */}
+            {activeKpiModal === "RELEASED_IFC" && (
+              <div className="space-y-4">
+                <div className="p-3.5 bg-emerald-950/20 border border-emerald-500/30 rounded-xl text-xs text-emerald-300">
+                  ✓ All blueprints listed below carry authorized IFC (Issued for Construction) stamps and satisfy NBC 2026 structural regulations.
+                </div>
+                <div className="space-y-2">
+                  {drawings.filter(d => d.status === "APPROVED_FOR_CONSTRUCTION").map(d => (
+                    <div key={d.id} className="p-3.5 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between gap-4">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-emerald-400 text-xs">{d.drawingNumber}</span>
+                          <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold">RELEASED IFC</span>
+                        </div>
+                        <h4 className="font-semibold text-sm text-white mt-0.5">{d.title}</h4>
+                        <p className="text-xs text-slate-400 mt-0.5">Approved by: <strong className="text-slate-200">{d.approvedBy || "Er. V. Ramanathan (Chief Structural Auditor)"}</strong> • {d.approvalDate || "2026-11-18"}</p>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setDetailModalDrawing(d);
+                          setActiveKpiModal(null);
+                        }}
+                        className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold shrink-0"
+                      >
+                        View Dossier
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Content for UNDER_REVIEW */}
+            {activeKpiModal === "UNDER_REVIEW" && (
+              <div className="space-y-4">
+                <div className="p-3.5 bg-amber-950/20 border border-amber-500/30 rounded-xl text-xs text-amber-300 flex items-center justify-between">
+                  <span>⏳ Awaiting executive/engineering approval sign-off. Click below to inspect or authorize directly.</span>
+                  <span className="font-mono font-bold">{underReviewCount} Pending</span>
+                </div>
+                <div className="space-y-2.5">
+                  {drawings.filter(d => d.status === "UNDER_REVIEW").map(d => (
+                    <div key={d.id} className="p-3.5 bg-slate-900 border border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-amber-400 text-xs">{d.drawingNumber}</span>
+                          <span className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded">{d.revision}</span>
+                        </div>
+                        <h4 className="font-semibold text-sm text-white mt-0.5">{d.title}</h4>
+                        <p className="text-xs text-slate-400 mt-0.5">Project: {d.projectName} • Scale: {d.scaleRatio || "1:50"}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          onClick={() => handleApprove(d.id)}
+                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition"
+                        >
+                          Approve (IFC)
+                        </button>
+                        <button
+                          onClick={() => handleReject(d.id)}
+                          className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-bold rounded-lg transition"
+                        >
+                          Reject
+                        </button>
+                        <button
+                          onClick={() => {
+                            setDetailModalDrawing(d);
+                            setActiveKpiModal(null);
+                          }}
+                          className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg transition"
+                        >
+                          Inspect
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Content for ACTIVE_CLASHES */}
+            {activeKpiModal === "ACTIVE_CLASHES" && (
+              <div className="space-y-4">
+                <div className="p-3.5 bg-rose-950/20 border border-rose-500/30 rounded-xl text-xs text-rose-300">
+                  ⚠️ Spatial clash analysis ledger automatically tracks clashes between Structural columns/beams and MEP ducting/piping.
+                </div>
+                <div className="space-y-2">
+                  {clashes.map(c => (
+                    <div key={c.id} className="p-3.5 bg-slate-900 border border-slate-800 rounded-xl flex items-center justify-between gap-4">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-sky-400 text-xs">{c.drawingNumber}</span>
+                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${c.severity === "CRITICAL" ? "bg-rose-500/20 text-rose-400" : "bg-amber-500/20 text-amber-400"}`}>
+                            {c.severity}
+                          </span>
+                          <span className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-mono">
+                            {c.resolutionStatus}
+                          </span>
+                        </div>
+                        <h4 className="font-semibold text-xs text-white mt-1">{c.zoneDescription}</h4>
+                        <p className="text-[11px] text-slate-400 mt-0.5">{c.coordinates} • Assigned to: {c.assignedTo}</p>
+                      </div>
+                      {c.resolutionStatus === "OPEN" ? (
+                        <button
+                          onClick={() => {
+                            setResolveClashModal(c);
+                            setActiveKpiModal(null);
+                          }}
+                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shrink-0"
+                        >
+                          Resolve
+                        </button>
+                      ) : (
+                        <span className="text-xs text-emerald-400 font-bold flex items-center gap-1 shrink-0">
+                          <CheckCircle2 className="w-4 h-4" /> Resolved
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Content for AI_DELAY_RISK */}
+            {activeKpiModal === "AI_DELAY_RISK" && (
+              <div className="space-y-4 text-xs">
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="p-3.5 bg-slate-900 rounded-xl border border-slate-800">
+                    <span className="text-slate-400 block text-[10px]">Critical Path Margin</span>
+                    <span className="text-lg font-bold text-indigo-400 font-mono mt-0.5 block">
+                      +{prediction?.predictedDelayDays ?? 12} Days
+                    </span>
+                  </div>
+                  <div className="p-3.5 bg-slate-900 rounded-xl border border-slate-800">
+                    <span className="text-slate-400 block text-[10px]">Cost Overrun Probability</span>
+                    <span className="text-lg font-bold text-amber-400 font-mono mt-0.5 block">
+                      {prediction?.costOverrunProbability ?? 18.2}%
+                    </span>
+                  </div>
+                  <div className="p-3.5 bg-slate-900 rounded-xl border border-slate-800">
+                    <span className="text-slate-400 block text-[10px]">HSE Safety Risk Score</span>
+                    <span className="text-lg font-bold text-emerald-400 font-mono mt-0.5 block">
+                      {prediction?.safetyRiskScore ?? 88.5}/100
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 space-y-2">
+                  <h4 className="font-bold text-white text-xs">Primary Critical Bottleneck:</h4>
+                  <p className="text-slate-300 leading-relaxed">
+                    {prediction?.criticalPathRisk ?? "Level 4 RCC slab curing cycle overlaps with curtain wall glazing mobilization."}
+                  </p>
+                </div>
+
+                <div className="p-4 bg-slate-900 rounded-xl border border-slate-800 space-y-2">
+                  <h4 className="font-bold text-white text-xs">High-Risk Fall Zone Identified:</h4>
+                  <p className="text-slate-300 leading-relaxed">
+                    {prediction?.highRiskZone ?? "Tower B External Suspended Cradle (Elevations > 45m) & Edge Fall Restraint Netting."}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Modal Footer */}
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+              <button
+                onClick={() => setActiveKpiModal(null)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          DETAILED DRAWING & 3D MODEL AUDIT MODAL (WHEN CLICKING ANY CARD)
+         ========================================================================= */}
+      {detailModalDrawing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+          <div className="bg-[#0B132B] border border-cyan-500/40 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-6 text-slate-100">
+            {/* Modal Header */}
+            <div className="flex items-start justify-between pb-4 border-b border-slate-800">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-cyan-500/10 border border-cyan-500/30 rounded-xl text-cyan-400">
+                  <Box className="w-6 h-6" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono font-bold text-cyan-400 text-xs px-2 py-0.5 rounded bg-cyan-950 border border-cyan-800">
+                      {detailModalDrawing.drawingNumber}
+                    </span>
+                    <span className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-mono font-bold">
+                      {detailModalDrawing.revision}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                      detailModalDrawing.status === "APPROVED_FOR_CONSTRUCTION"
+                        ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
+                        : detailModalDrawing.status === "REJECTED"
+                        ? "bg-rose-500/10 text-rose-400 border border-rose-500/30"
+                        : "bg-amber-500/10 text-amber-400 border border-amber-500/30"
+                    }`}>
+                      {detailModalDrawing.status === "APPROVED_FOR_CONSTRUCTION" ? "Approved (IFC)" : detailModalDrawing.status === "REJECTED" ? "Rejected" : "Under Review"}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-bold text-white mt-1">{detailModalDrawing.title}</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">{detailModalDrawing.projectName} • BuildWell Constructions Ltd (Org #{orgId})</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setDetailModalDrawing(null)}
+                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Approval Status & Executive Action Block */}
+            <div className={`p-4 rounded-xl border text-xs space-y-2 ${
+              detailModalDrawing.status === "APPROVED_FOR_CONSTRUCTION"
+                ? "bg-emerald-950/20 border-emerald-500/30"
+                : detailModalDrawing.status === "REJECTED"
+                ? "bg-rose-950/20 border-rose-500/30"
+                : "bg-amber-950/20 border-amber-500/30"
+            }`}>
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-white uppercase text-[10px] tracking-wider">
+                  Governance & Executive Board Status:
+                </span>
+                <span className="font-mono font-bold text-[11px] text-slate-300">
+                  {detailModalDrawing.status}
+                </span>
+              </div>
+              {detailModalDrawing.approvedBy && (
+                <div className="text-slate-300">
+                  <strong>Approved By:</strong> {detailModalDrawing.approvedBy} ({detailModalDrawing.approvalDate || "2026-11-18"})
+                </div>
+              )}
+              {detailModalDrawing.revisionNotes && (
+                <div className="text-slate-300 italic">
+                  &ldquo;{detailModalDrawing.revisionNotes}&rdquo;
+                </div>
+              )}
+
+              {/* Action Buttons if Under Review */}
+              {detailModalDrawing.status === "UNDER_REVIEW" && (
+                <div className="pt-2 flex items-center gap-2 justify-end">
+                  <button
+                    onClick={() => handleApprove(detailModalDrawing.id)}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 transition"
+                  >
+                    <Check className="w-4 h-4" />
+                    <span>Approve (IFC)</span>
+                  </button>
+                  <button
+                    onClick={() => handleReject(detailModalDrawing.id)}
+                    className="px-3.5 py-2 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-bold rounded-xl text-xs flex items-center gap-1.5 transition"
+                  >
+                    <X className="w-4 h-4" />
+                    <span>Reject</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Architectural & IS 1200 Takeoff Specifications */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div className="p-3 bg-[#101B36] rounded-xl border border-slate-800">
+                <span className="text-slate-400 block text-[10px]">Gross Built-up</span>
+                <span className="text-sm font-bold text-white font-mono mt-0.5 block">
+                  {detailModalDrawing.builtupAreaSqft?.toLocaleString() || "24,600"} sqft
+                </span>
+              </div>
+              <div className="p-3 bg-[#101B36] rounded-xl border border-slate-800">
+                <span className="text-slate-400 block text-[10px]">Carpet Area</span>
+                <span className="text-sm font-bold text-emerald-400 font-mono mt-0.5 block">
+                  {detailModalDrawing.carpetAreaSqft?.toLocaleString() || "18,500"} sqft
+                </span>
+              </div>
+              <div className="p-3 bg-[#101B36] rounded-xl border border-slate-800">
+                <span className="text-slate-400 block text-[10px]">Wall Perimeter</span>
+                <span className="text-sm font-bold text-sky-400 font-mono mt-0.5 block">
+                  {detailModalDrawing.wallLengthMeters || 420.5} m
+                </span>
+              </div>
+              <div className="p-3 bg-[#101B36] rounded-xl border border-slate-800">
+                <span className="text-slate-400 block text-[10px]">Openings (Doors/Win)</span>
+                <span className="text-sm font-bold text-amber-400 font-mono mt-0.5 block">
+                  {detailModalDrawing.openingCount || 28} Nos
+                </span>
+              </div>
+            </div>
+
+            {/* Metadata Ledger */}
+            <div className="p-3.5 bg-slate-900/60 rounded-xl border border-slate-800 text-xs space-y-2">
+              <div className="flex justify-between text-slate-400">
+                <span>Discipline / Domain:</span>
+                <span className="text-slate-200 font-medium">{detailModalDrawing.discipline}</span>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>Scale Ratio:</span>
+                <span className="text-slate-200 font-mono font-medium">{detailModalDrawing.scaleRatio || "1:50 Metric"}</span>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>Uploaded By:</span>
+                <span className="text-slate-200 font-medium">{detailModalDrawing.uploadedBy || "Chief Architect Cell"}</span>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>File Format & Size:</span>
+                <span className="text-slate-200 font-mono">{detailModalDrawing.fileName} ({((detailModalDrawing.fileSizeBytes || 12000000) / (1024 * 1024)).toFixed(1)} MB)</span>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    setSelectedDrawing(detailModalDrawing);
+                    setViewerOpen(true);
+                    setDetailModalDrawing(null);
+                  }}
+                  className="px-3.5 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Inspect 2D Vector CAD</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setActiveTab("STUDIO");
+                    setDetailModalDrawing(null);
+                  }}
+                  className="px-3.5 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 transition"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>Open 3D Studio</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => window.print()}
+                  className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold transition"
+                >
+                  Print Spec Sheet
+                </button>
+                <button
+                  onClick={() => setDetailModalDrawing(null)}
+                  className="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl text-xs transition"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

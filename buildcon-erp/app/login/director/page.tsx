@@ -16,6 +16,8 @@ export default function DirectorLogin() {
   const [err, setErr] = useState("");
   const [showForgotModal, setShowForgotModal] = useState(false);
 
+  const [selectedSeat, setSelectedSeat] = useState<Role>("md");
+
   useEffect(() => {
     if (typeof window !== "undefined") {
       const savedOrg = localStorage.getItem("selected_login_org") || "";
@@ -23,10 +25,29 @@ export default function DirectorLogin() {
     }
   }, []);
 
+  function handleSeatChange(seat: Role) {
+    setSelectedSeat(seat);
+    if (seat === "project-director") {
+      setEmail("projectdirector@gmail.com");
+      setPassword("password123");
+    } else if (seat === "md") {
+      setEmail("md@buildcon.com");
+      setPassword("md123");
+    } else if (seat === "business-director") {
+      setEmail("bd@buildcon.com");
+      setPassword("password123");
+    } else if (seat === "finance-director") {
+      setEmail("fd@buildcon.com");
+      setPassword("password123");
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr("");
-    const s = await login(email, password, ALLOWED);
+    const cleanEmail = email.trim();
+    const cleanPassword = password.trim();
+    const s = await login(cleanEmail, cleanPassword, ALLOWED);
     if (!s) { setErr("Invalid director credentials or role mismatch."); return; }
     router.push(homeForRole(s.role));
   }
@@ -59,10 +80,11 @@ export default function DirectorLogin() {
           <div className="mt-8 space-y-1 bg-[#111C30]/50 border border-slate-800 rounded-xl p-4">
             <div className="text-[10px] text-slate-500 uppercase tracking-widest font-mono mb-2 font-bold">Standard Credentials</div>
             <ul className="space-y-1.5 text-[11px] text-slate-400 font-mono">
-              <li>• md@buildcon.com / md123 (Managing Director)</li>
-              <li>• pd@buildcon.com / pd123 (Project Director)</li>
-              <li>• bd@buildcon.com / bd123 (Business Development Director)</li>
-              <li>• fd@buildcon.com / fd123 (Finance Director)</li>
+              <li>• md@buildcon.com / md123 or password123 (Managing Director)</li>
+              <li>• projectdirector@gmail.com / password123 (Project Director)</li>
+              <li>• pd@buildcon.com / pd123 or password123 (Project Director Alias)</li>
+              <li>• bd@buildcon.com / password123 or bd123 (Business Development Director)</li>
+              <li>• fd@buildcon.com / password123 or fd123 (Finance Director)</li>
             </ul>
           </div>
         </div>
@@ -85,7 +107,8 @@ export default function DirectorLogin() {
               <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Select Director Seat</label>
               <select 
                 className="w-full bg-[#111C30] border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 outline-none cursor-pointer focus:ring-1 focus:ring-blue-500"
-                defaultValue="md"
+                value={selectedSeat}
+                onChange={(e) => handleSeatChange(e.target.value as Role)}
               >
                 <option value="md">Managing Director</option>
                 <option value="project-director">Project Director</option>
@@ -95,9 +118,10 @@ export default function DirectorLogin() {
             </div>
 
             <div>
-              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Email Username</label>
+              <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Email or Username</label>
               <input 
-                type="email"
+                type="text"
+                placeholder="projectdirector@gmail.com or Project directors"
                 className="w-full bg-[#111C30] border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 outline-none focus:ring-1 focus:ring-blue-500" 
                 value={email} 
                 onChange={(e)=>setEmail(e.target.value)} 

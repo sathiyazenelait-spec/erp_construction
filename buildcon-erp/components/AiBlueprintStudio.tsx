@@ -1067,6 +1067,17 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
         subscriptionTier: "Enterprise"
       };
 
+      if (data.building3D) {
+        if (data.building3D.rooftopFeature === "GABLE_ROOF" || (data.prompt && (data.prompt.toLowerCase().includes("gable") || data.prompt.toLowerCase().includes("pitched")))) {
+          data.building3D.hasGableRoof = true;
+          data.building3D.rooftopFeature = "GABLE_ROOF";
+        }
+        if (data.building3D.massingForm === "CURVED_CYLINDRICAL" || (data.prompt && (data.prompt.toLowerCase().includes("curved") || data.prompt.toLowerCase().includes("cylind")))) {
+          data.building3D.isCurvedRounded = true;
+          data.building3D.massingForm = "CURVED_CYLINDRICAL";
+        }
+      }
+
       const totalCostCr = (data.takeoff.totalEstimatedCostINR / 10000000).toFixed(2);
       const approvalPayload = {
         type: "3D_MODEL",
@@ -1090,18 +1101,26 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
       if (token && token !== "null" && token !== "undefined") headers["Authorization"] = `Bearer ${token}`;
 
       // 1. Submit to Board Approvals
+      let createdApprovalId: number | null = null;
       try {
         const appRes = await fetch("http://localhost:8081/api/chairman/approvals", {
           method: "POST",
           headers,
           body: JSON.stringify(approvalPayload)
         });
-        if (appRes.status === 401 && headers["Authorization"]) {
-          await fetch("http://localhost:8081/api/chairman/approvals", {
+        if (appRes.ok) {
+          const resData = await appRes.json();
+          if (resData && resData.id) createdApprovalId = resData.id;
+        } else if (appRes.status === 401 && headers["Authorization"]) {
+          const retryRes = await fetch("http://localhost:8081/api/chairman/approvals", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(approvalPayload)
           });
+          if (retryRes.ok) {
+            const resData = await retryRes.json();
+            if (resData && resData.id) createdApprovalId = resData.id;
+          }
         }
       } catch (err) {
         console.warn("Backend approval POST failed, fallback to local cache", err);
@@ -1156,11 +1175,12 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
             existingList = JSON.parse(existingStr);
           }
           const newItem = {
-            id: Date.now(),
+            id: createdApprovalId || Date.now(),
             ...approvalPayload
           };
           const updatedList = [newItem, ...existingList.filter((x: any) => x.details !== approvalPayload.details)];
           localStorage.setItem(cacheKey, JSON.stringify(updatedList));
+          window.dispatchEvent(new CustomEvent("chairman_approvals_updated"));
         } catch (e) {
           console.warn("Could not cache to localStorage", e);
         }
@@ -5551,9 +5571,9 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
 
       {/* Chairman Executive Board Submission Modal */}
       {showChairmanSubmitModal && data && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative space-y-4 max-h-[92vh] flex flex-col my-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
                   <Send className="w-5 h-5" />
@@ -5565,127 +5585,129 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
               </div>
               <button
                 onClick={() => setShowChairmanSubmitModal(false)}
-                className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white"
+                className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Proposal Summary Box */}
-            <div className="p-3 bg-[#0B111E] rounded-xl border border-slate-800 text-xs space-y-1.5">
-              <div className="flex justify-between items-start">
-                <div>
-                  <span className="text-[10px] text-slate-400 uppercase font-bold">Proposal Title</span>
-                  <div className="font-bold text-white text-sm mt-0.5">{data.title}</div>
-                </div>
-                <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono text-[10px] font-bold">
-                  {floors} Stories
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-[11px]">
-                <div>
-                  <span className="text-slate-400">Total Height: </span>
-                  <span className="text-white font-mono font-bold">{(floors * 3.2).toFixed(1)}m ({(floors * 3.2 * 3.28084).toFixed(0)}ft)</span>
-                </div>
-                <div>
-                  <span className="text-slate-400">Gross Floor Area: </span>
-                  <span className="text-white font-mono font-bold">{(data.dimensions.builtupAreaSqft * floors).toLocaleString()} sqft</span>
-                </div>
-                <div>
-                  <span className="text-slate-400">Est. Project Cost: </span>
-                  <span className="text-emerald-400 font-mono font-bold">₹ {(data.takeoff.totalEstimatedCostINR / 10000000).toFixed(2)} Cr</span>
-                </div>
-                <div>
-                  <span className="text-slate-400">Structural Frame: </span>
-                  <span className="text-slate-200 font-semibold truncate">IS 13920 SMRF</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Target Organization Dropdown Selector */}
-            <div className="space-y-1.5 text-xs">
-              <div className="flex items-center justify-between">
-                <label className="font-bold text-slate-200 flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Target Organization & Chairman:</span>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setShowOrgDirectoryModal(true)}
-                  className="text-[11px] text-amber-400 hover:text-amber-300 font-semibold underline flex items-center gap-1 cursor-pointer"
-                >
-                  <BookOpen className="w-3 h-3" />
-                  <span>Browse All 42 Orgs</span>
-                </button>
-              </div>
-
-              <div className="relative">
-                <select
-                  value={targetOrgId}
-                  onChange={(e) => setTargetOrgId(Number(e.target.value))}
-                  className="w-full bg-slate-800 border border-slate-700 hover:border-amber-500/50 rounded-xl px-3 py-2.5 text-xs text-white font-semibold focus:outline-none focus:border-amber-400 transition cursor-pointer appearance-none pr-8"
-                >
-                  {organizations.map((org) => (
-                    <option key={org.id} value={org.id} className="bg-slate-900 text-slate-100 py-1">
-                      #{org.id} — {org.name} ({org.subscriptionTier || "Enterprise"})
-                    </option>
-                  ))}
-                </select>
-                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-xs">
-                  ▼
-                </div>
-              </div>
-
-              {/* Active Target Organization Preview Card */}
-              {(() => {
-                const selOrg = organizations.find((o) => o.id === targetOrgId) || organizations[0];
-                return selOrg ? (
-                  <div className="p-2.5 bg-gradient-to-r from-amber-500/10 via-slate-800/60 to-slate-800/80 rounded-xl border border-amber-500/25 flex items-center justify-between gap-3 text-[11px]">
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-white text-xs">{selOrg.name}</span>
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                          Org #{selOrg.id}
-                        </span>
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-semibold bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                          {selOrg.subscriptionTier || "Enterprise"}
-                        </span>
-                      </div>
-                      <div className="text-slate-400 text-[10px]">
-                        Chairman Recipient: <span className="text-slate-200 font-medium">Chairman of {selOrg.name}</span>
-                        {selOrg.orgUsername && (
-                          <span className="ml-1.5 font-mono text-slate-500">(@{selOrg.orgUsername.split("&")[0]})</span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <span className="text-[10px] text-emerald-400 font-semibold block">● Board Active</span>
-                      <span className="text-[9px] text-slate-400">/chairman/approvals</span>
-                    </div>
+            <div className="flex-1 overflow-y-auto space-y-3.5 pr-1">
+              {/* Proposal Summary Box */}
+              <div className="p-3 bg-[#0B111E] rounded-xl border border-slate-800 text-xs space-y-1.5">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <span className="text-[10px] text-slate-400 uppercase font-bold">Proposal Title</span>
+                    <div className="font-bold text-white text-sm mt-0.5">{data.title}</div>
                   </div>
-                ) : null;
-              })()}
-            </div>
+                  <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono text-[10px] font-bold">
+                    {floors} Stories
+                  </span>
+                </div>
 
-            {/* Note to Chairman */}
-            <div className="space-y-1.5 text-xs">
-              <label className="font-bold text-slate-200 block">Note / Justification to Chairman:</label>
-              <textarea
-                rows={3}
-                value={chairmanSubmitNote}
-                onChange={(e) => setChairmanSubmitNote(e.target.value)}
-                placeholder="Enter justification, urgency, or executive briefing for the Chairman..."
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-amber-400 font-sans"
-              />
-            </div>
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-[11px]">
+                  <div>
+                    <span className="text-slate-400">Total Height: </span>
+                    <span className="text-white font-mono font-bold">{(floors * 3.2).toFixed(1)}m ({(floors * 3.2 * 3.28084).toFixed(0)}ft)</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">Gross Floor Area: </span>
+                    <span className="text-white font-mono font-bold">{(data.dimensions.builtupAreaSqft * floors).toLocaleString()} sqft</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">Est. Project Cost: </span>
+                    <span className="text-emerald-400 font-mono font-bold">₹ {(data.takeoff.totalEstimatedCostINR / 10000000).toFixed(2)} Cr</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400">Structural Frame: </span>
+                    <span className="text-slate-200 font-semibold truncate">IS 13920 SMRF</span>
+                  </div>
+                </div>
+              </div>
 
-            <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-[11px] text-amber-300/90 leading-relaxed">
-              Upon submission, this 3D building model and IS 1200 BOQ will appear on the Chairman&apos;s Board Approvals dashboard for <strong className="text-white">{organizations.find((o) => o.id === targetOrgId)?.name || "the selected organization"}</strong>. The Chairman will be able to inspect the model and attach their official remarks/replies.
+              {/* Target Organization Dropdown Selector */}
+              <div className="space-y-1.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-slate-200 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Target Organization & Chairman:</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowOrgDirectoryModal(true)}
+                    className="text-[11px] text-amber-400 hover:text-amber-300 font-semibold underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <BookOpen className="w-3 h-3" />
+                    <span>Browse All 42 Orgs</span>
+                  </button>
+                </div>
+
+                <div className="relative">
+                  <select
+                    value={targetOrgId}
+                    onChange={(e) => setTargetOrgId(Number(e.target.value))}
+                    className="w-full bg-slate-800 border border-slate-700 hover:border-amber-500/50 rounded-xl px-3 py-2 text-xs text-white font-semibold focus:outline-none focus:border-amber-400 transition cursor-pointer appearance-none pr-8"
+                  >
+                    {organizations.map((org) => (
+                      <option key={org.id} value={org.id} className="bg-slate-900 text-slate-100 py-1">
+                        #{org.id} — {org.name} ({org.subscriptionTier || "Enterprise"})
+                      </option>
+                    ))}
+                  </select>
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-xs">
+                    ▼
+                  </div>
+                </div>
+
+                {/* Active Target Organization Preview Card */}
+                {(() => {
+                  const selOrg = organizations.find((o) => o.id === targetOrgId) || organizations[0];
+                  return selOrg ? (
+                    <div className="p-2.5 bg-gradient-to-r from-amber-500/10 via-slate-800/60 to-slate-800/80 rounded-xl border border-amber-500/25 flex items-center justify-between gap-3 text-[11px]">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold text-white text-xs">{selOrg.name}</span>
+                          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            Org #{selOrg.id}
+                          </span>
+                          <span className="px-1.5 py-0.2 rounded text-[9px] font-semibold bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                            {selOrg.subscriptionTier || "Enterprise"}
+                          </span>
+                        </div>
+                        <div className="text-slate-400 text-[10px]">
+                          Chairman Recipient: <span className="text-slate-200 font-medium">Chairman of {selOrg.name}</span>
+                          {selOrg.orgUsername && (
+                            <span className="ml-1.5 font-mono text-slate-500">(@{selOrg.orgUsername.split("&")[0]})</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="text-[10px] text-emerald-400 font-semibold block">● Board Active</span>
+                        <span className="text-[9px] text-slate-400">/chairman/approvals</span>
+                      </div>
+                    </div>
+                  ) : null;
+                })()}
+              </div>
+
+              {/* Note to Chairman */}
+              <div className="space-y-1.5 text-xs">
+                <label className="font-bold text-slate-200 block">Note / Justification to Chairman:</label>
+                <textarea
+                  rows={2}
+                  value={chairmanSubmitNote}
+                  onChange={(e) => setChairmanSubmitNote(e.target.value)}
+                  placeholder="Enter justification, urgency, or executive briefing for the Chairman..."
+                  className="w-full bg-slate-800 border border-slate-700 rounded-xl p-2.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-amber-400 font-sans"
+                />
+              </div>
+
+              <div className="p-2.5 bg-amber-500/10 border border-amber-500/20 rounded-xl text-[10px] text-amber-300/90 leading-relaxed">
+                Upon submission, this 3D building model and IS 1200 BOQ will appear on the Chairman&apos;s Board Approvals dashboard for <strong className="text-white">{organizations.find((o) => o.id === targetOrgId)?.name || "the selected organization"}</strong>.
+              </div>
             </div>
 
             {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowChairmanSubmitModal(false)}
@@ -5697,7 +5719,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                 type="button"
                 onClick={handleSendToChairman}
                 disabled={submittingToChairman}
-                className="px-5 py-2 rounded-xl text-white text-xs font-bold flex items-center gap-2 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 shadow-lg shadow-orange-500/20 disabled:opacity-50 transition cursor-pointer"
+                className="px-5 py-2.5 rounded-xl text-white text-xs font-bold flex items-center gap-2 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 shadow-lg shadow-orange-500/20 disabled:opacity-50 transition cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>

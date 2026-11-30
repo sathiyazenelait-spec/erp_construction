@@ -49,6 +49,15 @@ public class NewRolesDataSeeder implements CommandLineRunner {
     private com.buildcon.erp.repository.SeniorSiteEngineerRepository seniorSiteEngineerRepository;
 
     @Autowired
+    private com.buildcon.erp.repository.ProjectDirectorRepository projectDirectorRepository;
+
+    @Autowired
+    private com.buildcon.erp.repository.BusinessDirectorRepository businessDirectorRepository;
+
+    @Autowired
+    private com.buildcon.erp.repository.FinanceDirectorRepository financeDirectorRepository;
+
+    @Autowired
     private VendorBidRepository vendorBidRepository;
 
     @Autowired
@@ -187,6 +196,45 @@ public class NewRolesDataSeeder implements CommandLineRunner {
             seniorSiteEngineerRepository.save(sse);
         }
 
+        // Ensure Project Director exists with password123
+        var pdOpt = projectDirectorRepository.findByEmail("projectdirector@gmail.com").or(() -> projectDirectorRepository.findByUsername("Project directors"));
+        if (pdOpt.isPresent()) {
+            var pd = pdOpt.get();
+            pd.setPassword(passwordEncoder.encode("password123"));
+            pd.setOrganizationId(orgId);
+            projectDirectorRepository.save(pd);
+        } else {
+            var pd = new com.buildcon.erp.model.ProjectDirector("Project directors", "projectdirector@gmail.com", passwordEncoder.encode("password123"));
+            pd.setOrganizationId(orgId);
+            projectDirectorRepository.save(pd);
+        }
+
+        // Ensure Business Director exists with password123
+        var bdOpt = businessDirectorRepository.findByEmail("bd@buildcon.com").or(() -> businessDirectorRepository.findByUsername("Business directors"));
+        if (bdOpt.isPresent()) {
+            var bd = bdOpt.get();
+            bd.setPassword(passwordEncoder.encode("password123"));
+            bd.setOrganizationId(orgId);
+            businessDirectorRepository.save(bd);
+        } else {
+            var bd = new com.buildcon.erp.model.BusinessDirector("Business directors", "bd@buildcon.com", passwordEncoder.encode("password123"));
+            bd.setOrganizationId(orgId);
+            businessDirectorRepository.save(bd);
+        }
+
+        // Ensure Finance Director exists with password123
+        var fdOpt = financeDirectorRepository.findByEmail("fd@buildcon.com").or(() -> financeDirectorRepository.findByUsername("Finance directors"));
+        if (fdOpt.isPresent()) {
+            var fd = fdOpt.get();
+            fd.setPassword(passwordEncoder.encode("password123"));
+            fd.setOrganizationId(orgId);
+            financeDirectorRepository.save(fd);
+        } else {
+            var fd = new com.buildcon.erp.model.FinanceDirector("Finance directors", "fd@buildcon.com", passwordEncoder.encode("password123"));
+            fd.setOrganizationId(orgId);
+            financeDirectorRepository.save(fd);
+        }
+
         // 3. Seed QA/QC Engineer User
         if (qaQcEngineerRepository.findByOrganizationId(orgId).isEmpty()) {
             QaQcEngineer qa = new QaQcEngineer(
@@ -251,9 +299,15 @@ public class NewRolesDataSeeder implements CommandLineRunner {
         meetingService.seedMeetingData(orgId);
         notificationGatewayService.seedNotificationData(orgId);
 
-        // 8. Seed Blueprints, CAD Models & AI Predictive Reports
-        drawingService.seedDrawingData();
-        aiPredictionService.seedPredictionData();
+        // 8. Seed Blueprints, CAD Models & AI Predictive Reports (Async non-blocking)
+        new Thread(() -> {
+            try {
+                drawingService.seedDrawingData();
+                aiPredictionService.seedPredictionData();
+            } catch (Exception ex) {
+                System.err.println("Non-critical background seeder skipped: " + ex.getMessage());
+            }
+        }).start();
     }
 }
 

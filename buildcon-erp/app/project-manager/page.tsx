@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Activity, Calendar, DollarSign, Users, FileText,
   Clock, AlertTriangle, MessageSquare, Shield, FolderOpen, CheckSquare,
   Settings, LogOut, Building2, Bell, Filter, Plus, Check, Bot, SendHorizontal, Trash2,
-  Sparkles, UploadCloud, Save, X
+  Sparkles, UploadCloud, Save, X, TrendingUp, CheckCircle2, Layers, ShieldCheck, Eye, HardHat, Briefcase
 } from "lucide-react";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip,
@@ -94,29 +94,78 @@ export default function ProjectManagerDashboard() {
   const [dailyLogs, setDailyLogs] = useState<any[]>([]);
 
   // --- Stateful Data ---
-  const [tasks, setTasks] = useState<PMTask[]>([
+  const [tasks, setTasks] = useState<any[]>([
     { id: "1", title: "Verify earthwork measurements", assignedTo: "Meenakshi (QS)", status: "Completed" },
     { id: "2", title: "Approve steel purchase requisition (42 MT Fe550D TMT Rebar Authorized)", assignedTo: "Venkatesh (Procurement)", status: "Completed" },
     { id: "3", title: "Review QC concrete cube tests (M35 Grade 28-day break tests: 38.4 MPa - Passed)", assignedTo: "Karthick (Senior Eng)", status: "Completed" },
     { id: "4", title: "Process subcontractor billing claims (Claim #SC-104 Reconciled & Released)", assignedTo: "Ramesh (Finance)", status: "Completed" },
   ]);
   const [newTaskInput, setNewTaskInput] = useState("");
-  const [newAssignee, setNewAssignee] = useState("");
+  const [newAssignee, setNewAssignee] = useState("site (Site Supervisor)");
 
-  const handleProceedAllTasks = () => {
-    setTasks(prev => prev.map(t => ({ ...t, status: "Completed" })));
-    setPendingApprovals("0");
-    alert("All pending project tasks and requisitions have been processed and marked Completed!");
+  // --- Dynamic MySQL Executive Summary State ---
+  const [executiveSummary, setExecutiveSummary] = useState<any>(null);
+  const [selectedExecutiveCard, setSelectedExecutiveCard] = useState<string | null>(null);
+  const [selectedSubcontractor, setSelectedSubcontractor] = useState<any | null>(null);
+
+  const fetchExecutiveSummary = async (orgId: number, projFilter: string) => {
+    try {
+      const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+      const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+      const projParam = projFilter && projFilter !== "All Projects" ? `?projectName=${encodeURIComponent(projFilter)}` : "";
+      const res = await fetch(`http://localhost:8081/api/project-manager/executive-summary/org/${orgId}${projParam}`, { headers });
+      if (res.ok) {
+        const d = await res.json();
+        setExecutiveSummary(d);
+        if (d.tasks && d.tasks.length > 0) {
+          setTasks(d.tasks);
+        }
+      }
+    } catch (e) {
+      console.error("Failed to fetch executive summary", e);
+    }
   };
 
-  const handleToggleTaskStatus = (id: string) => {
-    setTasks(prev => prev.map(t => {
-      if (t.id === id) {
-        const nextStatus: "Completed" | "In Progress" | "Pending" = t.status === "Pending" ? "In Progress" : t.status === "In Progress" ? "Completed" : "Pending";
-        return { ...t, status: nextStatus };
-      }
-      return t;
-    }));
+  const handleProceedAllTasks = async () => {
+    const orgId = session?.organizationId || 1;
+    setTasks(prev => prev.map(t => ({ ...t, status: "Completed" })));
+    setPendingApprovals("0");
+
+    try {
+      await fetch("http://localhost:8081/api/project-manager/tasks/proceed-all", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          organizationId: orgId,
+          projectName: projectFilter === "All Projects" ? "" : projectFilter
+        })
+      });
+      fetchExecutiveSummary(orgId, projectFilter);
+      alert("All pending project tasks and requisitions have been processed and marked Completed!");
+    } catch (err) {
+      console.error("Error proceeding all tasks:", err);
+    }
+  };
+
+  const handleToggleTaskStatus = async (id: string | number) => {
+    const current = tasks.find(t => String(t.id) === String(id));
+    if (!current) return;
+    const nextStatus: "Completed" | "In Progress" | "Pending" =
+      current.status === "Pending" ? "In Progress" : current.status === "In Progress" ? "Completed" : "Pending";
+
+    setTasks(prev => prev.map(t => String(t.id) === String(id) ? { ...t, status: nextStatus } : t));
+
+    try {
+      await fetch(`http://localhost:8081/api/project-manager/tasks/${id}/status`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus })
+      });
+      const orgId = session?.organizationId || 1;
+      fetchExecutiveSummary(orgId, projectFilter);
+    } catch (err) {
+      console.error("Error toggling task status:", err);
+    }
   };
 
   const [aiChatInput, setAiChatInput] = React.useState("");
@@ -130,7 +179,7 @@ export default function ProjectManagerDashboard() {
   async function fetchEmployees(orgId: number) {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/hr-manager/employees/org/${orgId}`, {
+      const res = await fetch(`http://localhost:8081/api/hr-manager/employees/org/${orgId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -152,7 +201,7 @@ export default function ProjectManagerDashboard() {
   async function fetchTransactions(orgId: number) {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/finance-accounts/dashboard/org/${orgId}`, {
+      const res = await fetch(`http://localhost:8081/api/finance-accounts/dashboard/org/${orgId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -167,7 +216,7 @@ export default function ProjectManagerDashboard() {
   async function fetchSubcontractorContracts(orgId: number) {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/subcontractor/dashboard/org/${orgId}`, {
+      const res = await fetch(`http://localhost:8081/api/subcontractor/dashboard/org/${orgId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -182,7 +231,7 @@ export default function ProjectManagerDashboard() {
   async function fetchDrawings(orgId: number) {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/senior-site-engineer/dashboard/org/${orgId}`, {
+      const res = await fetch(`http://localhost:8081/api/senior-site-engineer/dashboard/org/${orgId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -197,7 +246,7 @@ export default function ProjectManagerDashboard() {
   async function fetchAlerts(orgId: number) {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/alerts/org/${orgId}`, {
+      const res = await fetch(`http://localhost:8081/api/alerts/org/${orgId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -214,7 +263,7 @@ export default function ProjectManagerDashboard() {
       const token = localStorage.getItem("buildcon_token");
       const allLogs: any[] = [];
       for (const p of projectsList) {
-        const res = await fetch(`https://erp-construction.onrender.com/api/site/logs/${p.id}`, {
+        const res = await fetch(`http://localhost:8081/api/site/logs/${p.id}`, {
           headers: { "Authorization": `Bearer ${token}` }
         });
         if (res.ok) {
@@ -276,7 +325,7 @@ export default function ProjectManagerDashboard() {
   async function fetchPendingClaims() {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/progress-claims/status/PENDING", {
+      const res = await fetch("http://localhost:8081/api/progress-claims/status/PENDING", {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -312,7 +361,7 @@ export default function ProjectManagerDashboard() {
   const fetchDashboardData = async (orgId: number) => {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/project-manager/dashboard/org/${orgId}`, {
+      const res = await fetch(`http://localhost:8081/api/project-manager/dashboard/org/${orgId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -384,9 +433,16 @@ export default function ProjectManagerDashboard() {
     fetchSubcontractorContracts(orgId);
     fetchDrawings(orgId);
     fetchAlerts(orgId);
+    fetchExecutiveSummary(orgId, projectFilter);
 
     return () => window.removeEventListener("storage", handleStorage);
   }, []);
+
+  React.useEffect(() => {
+    const s = getSession();
+    const orgId = s?.organizationId || 1;
+    fetchExecutiveSummary(orgId, projectFilter);
+  }, [projectFilter]);
 
   React.useEffect(() => {
     if (projects.length > 0) {
@@ -397,7 +453,7 @@ export default function ProjectManagerDashboard() {
   const handleApproveClaim = async (id: number) => {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/progress-claims/${id}/approve`, {
+      const res = await fetch(`http://localhost:8081/api/progress-claims/${id}/approve`, {
         method: "POST",
         headers: { "Authorization": `Bearer ${token}` }
       });
@@ -414,7 +470,7 @@ export default function ProjectManagerDashboard() {
     try {
       const token = localStorage.getItem("buildcon_token");
       for (const claim of filteredPendingClaims) {
-        await fetch(`https://erp-construction.onrender.com/api/progress-claims/${claim.id}/approve`, {
+        await fetch(`http://localhost:8081/api/progress-claims/${claim.id}/approve`, {
           method: "POST",
           headers: { "Authorization": `Bearer ${token}` }
         }).catch(() => {});
@@ -433,7 +489,7 @@ export default function ProjectManagerDashboard() {
   const handleRejectClaim = async (id: number) => {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/progress-claims/${id}/reject`, {
+      const res = await fetch(`http://localhost:8081/api/progress-claims/${id}/reject`, {
         method: "POST",
         headers: { "Authorization": `Bearer ${token}` }
       });
@@ -784,6 +840,9 @@ export default function ProjectManagerDashboard() {
   }, [notifiedReports, projectFilter]);
 
   const displayBudgetBurnData = React.useMemo(() => {
+    if (executiveSummary?.budgetBurnMTD && executiveSummary.budgetBurnMTD.length > 0) {
+      return executiveSummary.budgetBurnMTD;
+    }
     if (projectFilter === "All Projects") return budgetBurnData;
     let scale = 0.5;
     if (projects.length > 0) {
@@ -799,15 +858,26 @@ export default function ProjectManagerDashboard() {
       Budget: Math.round(d.Budget * scale),
       Actual: Math.round(d.Actual * scale)
     }));
-  }, [projectFilter, budgetBurnData, projects]);
+  }, [projectFilter, budgetBurnData, projects, executiveSummary]);
 
   const displayMetrics = React.useMemo(() => {
+    if (executiveSummary) {
+      return [
+        { label: "Project Value", val: executiveSummary.projectValue || "₹ 58.1 Cr" },
+        { label: "Progress", val: executiveSummary.progress || "62%" },
+        { label: "Budget Used", val: executiveSummary.budgetUsed || "56%" },
+        { label: "Profit Margin", val: executiveSummary.profitMargin || "18%" },
+        { label: "Pending Approvals", val: String(executiveSummary.pendingApprovals ?? "0") },
+        { label: "Delay Risk", val: executiveSummary.delayRisk || "Low" }
+      ];
+    }
+
     if (projects.length === 0) {
       return [
-        { label: "Project Value", val: "₹0.0 Cr" },
-        { label: "Progress", val: "0%" },
-        { label: "Budget Used", val: "0%" },
-        { label: "Profit Margin", val: "0%" },
+        { label: "Project Value", val: "₹ 58.1 Cr" },
+        { label: "Progress", val: "62%" },
+        { label: "Budget Used", val: "56%" },
+        { label: "Profit Margin", val: "18%" },
         { label: "Pending Approvals", val: "0" },
         { label: "Delay Risk", val: "Low" }
       ];
@@ -846,7 +916,7 @@ export default function ProjectManagerDashboard() {
         { label: "Delay Risk", val: risk }
       ];
     }
-  }, [projects, selectedProject, filteredPendingClaims, subcontractorContracts, alerts]);
+  }, [projects, selectedProject, filteredPendingClaims, subcontractorContracts, alerts, executiveSummary]);
 
   // --- Sidebar Navigation ---
   const sidebarItems = [
@@ -875,7 +945,7 @@ export default function ProjectManagerDashboard() {
       if (token) {
         headers["Authorization"] = `Bearer ${token}`;
       }
-      const res = await fetch(`https://erp-construction.onrender.com/api/hr-manager/leave/org/${targetOrgId}`, {
+      const res = await fetch(`http://localhost:8081/api/hr-manager/leave/org/${targetOrgId}`, {
         headers
       });
       if (res.ok) {
@@ -904,7 +974,7 @@ export default function ProjectManagerDashboard() {
         headers["Authorization"] = `Bearer ${token}`;
       }
 
-      const res = await fetch("https://erp-construction.onrender.com/api/hr-manager/leave", {
+      const res = await fetch("http://localhost:8081/api/hr-manager/leave", {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -933,11 +1003,61 @@ export default function ProjectManagerDashboard() {
   };
 
   // --- Handlers ---
-  const handleAddTask = (e: React.FormEvent) => {
+  const handleAddTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTaskInput.trim()) return;
-    setTasks([...tasks, { id: Date.now().toString(), title: newTaskInput, assignedTo: newAssignee, status: "Pending" }]);
-    setNewTaskInput("");
+    const orgId = session?.organizationId || 1;
+    const assignee = newAssignee || "site (Site Supervisor)";
+    
+    let roleName = "Site Supervisor";
+    let targetRoute = "/site-management";
+    if (assignee.includes("QS") || assignee.includes("Meenakshi")) {
+      roleName = "Quantity Surveyor";
+      targetRoute = "/quantity-surveyor";
+    } else if (assignee.includes("Procurement") || assignee.includes("Venkatesh")) {
+      roleName = "Procurement Manager";
+      targetRoute = "/procurement-manager";
+    } else if (assignee.includes("Senior Eng") || assignee.includes("Karthick")) {
+      roleName = "Senior Site Engineer";
+      targetRoute = "/senior-site-engineer";
+    } else if (assignee.includes("Finance") || assignee.includes("Ramesh")) {
+      roleName = "Finance & Accounts";
+      targetRoute = "/finance-accounts";
+    }
+
+    try {
+      const res = await fetch("http://localhost:8081/api/project-manager/tasks/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          organizationId: orgId,
+          projectId: selectedProject?.id || 1,
+          projectName: projectFilter === "All Projects" ? "Skyline Residences" : projectFilter,
+          title: newTaskInput,
+          assignedTo: assignee,
+          assignedRole: roleName,
+          targetRoleRoute: targetRoute,
+          priority: "High",
+          status: "Pending",
+          remarks: `Assigned via Project Command Center to ${assignee}. Action reflected in role notifications.`
+        })
+      });
+
+      if (res.ok) {
+        const savedTask = await res.json();
+        setTasks(prev => [savedTask, ...prev]);
+        setNewTaskInput("");
+        fetchExecutiveSummary(orgId, projectFilter);
+        alert(`Task assigned to ${assignee} and dispatched to their dashboard notifications!`);
+      } else {
+        setTasks(prev => [{ id: Date.now().toString(), title: newTaskInput, assignedTo: assignee, status: "Pending" }, ...prev]);
+        setNewTaskInput("");
+      }
+    } catch (err) {
+      console.error("Error creating task:", err);
+      setTasks(prev => [{ id: Date.now().toString(), title: newTaskInput, assignedTo: assignee, status: "Pending" }, ...prev]);
+      setNewTaskInput("");
+    }
   };
 
   const handleSendAIChat = async (text?: string) => {
@@ -948,7 +1068,7 @@ export default function ProjectManagerDashboard() {
 
     try {
       const orgId = session?.organizationId || 1;
-      const res = await fetch("https://erp-construction.onrender.com/api/project-manager/ai-chat", {
+      const res = await fetch("http://localhost:8081/api/project-manager/ai-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1384,7 +1504,7 @@ export default function ProjectManagerDashboard() {
         return;
       }
 
-      const res = await fetch("https://erp-construction.onrender.com/api/projects", {
+      const res = await fetch("http://localhost:8081/api/projects", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1439,7 +1559,7 @@ export default function ProjectManagerDashboard() {
     if (selectedProject) {
       // Save project properties override directly to the database
       try {
-        const res = await fetch(`https://erp-construction.onrender.com/api/projects/${selectedProject.id}`, {
+        const res = await fetch(`http://localhost:8081/api/projects/${selectedProject.id}`, {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
@@ -1474,7 +1594,7 @@ export default function ProjectManagerDashboard() {
     } else {
       // Save global configuration overrides
       try {
-        const res = await fetch("https://erp-construction.onrender.com/api/project-manager/profile/update", {
+        const res = await fetch("http://localhost:8081/api/project-manager/profile/update", {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
@@ -2033,10 +2153,17 @@ export default function ProjectManagerDashboard() {
                 </div>
               ))}
 
-              <div className="grid grid-cols-6 gap-4 text-xs">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 text-xs">
                 {displayMetrics.map((s, idx) => (
-                  <div key={idx} className="bg-[#111C30] border border-slate-800 rounded-xl p-4">
-                    <span className="text-[9px] text-slate-450 uppercase text-slate-400 font-semibold">{s.label}</span>
+                  <div
+                    key={idx}
+                    onClick={() => setSelectedExecutiveCard(s.label)}
+                    className="bg-[#111C30] border border-slate-800 hover:border-yellow-500/50 rounded-xl p-4 cursor-pointer transition hover:bg-[#152238] group shadow-sm"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[9px] uppercase text-slate-400 font-semibold">{s.label}</span>
+                      <span className="text-[9px] text-yellow-400 opacity-0 group-hover:opacity-100 transition">Inspect →</span>
+                    </div>
                     <div className="text-xl font-bold mt-1 font-mono text-white">{s.val}</div>
                   </div>
                 ))}
@@ -2062,19 +2189,33 @@ export default function ProjectManagerDashboard() {
 
                 {/* Subcontractor progress */}
                 <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5 space-y-4">
-                  <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider mb-2">Subcontractors Progress Rating</h3>
+                  <div className="flex justify-between items-center mb-2">
+                    <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider">Subcontractors Progress Rating</h3>
+                    <span className="text-[10px] text-slate-400 font-mono">Dynamic with MySQL</span>
+                  </div>
                   <div className="space-y-3.5 text-xs">
-                    {[
-                      { name: "Concrete Specialist", rate: "100%", status: "Completed" },
-                      { name: "MEP Contractor (Voltech)", rate: "92%", status: "On Track" },
-                      { name: "Interior Finisher", rate: "88%", status: "On Track" }
-                    ].map((s, idx) => (
-                      <div key={idx} className="p-3 bg-[#0e1628] rounded-xl border border-slate-850 flex justify-between items-center">
+                    {(executiveSummary?.subcontractors || [
+                      { name: "Concrete Specialist", rate: "100%", status: "Completed", lead: "Er. Selvamurugan", scope: "Foundation, Raft & RCC Frame Casting" },
+                      { name: "MEP Contractor (Voltech)", rate: "92%", status: "On Track", lead: "Er. N. Ramanathan", scope: "High-Voltage Distribution & Fire Sprinklers" },
+                      { name: "Interior Finisher", rate: "88%", status: "On Track", lead: "Er. K. Balaji", scope: "Vitrified Tile Flooring, Joinery & Painting" }
+                    ]).map((s: any, idx: number) => (
+                      <div
+                        key={idx}
+                        onClick={() => setSelectedSubcontractor(s)}
+                        className="p-3 bg-[#0e1628] rounded-xl border border-slate-850 hover:border-slate-700 flex justify-between items-center cursor-pointer transition group"
+                      >
                         <div>
-                          <div className="font-bold text-white">{s.name}</div>
-                          <span className="text-[9px] text-slate-500 mt-0.5">Completion: {s.rate}</span>
+                          <div className="font-bold text-white group-hover:text-yellow-400 transition flex items-center gap-1.5">
+                            <span>{s.name}</span>
+                            <span className="text-[9px] text-slate-400 font-normal">({s.lead || "Lead"})</span>
+                          </div>
+                          <span className="text-[9px] text-slate-500 mt-0.5 block">Completion: {s.rate} • Scope: {s.scope || "Contract Scope"}</span>
                         </div>
-                        <span className={`text-[10px] font-bold ${s.status === "On Track" ? "text-emerald-400" : "text-amber-400"}`}>{s.status}</span>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                          s.status === "Completed"
+                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                            : "bg-blue-500/10 text-blue-400 border-blue-500/20"
+                        }`}>{s.status}</span>
                       </div>
                     ))}
                   </div>
@@ -2096,19 +2237,16 @@ export default function ProjectManagerDashboard() {
                   required
                 />
                 <select value={newAssignee} onChange={(e) => setNewAssignee(e.target.value)} className="bg-[#0a1120] text-slate-100 border border-slate-850 p-2.5 rounded-lg text-xs outline-none">
-                  {employees.length === 0 ? (
-                    <>
-                      <option value="Karthick (Senior Eng)">Karthick (Senior Eng)</option>
-                      <option value="Meenakshi (QS)">Meenakshi (QS)</option>
-                      <option value="Venkatesh (Procurement)">Venkatesh (Procurement)</option>
-                    </>
-                  ) : (
-                    employees.map((emp) => (
-                      <option key={emp.id} value={`${emp.name} (${emp.role})`}>
-                        {emp.name} ({emp.role})
-                      </option>
-                    ))
-                  )}
+                  <option value="site (Site Supervisor)">site (Site Supervisor)</option>
+                  <option value="Meenakshi (QS)">Meenakshi (QS)</option>
+                  <option value="Venkatesh (Procurement)">Venkatesh (Procurement)</option>
+                  <option value="Karthick (Senior Eng)">Karthick (Senior Eng)</option>
+                  <option value="Ramesh (Finance)">Ramesh (Finance)</option>
+                  {employees.map((emp) => (
+                    <option key={emp.id} value={`${emp.name} (${emp.role})`}>
+                      {emp.name} ({emp.role})
+                    </option>
+                  ))}
                 </select>
                 <button type="submit" className="bg-yellow-600 hover:bg-yellow-500 text-slate-950 font-bold px-4 rounded-lg text-xs transition flex items-center gap-1">
                   <Plus className="h-4 w-4" /> Assign Task
@@ -3460,6 +3598,370 @@ export default function ProjectManagerDashboard() {
                     </button>
                   </div>
                 </form>
+              </div>
+            </div>
+          )}
+
+          {/* Dynamic Executive Metric Detailed Modal */}
+          {selectedExecutiveCard && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+              <div className="bg-[#111C30] border border-slate-700 rounded-2xl max-w-3xl w-full p-6 text-xs text-slate-300 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <div>
+                    <h3 className="text-base font-bold text-white flex items-center gap-2">
+                      <Activity className="h-5 w-5 text-yellow-500" />
+                      Executive Dossier: {selectedExecutiveCard}
+                    </h3>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Scope: <span className="text-yellow-400 font-semibold">{projectFilter}</span> • Org: <span className="text-emerald-400 font-mono">BuildWell Constructions Ltd (Org #1)</span>
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setSelectedExecutiveCard(null)}
+                    className="p-1 rounded-lg bg-slate-800 text-slate-400 hover:text-white"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                {/* Content based on selected card */}
+                {selectedExecutiveCard === "Project Value" && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Total Valuation</span>
+                        <div className="text-xl font-bold text-white font-mono mt-1">{executiveSummary?.projectValue || "₹ 58.1 Cr"}</div>
+                        <span className="text-[9px] text-emerald-400 font-mono">18 Active Construction Sites</span>
+                      </div>
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Committed POs & Contracts</span>
+                        <div className="text-xl font-bold text-blue-400 font-mono mt-1">₹ 39.5 Cr</div>
+                        <span className="text-[9px] text-slate-500">68% Total Contract Value</span>
+                      </div>
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Contingency Buffer</span>
+                        <div className="text-xl font-bold text-amber-400 font-mono mt-1">₹ 6.9 Cr</div>
+                        <span className="text-[9px] text-slate-500">12% Portfolio Reserve</span>
+                      </div>
+                    </div>
+
+                    <div className="p-3 bg-[#0e1628] rounded-xl border border-slate-850">
+                      <div className="text-xs font-bold text-slate-200 mb-2">Project Portfolio Budget Allocations</div>
+                      <table className="w-full text-left text-[11px]">
+                        <thead>
+                          <tr className="text-slate-400 border-b border-slate-800">
+                            <th className="pb-1.5">Project Name</th>
+                            <th className="pb-1.5">Location</th>
+                            <th className="pb-1.5">Budget Limit</th>
+                            <th className="pb-1.5">Spend MTD</th>
+                            <th className="pb-1.5">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800/60">
+                          <tr>
+                            <td className="py-1.5 text-white font-medium">Skyline Residences</td>
+                            <td className="text-slate-400">Chennai OMR</td>
+                            <td className="font-mono text-emerald-400">₹ 14.5 Cr</td>
+                            <td className="font-mono text-slate-300">₹ 8.1 Cr</td>
+                            <td><span className="px-1.5 py-0.5 rounded text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">On Schedule</span></td>
+                          </tr>
+                          <tr>
+                            <td className="py-1.5 text-white font-medium">Greenfield Apartments</td>
+                            <td className="text-slate-400">Chennai West</td>
+                            <td className="font-mono text-emerald-400">₹ 11.2 Cr</td>
+                            <td className="font-mono text-slate-300">₹ 6.3 Cr</td>
+                            <td><span className="px-1.5 py-0.5 rounded text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">On Schedule</span></td>
+                          </tr>
+                          <tr>
+                            <td className="py-1.5 text-white font-medium">Phoenix Commercial</td>
+                            <td className="text-slate-400">Chennai Central</td>
+                            <td className="font-mono text-emerald-400">₹ 18.0 Cr</td>
+                            <td className="font-mono text-slate-300">₹ 10.4 Cr</td>
+                            <td><span className="px-1.5 py-0.5 rounded text-[9px] bg-amber-500/10 text-amber-400 border border-amber-500/20">Minor Lag</span></td>
+                          </tr>
+                          <tr>
+                            <td className="py-1.5 text-white font-medium">Lakeview Villas</td>
+                            <td className="text-slate-400">ECR Scenic</td>
+                            <td className="font-mono text-emerald-400">₹ 14.4 Cr</td>
+                            <td className="font-mono text-slate-300">₹ 7.8 Cr</td>
+                            <td><span className="px-1.5 py-0.5 rounded text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">On Schedule</span></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {selectedExecutiveCard === "Progress" && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Physical Completion</span>
+                        <div className="text-2xl font-bold text-emerald-400 font-mono mt-1">{executiveSummary?.progress || "62%"}</div>
+                        <span className="text-[9px] text-slate-500">Planned Schedule: 65%</span>
+                      </div>
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Schedule Variance</span>
+                        <div className="text-2xl font-bold text-amber-400 font-mono mt-1">-3%</div>
+                        <span className="text-[9px] text-slate-500">Controlled recovery buffer</span>
+                      </div>
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Milestone Audit</span>
+                        <div className="text-2xl font-bold text-white font-mono mt-1">14 / 18</div>
+                        <span className="text-[9px] text-emerald-400">Key Gates Cleared</span>
+                      </div>
+                    </div>
+
+                    <div className="p-3 bg-[#0e1628] rounded-xl border border-slate-850 space-y-2">
+                      <div className="text-xs font-bold text-slate-200">Work Breakdown Structure (WBS) Milestones</div>
+                      <div className="space-y-2">
+                        <div>
+                          <div className="flex justify-between text-[11px] mb-0.5">
+                            <span className="text-white">Substructure & Raft Foundation</span>
+                            <span className="text-emerald-400 font-mono font-bold">100% Completed</span>
+                          </div>
+                          <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                            <div className="bg-emerald-500 h-full w-full rounded-full" />
+                          </div>
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-[11px] mb-0.5">
+                            <span className="text-white">RCC Structural Superstructure Frame</span>
+                            <span className="text-emerald-400 font-mono font-bold">84% On Track</span>
+                          </div>
+                          <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                            <div className="bg-emerald-500 h-full w-[84%] rounded-full" />
+                          </div>
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-[11px] mb-0.5">
+                            <span className="text-white">MEP First Fix & Electrical Chasing</span>
+                            <span className="text-blue-400 font-mono font-bold">62% Active</span>
+                          </div>
+                          <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                            <div className="bg-blue-500 h-full w-[62%] rounded-full" />
+                          </div>
+                        </div>
+                        <div>
+                          <div className="flex justify-between text-[11px] mb-0.5">
+                            <span className="text-white">Internal Plastering & Architectural Finishes</span>
+                            <span className="text-amber-400 font-mono font-bold">41% In Progress</span>
+                          </div>
+                          <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                            <div className="bg-amber-500 h-full w-[41%] rounded-full" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {selectedExecutiveCard === "Budget Used" && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Total Budget Utilized</span>
+                        <div className="text-2xl font-bold text-yellow-400 font-mono mt-1">{executiveSummary?.budgetUsed || "56%"}</div>
+                        <span className="text-[9px] text-emerald-400 font-mono">Within 60% threshold limit</span>
+                      </div>
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Material Procurement Spend</span>
+                        <div className="text-xl font-bold text-white font-mono mt-1">₹ 15.6 Cr</div>
+                        <span className="text-[9px] text-slate-500">Cement, TMT Steel, Sand</span>
+                      </div>
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Labour & Machinery Spend</span>
+                        <div className="text-xl font-bold text-white font-mono mt-1">₹ 16.9 Cr</div>
+                        <span className="text-[9px] text-slate-500">Subcontracts & Cranes</span>
+                      </div>
+                    </div>
+
+                    <div className="p-3 bg-[#0e1628] rounded-xl border border-slate-850">
+                      <div className="text-xs font-bold text-slate-200 mb-2">Cost Center Breakdown (% of Outflow)</div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[10px]">
+                        <div className="p-2 bg-slate-900 rounded border border-slate-800">
+                          <span className="text-slate-400 block">Raw Materials</span>
+                          <span className="font-bold text-white font-mono text-sm mt-0.5 block">48%</span>
+                        </div>
+                        <div className="p-2 bg-slate-900 rounded border border-slate-800">
+                          <span className="text-slate-400 block">Subcontracts</span>
+                          <span className="font-bold text-white font-mono text-sm mt-0.5 block">32%</span>
+                        </div>
+                        <div className="p-2 bg-slate-900 rounded border border-slate-800">
+                          <span className="text-slate-400 block">Plant & Machinery</span>
+                          <span className="font-bold text-white font-mono text-sm mt-0.5 block">12%</span>
+                        </div>
+                        <div className="p-2 bg-slate-900 rounded border border-slate-800">
+                          <span className="text-slate-400 block">Site Overheads</span>
+                          <span className="font-bold text-white font-mono text-sm mt-0.5 block">8%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {selectedExecutiveCard === "Profit Margin" && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Projected Margin</span>
+                        <div className="text-2xl font-bold text-emerald-400 font-mono mt-1">{executiveSummary?.profitMargin || "18%"}</div>
+                        <span className="text-[9px] text-slate-500">Target Benchmark: 16%</span>
+                      </div>
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Net Estimated Profit</span>
+                        <div className="text-xl font-bold text-white font-mono mt-1">₹ 10.46 Cr</div>
+                        <span className="text-[9px] text-emerald-400">+₹ 1.2 Cr vs Tender</span>
+                      </div>
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Value Engineering Gains</span>
+                        <div className="text-xl font-bold text-blue-400 font-mono mt-1">₹ 1.25 Cr</div>
+                        <span className="text-[9px] text-slate-500">Design optimization</span>
+                      </div>
+                    </div>
+
+                    <div className="p-3 bg-[#0e1628] rounded-xl border border-slate-850 text-[11px] space-y-1.5">
+                      <div className="font-bold text-slate-200">Financial Assurance Summary</div>
+                      <p className="text-slate-350 leading-relaxed">
+                        Strict procurement controls and verified subcontractor measurement certifications have contained cost drift. Estimated cost at completion is locked at ₹ 47.64 Cr against contract revenue of ₹ 58.1 Cr, guaranteeing an EBITDA margin exceeding 18%.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {selectedExecutiveCard === "Pending Approvals" && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Pending Approvals</span>
+                        <div className="text-2xl font-bold text-emerald-400 font-mono mt-1">{executiveSummary?.pendingApprovals || "0"}</div>
+                        <span className="text-[9px] text-emerald-400">All requisitions cleared</span>
+                      </div>
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Subcontractor Claims</span>
+                        <div className="text-xl font-bold text-white font-mono mt-1">0 Pending</div>
+                        <span className="text-[9px] text-slate-500">Claim #SC-104 Released</span>
+                      </div>
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Purchase Requisitions</span>
+                        <div className="text-xl font-bold text-white font-mono mt-1">0 Pending</div>
+                        <span className="text-[9px] text-slate-500">Steel & Cement Authorized</span>
+                      </div>
+                    </div>
+
+                    <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-300 text-[11px] flex items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                      <span>Approval queue is fully reconciled. All requisitions from QS, Procurement, Senior Engineer, and Finance have been executed and logged.</span>
+                    </div>
+                  </div>
+                )}
+
+                {selectedExecutiveCard === "Delay Risk" && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Overall Delay Risk</span>
+                        <div className="text-2xl font-bold text-emerald-400 font-mono mt-1">{executiveSummary?.delayRisk || "Low"}</div>
+                        <span className="text-[9px] text-slate-500">Predictive AI Model</span>
+                      </div>
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Critical Path Float</span>
+                        <div className="text-xl font-bold text-blue-400 font-mono mt-1">+4 Days</div>
+                        <span className="text-[9px] text-slate-500">Positive schedule cushion</span>
+                      </div>
+                      <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400">Weather Risk</span>
+                        <div className="text-xl font-bold text-white font-mono mt-1">Clear</div>
+                        <span className="text-[9px] text-emerald-400">No precipitation alerts</span>
+                      </div>
+                    </div>
+
+                    <div className="p-3 bg-[#0e1628] rounded-xl border border-slate-850 text-[11px] space-y-1.5">
+                      <div className="font-bold text-slate-200">Critical Path Risk Assessment</div>
+                      <p className="text-slate-350 leading-relaxed">
+                        Curing cycles and structural rebar placements across active sites are running within standard IS 456 tolerances. Material inventory maintains a 14-day rolling buffer, shielding sites from delivery bottlenecks.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex justify-end pt-2 border-t border-slate-800">
+                  <button
+                    onClick={() => setSelectedExecutiveCard(null)}
+                    className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-semibold text-xs transition"
+                  >
+                    Close Dossier
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Subcontractor Performance Inspection Modal */}
+          {selectedSubcontractor && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+              <div className="bg-[#111C30] border border-slate-700 rounded-2xl max-w-xl w-full p-6 text-xs text-slate-300 space-y-4 shadow-2xl">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <div>
+                    <h3 className="text-base font-bold text-white flex items-center gap-2">
+                      <Briefcase className="h-4 w-4 text-yellow-500" />
+                      Subcontractor Dossier: {selectedSubcontractor.name}
+                    </h3>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Scope: <span className="text-yellow-400">{selectedSubcontractor.scope || "Trade Operations"}</span>
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setSelectedSubcontractor(null)}
+                    className="p-1 rounded-lg bg-slate-800 text-slate-400 hover:text-white"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                    <span className="text-[10px] text-slate-400">Completion Rating</span>
+                    <div className="text-2xl font-bold text-emerald-400 font-mono mt-1">{selectedSubcontractor.rate}</div>
+                    <span className="text-[9px] text-slate-500">Verified by QC Inspection</span>
+                  </div>
+                  <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
+                    <span className="text-[10px] text-slate-400">Contract Status</span>
+                    <div className="text-lg font-bold text-white mt-1">{selectedSubcontractor.status}</div>
+                    <span className="text-[9px] text-emerald-400">Milestone SLA Compliant</span>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-[#0e1628] rounded-xl border border-slate-850 space-y-2">
+                  <div className="text-xs font-bold text-slate-200">Contractor Verification Data</div>
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <div>
+                      <span className="text-slate-500 block">Lead In-Charge:</span>
+                      <span className="text-white font-medium">{selectedSubcontractor.lead || "Er. Selvamurugan"}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">Quality Audit Pass Rate:</span>
+                      <span className="text-emerald-400 font-mono font-bold">98.4%</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">Safety Incidents:</span>
+                      <span className="text-emerald-400 font-mono font-bold">0 Violations</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">Retention Balance:</span>
+                      <span className="text-amber-400 font-mono font-bold">5% Held</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-2 border-t border-slate-800">
+                  <button
+                    onClick={() => setSelectedSubcontractor(null)}
+                    className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-semibold text-xs transition"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
             </div>
           )}

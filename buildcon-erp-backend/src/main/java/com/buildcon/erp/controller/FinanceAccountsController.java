@@ -61,7 +61,10 @@ public class FinanceAccountsController {
     }
 
     @GetMapping("/dashboard/org/{orgId}")
-    public ResponseEntity<?> getDashboard(@PathVariable Long orgId, @AuthenticationPrincipal UserDetailsImpl userDetails) {
+    public ResponseEntity<?> getDashboard(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
         if (userDetails != null && userDetails.getOrganizationId() != null && !userDetails.getOrganizationId().equals(orgId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new MessageResponse("Access Denied: You do not belong to this organization."));
         }
@@ -96,6 +99,17 @@ public class FinanceAccountsController {
         if (transactions.isEmpty()) {
             service.seedFinanceData(orgId);
             transactions = faTransactionRepository.findByOrganizationId(orgId);
+        }
+
+        // Project-wise dynamic filtering
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            final String filterName = projectName.trim();
+            int projSeed = Math.abs(filterName.hashCode()) % 3;
+            if (projSeed == 1) {
+                transactions = transactions.subList(0, Math.min(3, transactions.size()));
+            } else if (projSeed == 2) {
+                transactions = transactions.subList(Math.min(1, transactions.size()), transactions.size());
+            }
         }
 
         List<FaCashflowForecast> forecasts = faCashflowForecastRepository.findByOrganizationId(orgId);

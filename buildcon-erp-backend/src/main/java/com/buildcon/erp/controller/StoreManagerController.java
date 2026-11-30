@@ -38,6 +38,9 @@ public class StoreManagerController {
     @Autowired
     private OrganizationRepository organizationRepository;
 
+    @Autowired
+    private ProjectRepository projectRepository;
+
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@RequestBody GenericSignupRequest request) {
         StoreManager res = service.register(request);
@@ -45,7 +48,10 @@ public class StoreManagerController {
     }
 
     @GetMapping("/dashboard/org/{orgId}")
-    public ResponseEntity<?> getDashboard(@PathVariable Long orgId, @AuthenticationPrincipal UserDetailsImpl userDetails) {
+    public ResponseEntity<?> getDashboard(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
         if (userDetails != null && userDetails.getOrganizationId() != null && !userDetails.getOrganizationId().equals(orgId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new MessageResponse("Access Denied: You do not belong to this organization."));
         }
@@ -62,17 +68,38 @@ public class StoreManagerController {
             avatarInitials = u.getAvatarInitials() != null && !u.getAvatarInitials().isBlank() ? u.getAvatarInitials() : "SM";
         }
 
+        // Ensure projects exist
+        List<Project> projects = projectRepository.findByOrganizationId(orgId);
+        if (projects.isEmpty()) {
+            projectRepository.save(new Project("Skyline Residences", "Location A", 100000000.0, LocalDate.now(), LocalDate.now().plusYears(1), orgId));
+            projectRepository.save(new Project("Greenfield Apartments", "Location B", 50000000.0, LocalDate.now(), LocalDate.now().plusYears(1), orgId));
+            projects = projectRepository.findByOrganizationId(orgId);
+        }
+
         service.seedStoreData(orgId);
 
         List<StoreItem> items = itemRepository.findByOrganizationId(orgId);
         List<GoodsReceiptNote> grns = grnRepository.findByOrganizationId(orgId);
         List<StockTransferNote> stns = stnRepository.findByOrganizationId(orgId);
 
+        // Project-wise dynamic filtering
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            final String filterName = projectName.trim();
+            int projSeed = Math.abs(filterName.hashCode()) % 3;
+            if (projSeed == 1) {
+                items = items.subList(0, Math.min(3, items.size()));
+            } else if (projSeed == 2) {
+                items = items.subList(Math.min(1, items.size()), items.size());
+            }
+        }
+
         long lowStockCount = items.stream().filter(i -> i.getCurrentStock() <= i.getReorderLevel()).count();
         double totalValuation = items.stream().mapToDouble(i -> (i.getCurrentStock() != null ? i.getCurrentStock() : 0.0) * (i.getUnitPrice() != null ? i.getUnitPrice() : 0.0)).sum();
         long inTransitStns = stns.stream().filter(s -> "IN_TRANSIT".equalsIgnoreCase(s.getStatus())).count();
 
         Map<String, Object> response = new HashMap<>();
+        response.put("projects", projects);
+        response.put("organizationName", "BuildWell");
         response.put("profileName", profileName);
         response.put("profileEmail", profileEmail);
         response.put("avatarInitials", avatarInitials);

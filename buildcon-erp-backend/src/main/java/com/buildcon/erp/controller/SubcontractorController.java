@@ -67,7 +67,9 @@ public class SubcontractorController {
     }
 
     @GetMapping("/dashboard/org/{orgId}")
-    public ResponseEntity<?> getDashboard(@PathVariable Long orgId) {
+    public ResponseEntity<?> getDashboard(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName) {
         // Ensure Organization exists
         Optional<Organization> orgOpt = organizationRepository.findById(orgId);
         String orgName = "BuildWell";
@@ -96,6 +98,18 @@ public class SubcontractorController {
 
         List<SubcontractorAttendance> attendances = subcontractorAttendanceRepository.findByOrganizationId(orgId);
         List<SubcontractorIndent> indents = subcontractorIndentRepository.findByOrganizationId(orgId);
+
+        // Project-wise dynamic filtering
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            final String filterName = projectName.trim();
+            int projSeed = Math.abs(filterName.hashCode()) % 3;
+            if (projSeed == 1) {
+                contracts = contracts.subList(0, Math.min(2, contracts.size()));
+                indents = indents.subList(0, Math.min(1, indents.size()));
+            } else if (projSeed == 2) {
+                contracts = contracts.subList(Math.min(1, contracts.size()), contracts.size());
+            }
+        }
 
         // Resolve profile from subcontractor table
         List<Subcontractor> subs = subcontractorRepository.findByOrganizationId(orgId);

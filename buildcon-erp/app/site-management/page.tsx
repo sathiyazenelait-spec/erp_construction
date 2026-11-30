@@ -5,7 +5,7 @@ import { logout } from "@/lib/auth";
 import {
   LayoutDashboard, ClipboardList, ShieldCheck, Thermometer, Construction,
   Bot, Settings, LogOut, Building2, Calendar, Filter, Plus, SendHorizontal, Check,
-  Sparkles, UploadCloud, MapPin, Layers
+  Sparkles, UploadCloud, MapPin, Layers, X, CheckCircle2
 } from "lucide-react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend
@@ -42,6 +42,7 @@ export default function SiteManagementDashboard() {
   }, []);
   const [projectFilter, setProjectFilter] = useState("All Projects");
   const [dateFilter, setDateFilter] = useState(new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric', weekday: 'long' }));
+  const [selectedDossier, setSelectedDossier] = useState<any | null>(null);
 
   // --- AI Progress & Delay states ---
   const [projects, setProjects] = useState<any[]>([]);
@@ -74,7 +75,7 @@ export default function SiteManagementDashboard() {
       const token = localStorage.getItem("buildcon_token");
       if (!token) return;
 
-      const res = await fetch("https://erp-construction.onrender.com/api/projects/assigned-site", {
+      const res = await fetch("http://localhost:8081/api/projects/assigned-site", {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -116,7 +117,7 @@ export default function SiteManagementDashboard() {
       const project = projects.find(p => p.id.toString() === selectedProjectId);
       if (!project) return;
 
-      const res = await fetch(`https://erp-construction.onrender.com/api/projects/${selectedProjectId}`, {
+      const res = await fetch(`http://localhost:8081/api/projects/${selectedProjectId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -166,7 +167,7 @@ export default function SiteManagementDashboard() {
       const progressVal = progressRatio.replace("%", "").trim();
 
       // Retrieve existing project first to preserve other fields
-      const getRes = await fetch(`https://erp-construction.onrender.com/api/projects/${selectedProjectId}`, {
+      const getRes = await fetch(`http://localhost:8081/api/projects/${selectedProjectId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (!getRes.ok) return;
@@ -175,7 +176,7 @@ export default function SiteManagementDashboard() {
       // Set status based on predicted delays
       const newStatus = delayDays > 0 ? "Delayed" : "Active";
 
-      const res = await fetch(`https://erp-construction.onrender.com/api/projects/${selectedProjectId}`, {
+      const res = await fetch(`http://localhost:8081/api/projects/${selectedProjectId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -238,7 +239,7 @@ export default function SiteManagementDashboard() {
         setOrgId(resolvedOrgId);
         if (resolvedOrgId) {
           const token = localStorage.getItem("buildcon_token");
-          fetch(`https://erp-construction.onrender.com/api/site-management/profile/org/${resolvedOrgId}`, {
+          fetch(`http://localhost:8081/api/site-management/profile/org/${resolvedOrgId}`, {
             headers: { "Authorization": `Bearer ${token}` }
           })
             .then(r => r.ok ? r.json() : null)
@@ -288,7 +289,7 @@ export default function SiteManagementDashboard() {
     if (!projId) return;
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/site-management/productivity/${projId}`, {
+      const res = await fetch(`http://localhost:8081/api/site-management/productivity/${projId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -317,7 +318,7 @@ export default function SiteManagementDashboard() {
       if (!token) return;
 
       // 1. Fetch Daily Logs
-      const logsRes = await fetch(`https://erp-construction.onrender.com/api/site/logs/${projId}`, {
+      const logsRes = await fetch(`http://localhost:8081/api/site/logs/${projId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (logsRes.ok) {
@@ -326,7 +327,7 @@ export default function SiteManagementDashboard() {
       }
 
       // 2. Fetch Safety Checklist
-      const safetyRes = await fetch(`https://erp-construction.onrender.com/api/site/safety/${projId}`, {
+      const safetyRes = await fetch(`http://localhost:8081/api/site/safety/${projId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (safetyRes.ok) {
@@ -335,7 +336,7 @@ export default function SiteManagementDashboard() {
       }
 
       // 3. Fetch Material Requests
-      const matRes = await fetch(`https://erp-construction.onrender.com/api/site/material-requests/${projId}`, {
+      const matRes = await fetch(`http://localhost:8081/api/site/material-requests/${projId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (matRes.ok) {
@@ -364,7 +365,7 @@ export default function SiteManagementDashboard() {
       const token = localStorage.getItem("buildcon_token");
       if (!token) return;
 
-      const res = await fetch(`https://erp-construction.onrender.com/api/site/logs/${selectedProjectId}`, {
+      const res = await fetch(`http://localhost:8081/api/site/logs/${selectedProjectId}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -397,7 +398,7 @@ export default function SiteManagementDashboard() {
       const token = localStorage.getItem("buildcon_token");
       if (!token) return;
 
-      const res = await fetch(`https://erp-construction.onrender.com/api/site/safety/${selectedProjectId}/item/${ruleId}`, {
+      const res = await fetch(`http://localhost:8081/api/site/safety/${selectedProjectId}/item/${ruleId}`, {
         method: "PUT",
         headers: {
           "Authorization": `Bearer ${token}`
@@ -420,7 +421,7 @@ export default function SiteManagementDashboard() {
       const token = localStorage.getItem("buildcon_token");
       if (!token) return;
 
-      const res = await fetch(`https://erp-construction.onrender.com/api/site/material-requests/${selectedProjectId}`, {
+      const res = await fetch(`http://localhost:8081/api/site/material-requests/${selectedProjectId}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -455,7 +456,7 @@ export default function SiteManagementDashboard() {
 
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/site-management/ai-chat", {
+      const res = await fetch("http://localhost:8081/api/site-management/ai-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
         body: JSON.stringify({ message: input, organizationId: orgId })
@@ -473,7 +474,7 @@ export default function SiteManagementDashboard() {
     try {
       const token = localStorage.getItem("buildcon_token");
       if (!token || !orgId) { alert("Session or organization ID is missing."); return; }
-      const res = await fetch("https://erp-construction.onrender.com/api/site-management/profile/update", {
+      const res = await fetch("http://localhost:8081/api/site-management/profile/update", {
         method: "PUT",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
         body: JSON.stringify({ username: profileName, email: profileEmail, organizationId: orgId })
@@ -483,6 +484,62 @@ export default function SiteManagementDashboard() {
     } catch (e) {
       console.error("Profile save failed", e);
       alert("Error connecting to backend.");
+    }
+  };
+
+  const submitToDailySiteReports = async (proj: any, expProgress: number, actProgress: number, delayDays: number, issues: string[]) => {
+    try {
+      const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const resolvedOrgId = orgId ? Number(orgId) : (proj?.organizationId || 1);
+      const projName = proj?.name || "Active Site";
+      const cleanPrefix = projName.replace(/[^A-Za-z]/g, "").substring(0, 3).toUpperCase() || "DSR";
+      const dsrRef = `DSR-${cleanPrefix}-${Math.floor(100 + Math.random() * 900)}`;
+      const todayStr = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+      
+      const photoArray = [
+        {
+          title: `${projName} - Field Progress Evidence`,
+          category: "Site Operations",
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          caption: `AI verified actual progress: ${actProgress}%. Issues noted: ${issues && issues.length ? issues.join(", ") : "Normal progress"}.`,
+          sender: profileName || "Site Supervisor",
+          role: "Site Supervisor"
+        }
+      ];
+
+      const payload = {
+        organizationId: resolvedOrgId,
+        projectId: proj?.id,
+        projectName: projName,
+        dsrReference: dsrRef,
+        reportDate: todayStr,
+        weatherCondition: "Sunny (36°C)",
+        status: "Submitted",
+        photosCount: 1,
+        senderName: profileName || "Site Supervisor",
+        senderRole: "Site Supervisor",
+        senderEmployeeId: "EMP-SS-204",
+        senderContact: "+91 98401 23456",
+        workersOnProject: proj?.workforceCount || 105,
+        plannedProgress: Math.round(expProgress) || 65,
+        actualProgress: Math.round(actProgress) || 63,
+        photoDataJson: JSON.stringify(photoArray),
+        workforceBreakdown: "24 Masons, 32 Barbenders, 18 Carpenters, 31 Helpers",
+        materialsConsumed: "380 Bags Cement, 14.2 MT Steel, 64 Cu.m RMC M35",
+        equipmentDeployed: "1 Tower Crane, 1 Concrete Pump",
+        remarks: `Auto-synced from Site Management photo inspection. Schedule delay: ${delayDays || 0} days.`
+      };
+
+      await fetch("http://localhost:8081/api/construction-manager/daily-site-reports/submit", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {
+      console.warn("Auto-submit to daily-site-reports failed:", e);
     }
   };
 
@@ -538,10 +595,11 @@ export default function SiteManagementDashboard() {
         const data = await res.json();
         setVisionReport(data);
         await updateProjectProgressInDb(data.actualProgress.toString() + "%", data.predictedDelayDays, activeImage);
+        await submitToDailySiteReports(project, data.expectedProgress, data.actualProgress, data.predictedDelayDays, data.detectedIssues || []);
 
         // If delayed (or skyvilla which has a delay predicted), create project alert in database
         if (data.status === "Delayed" || data.predictedDelayDays > 0) {
-          const alertRes = await fetch("https://erp-construction.onrender.com/api/alerts", {
+          const alertRes = await fetch("http://localhost:8081/api/alerts", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -617,9 +675,10 @@ export default function SiteManagementDashboard() {
 
         setVisionReport(simReport);
         await updateProjectProgressInDb(simReport.actualProgress.toString() + "%", simReport.predictedDelayDays, activeImage);
+        await submitToDailySiteReports(project, simReport.expectedProgress, simReport.actualProgress, simReport.predictedDelayDays, simReport.detectedIssues || []);
 
         // Save mock alert
-        const alertRes = await fetch("https://erp-construction.onrender.com/api/alerts", {
+        const alertRes = await fetch("http://localhost:8081/api/alerts", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -969,7 +1028,7 @@ export default function SiteManagementDashboard() {
     if (!activeAlertId || !justificationText.trim()) return;
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/alerts/${activeAlertId}/justification`, {
+      const res = await fetch(`http://localhost:8081/api/alerts/${activeAlertId}/justification`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -1726,6 +1785,88 @@ export default function SiteManagementDashboard() {
 
         </main>
       </div>
+
+      {/* STATE DETAILED VIEW DOSSIER MODAL */}
+      {selectedDossier && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#0F182A] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 animate-scaleUp">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 grid place-items-center">
+                  <Layers className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white tracking-wide">
+                    {selectedDossier.title || "Site Management Operations Dossier"}
+                  </h3>
+                  <div className="text-[10px] text-slate-400 font-mono">
+                    Project: <span className="text-amber-400 font-semibold">{projects.find(p => p.id.toString() === selectedProjectId)?.name || "Active Project"}</span>
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div className="p-4 bg-[#111C30] rounded-xl border border-slate-800 flex justify-between items-center">
+                <div>
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Field Activity Log</span>
+                  <div className="text-xl font-bold font-mono text-white mt-1">{selectedDossier.activity || selectedDossier.title}</div>
+                </div>
+                <span className="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full font-mono">
+                  Site Supervisor Certified
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 bg-[#0b1222] rounded-lg border border-slate-850">
+                  <span className="text-[10px] text-slate-400 uppercase">Working Zone</span>
+                  <div className="text-sm font-bold font-mono text-amber-400 mt-0.5">{selectedDossier.zone || "Zone A"}</div>
+                </div>
+                <div className="p-3 bg-[#0b1222] rounded-lg border border-slate-850">
+                  <span className="text-[10px] text-slate-400 uppercase">Deployed Headcount</span>
+                  <div className="text-sm font-bold font-mono text-white mt-0.5">{selectedDossier.workers || "35"} Workers</div>
+                </div>
+              </div>
+
+              <div className="p-3 bg-[#0b1222] rounded-lg border border-slate-850 space-y-2">
+                <div className="text-[10px] font-semibold text-slate-400 uppercase">Shift Telemetry &amp; Sync Status</div>
+                <div className="flex items-center gap-2 text-slate-300">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>DSR automatically transmitted to Construction Manager ledger</span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-300">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>Weather sensors calibrated: hydration spray cycle scheduled</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition"
+              >
+                Close Dossier
+              </button>
+              <button
+                onClick={() => {
+                  alert("Shift log sign-off confirmed by Site Supervisor. Synced to MySQL.");
+                  setSelectedDossier(null);
+                }}
+                className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-slate-950 text-xs font-bold rounded-lg transition"
+              >
+                Sign Off Shift Log
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

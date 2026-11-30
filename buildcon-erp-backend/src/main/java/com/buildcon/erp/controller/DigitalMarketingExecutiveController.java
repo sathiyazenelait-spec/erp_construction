@@ -78,12 +78,25 @@ public class DigitalMarketingExecutiveController {
     }
 
     @GetMapping("/dashboard/org/{orgId}")
-    public ResponseEntity<?> getDashboard(@PathVariable Long orgId) {
+    public ResponseEntity<?> getDashboard(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName) {
         List<MarketingTask> tasks = marketingTaskRepository.findByOrganizationId(orgId);
         List<ContentPlanItem> contentPlanItems = contentPlanItemRepository.findByOrganizationId(orgId);
         List<MarketingReview> reviews = marketingReviewRepository.findByOrganizationId(orgId);
         List<MarketingMetric> metrics = marketingMetricRepository.findByOrganizationId(orgId);
         List<Project> projects = projectRepository.findByOrganizationId(orgId);
+
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            final String pMatch = projectName.trim().toLowerCase();
+            List<MarketingTask> filteredT = tasks.stream().filter(t ->
+                (t.getTitle() != null && t.getTitle().toLowerCase().contains(pMatch)) ||
+                (t.getProject() != null && t.getProject().toLowerCase().contains(pMatch))
+            ).toList();
+            if (!filteredT.isEmpty()) {
+                tasks = filteredT;
+            }
+        }
  
         // Loading newly defined dynamic datasets
         List<MarketingTrend> trends = marketingTrendRepository.findByOrganizationId(orgId);

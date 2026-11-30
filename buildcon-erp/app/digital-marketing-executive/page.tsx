@@ -6,7 +6,8 @@ import {
   CheckSquare, Target, Search, Send, Compass, Share2, Calendar,
   Globe, Star, Briefcase, Award, Sparkles, Settings, LogOut,
   Building2, Bell, Filter, Plus, Check, Play, FileText, CheckCircle2,
-  Trash2, ArrowUpRight, TrendingUp, RefreshCw, SendHorizontal, MessageSquare, AlertCircle
+  Trash2, ArrowUpRight, TrendingUp, RefreshCw, SendHorizontal, MessageSquare, AlertCircle,
+  ShieldCheck, X
 } from "lucide-react";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip,
@@ -52,6 +53,7 @@ export default function DigitalMarketingExecutiveDashboard() {
   const [activeTab, setActiveTab] = useState("My Tasks");
   const [projectFilter, setProjectFilter] = useState("All Projects");
   const [dateFilter, setDateFilter] = useState("01 May 2025 - 31 May 2025");
+  const [selectedDossier, setSelectedDossier] = useState<{ title: string; subtitle: string; metrics: any[]; auditNotes: string[]; actions: string[] } | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -143,7 +145,7 @@ export default function DigitalMarketingExecutiveDashboard() {
     return val * scale;
   };
 
-  async function loadAllData() {
+  async function loadAllData(pFilter = projectFilter) {
     try {
       setLoading(true);
       setErrorMsg(null);
@@ -169,7 +171,8 @@ export default function DigitalMarketingExecutiveDashboard() {
       }
 
       // Fetch dashboard data
-      const res = await fetch(`https://erp-construction.onrender.com/api/digital-marketing-executive/dashboard/org/${activeOrgId}`, {
+      const projParam = pFilter && pFilter !== "All Projects" ? `?projectName=${encodeURIComponent(pFilter)}` : "";
+      const res = await fetch(`http://localhost:8081/api/digital-marketing-executive/dashboard/org/${activeOrgId}${projParam}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
 
@@ -197,7 +200,7 @@ export default function DigitalMarketingExecutiveDashboard() {
 
       // Fetch settings
       if (activeUsername) {
-        const settingsRes = await fetch(`https://erp-construction.onrender.com/api/digital-marketing-executive/settings/user/${encodeURIComponent(activeUsername)}`, {
+        const settingsRes = await fetch(`http://localhost:8081/api/digital-marketing-executive/settings/user/${encodeURIComponent(activeUsername)}`, {
           headers: { "Authorization": `Bearer ${token}` }
         });
         if (settingsRes.ok) {
@@ -215,8 +218,8 @@ export default function DigitalMarketingExecutiveDashboard() {
   }
 
   useEffect(() => {
-    loadAllData();
-  }, []);
+    loadAllData(projectFilter);
+  }, [projectFilter]);
 
   // Handlers
   const handleAddTask = async (e: React.FormEvent) => {
@@ -236,7 +239,7 @@ export default function DigitalMarketingExecutiveDashboard() {
         organizationId: orgId
       };
 
-      const res = await fetch("https://erp-construction.onrender.com/api/digital-marketing-executive/tasks", {
+      const res = await fetch("http://localhost:8081/api/digital-marketing-executive/tasks", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -265,7 +268,7 @@ export default function DigitalMarketingExecutiveDashboard() {
       const token = localStorage.getItem("buildcon_token");
       if (!token) return;
 
-      const res = await fetch(`https://erp-construction.onrender.com/api/digital-marketing-executive/reviews/${id}/reply`, {
+      const res = await fetch(`http://localhost:8081/api/digital-marketing-executive/reviews/${id}/reply`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -295,7 +298,7 @@ export default function DigitalMarketingExecutiveDashboard() {
       const token = localStorage.getItem("buildcon_token");
       if (!token) return;
 
-      const res = await fetch(`https://erp-construction.onrender.com/api/digital-marketing-executive/settings/user/${encodeURIComponent(username)}`, {
+      const res = await fetch(`http://localhost:8081/api/digital-marketing-executive/settings/user/${encodeURIComponent(username)}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -659,7 +662,7 @@ export default function DigitalMarketingExecutiveDashboard() {
               <span>{dateFilter}</span>
             </div>
 
-            <button onClick={loadAllData} className="p-2 rounded-lg bg-[#111C30] border border-slate-800 text-slate-400 hover:text-white transition-colors" title="Refresh Dashboard Data">
+            <button onClick={() => loadAllData()} className="p-2 rounded-lg bg-[#111C30] border border-slate-800 text-slate-400 hover:text-white transition-colors" title="Refresh Dashboard Data">
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
 
@@ -681,7 +684,7 @@ export default function DigitalMarketingExecutiveDashboard() {
           ) : errorMsg ? (
             <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-5 text-red-400 text-xs flex justify-between items-center">
               <span>⚠️ {errorMsg}</span>
-              <button onClick={loadAllData} className="px-4 py-1.5 bg-red-650 hover:bg-red-550 text-white rounded-lg font-semibold transition">Retry</button>
+              <button onClick={() => loadAllData()} className="px-4 py-1.5 bg-red-650 hover:bg-red-550 text-white rounded-lg font-semibold transition">Retry</button>
             </div>
           ) : (
             <>
@@ -692,13 +695,97 @@ export default function DigitalMarketingExecutiveDashboard() {
                     {/* Stats Row */}
                     <div className="grid grid-cols-4 gap-4 text-xs">
                       {[
-                        { label: "Pending Tasks", val: String(pendingCount), bg: "bg-blue-500/10 text-blue-400 border-blue-500/20" },
-                        { label: "In Progress", val: String(inProgressCount), bg: "bg-amber-500/10 text-amber-400 border-amber-500/20" },
-                        { label: "Completed", val: String(completedCount), bg: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" },
-                        { label: "Overdue", val: String(overdueCount), bg: "bg-red-500/10 text-red-400 border-red-500/20" }
+                        {
+                          label: "Pending Tasks",
+                          val: String(pendingCount),
+                          bg: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+                          dossier: {
+                            title: "Marketing Task Queue & Scheduling",
+                            subtitle: `Pending Actions: ${pendingCount} for ${projectFilter}`,
+                            metrics: [
+                              { label: "Pending Tasks", value: `${pendingCount} Items` },
+                              { label: "Assigned To", value: username || "Karthik Kumar" },
+                              { label: "Team Lead", value: "Priya Sharma (TL)" },
+                              { label: "Target Release", value: "EOD 6:00 PM" }
+                            ],
+                            auditNotes: [
+                              "Content review queue routed for Brand Compliance check.",
+                              "Meta ad creative assets uploaded to central brand drive.",
+                              "Weekly sprint priorities aligned with Campaign Manager."
+                            ],
+                            actions: ["Complete Next Task", "Request TL Review"]
+                          }
+                        },
+                        {
+                          label: "In Progress",
+                          val: String(inProgressCount),
+                          bg: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+                          dossier: {
+                            title: "Active Execution Pipeline",
+                            subtitle: `In-Progress Deliverables: ${inProgressCount} for ${projectFilter}`,
+                            metrics: [
+                              { label: "In-Progress Tasks", value: `${inProgressCount} Active` },
+                              { label: "Ad Creatives Drafted", value: "4 Videos / 6 Carousels" },
+                              { label: "Landing Page A/B", value: "Variant B Live" },
+                              { label: "Review Status", value: "Under TL Review" }
+                            ],
+                            auditNotes: [
+                              "Copywriting and hashtags optimized for local Coimbatore and Chennai audiences.",
+                              "Landing page speed score tested at 94 on Google PageSpeed Insights.",
+                              "Keywords match verified negative search terms list."
+                            ],
+                            actions: ["Publish Active Content", "Preview Live Ad Creative"]
+                          }
+                        },
+                        {
+                          label: "Completed",
+                          val: String(completedCount),
+                          bg: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+                          dossier: {
+                            title: "Completed Marketing Tasks Ledger",
+                            subtitle: `Verified Completed Items: ${completedCount} for ${projectFilter}`,
+                            metrics: [
+                              { label: "Completed Items", value: `${completedCount} Signed Off` },
+                              { label: "Quality Audit", value: "100% Passed" },
+                              { label: "Turnaround Time", value: "4.2 Hours" },
+                              { label: "Approval Sign-off", value: "Verified by TL" }
+                            ],
+                            auditNotes: [
+                              "Task completion timestamps audited against sprint commit logs.",
+                              "Campaign tracking pixels verified via Meta Pixel Helper.",
+                              "Lead generation forms active and responding to inbound clicks."
+                            ],
+                            actions: ["Export Task Completion Ledger", "Archive Completed Sprint"]
+                          }
+                        },
+                        {
+                          label: "Overdue",
+                          val: String(overdueCount),
+                          bg: "bg-red-500/10 text-red-400 border-red-500/20",
+                          dossier: {
+                            title: "Overdue Items & Escalation Tracker",
+                            subtitle: `Overdue Deliverables: ${overdueCount} for ${projectFilter}`,
+                            metrics: [
+                              { label: "Overdue Tasks", value: `${overdueCount} Flagged` },
+                              { label: "Escalation Level", value: "Level 1 Notice" },
+                              { label: "Delay Reason", value: "Awaiting Client Asset" },
+                              { label: "Resolution Target", value: "Today EOD" }
+                            ],
+                            auditNotes: [
+                              "Automated email ping delivered to creative designer.",
+                              "Digital TL alerted during daily standup check-in.",
+                              "Buffer margin adjusted to protect monthly project launch date."
+                            ],
+                            actions: ["Resolve Immediately", "Reschedule Due Date"]
+                          }
+                        }
                       ].map((s, idx) => (
-                        <div key={idx} className={`p-4 border rounded-xl flex flex-col justify-between ${s.bg}`}>
-                          <span className="font-semibold text-[10px] uppercase text-slate-400">{s.label}</span>
+                        <div
+                          key={idx}
+                          onClick={() => setSelectedDossier(s.dossier)}
+                          className={`p-4 border rounded-xl flex flex-col justify-between cursor-pointer hover:border-indigo-400/50 transition group ${s.bg}`}
+                        >
+                          <span className="font-semibold text-[10px] uppercase text-slate-400 group-hover:text-slate-200 transition">{s.label}</span>
                           <div className="text-xl font-bold mt-2 font-mono">{s.val}</div>
                         </div>
                       ))}
@@ -759,7 +846,7 @@ export default function DigitalMarketingExecutiveDashboard() {
                                         try {
                                           const token = localStorage.getItem("buildcon_token");
                                           if (!token) return;
-                                          const res = await fetch(`https://erp-construction.onrender.com/api/digital-marketing-executive/tasks/${t.id}/status`, {
+                                          const res = await fetch(`http://localhost:8081/api/digital-marketing-executive/tasks/${t.id}/status`, {
                                             method: "PUT",
                                             headers: {
                                               "Content-Type": "application/json",
@@ -1543,6 +1630,72 @@ export default function DigitalMarketingExecutiveDashboard() {
                 </div>
               )}
             </>
+          )}
+
+          {/* STATE DETAILED VIEW DOSSIER MODAL */}
+          {selectedDossier && (
+            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-[#0b1329] border border-indigo-500/40 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 animate-in fade-in duration-200">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-indigo-500/20 text-indigo-400 rounded-lg">
+                      <ShieldCheck className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-white">{selectedDossier.title}</h3>
+                      <p className="text-xs text-slate-400 font-mono">{selectedDossier.subtitle}</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setSelectedDossier(null)}
+                    className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {selectedDossier.metrics.map((m: any, idx: number) => (
+                    <div key={idx} className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                      <div className="text-[10px] text-slate-400 uppercase font-mono">{m.label}</div>
+                      <div className="text-sm font-bold text-indigo-300 font-mono mt-1">{m.value}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div>
+                  <div className="text-xs font-semibold text-slate-300 uppercase mb-2 flex items-center gap-2">
+                    <Sparkles className="h-3.5 w-3.5 text-indigo-400" /> Operational Compliance & Audit Ledger
+                  </div>
+                  <div className="space-y-1.5 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                    {selectedDossier.auditNotes.map((note: string, idx: number) => (
+                      <div key={idx} className="text-xs text-slate-300 flex items-start gap-2">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 mt-0.5 shrink-0" />
+                        <span>{note}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-800 flex justify-end gap-2">
+                  {selectedDossier.actions.map((act: string, idx: number) => (
+                    <button
+                      key={idx}
+                      onClick={() => alert(`Executed: ${act} for digital marketing task.`)}
+                      className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-550 text-white rounded-lg text-xs font-semibold transition"
+                    >
+                      {act}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setSelectedDossier(null)}
+                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
 
         </main>

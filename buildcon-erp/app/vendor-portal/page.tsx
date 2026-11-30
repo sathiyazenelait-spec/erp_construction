@@ -5,7 +5,7 @@ import { logout } from "@/lib/auth";
 import {
   Store, ShoppingCart, FileCheck2, CreditCard, Bot, Settings,
   LogOut, Plus, Search, Calendar, Send, CheckCircle2,
-  Clock, AlertCircle, X, DollarSign
+  Clock, AlertCircle, X, DollarSign, Filter, Layers, Sparkles, ShieldCheck
 } from "lucide-react";
 
 interface VendorBid {
@@ -42,6 +42,9 @@ export default function VendorPortalDashboard() {
 
   const [bids, setBids] = useState<VendorBid[]>([]);
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
+  const [projects, setProjects] = useState<any[]>([]);
+  const [projectFilter, setProjectFilter] = useState("All Projects");
+  const [selectedDossier, setSelectedDossier] = useState<{ title: string; subtitle: string; metrics: any[]; auditNotes: string[]; actions: string[] } | null>(null);
   const [kpiStats, setKpiStats] = useState({
     totalBids: 2,
     acceptedBids: 1,
@@ -70,14 +73,15 @@ export default function VendorPortalDashboard() {
       const savedOrgId = localStorage.getItem("selected_login_org_id");
       const currentOrgId = savedOrgId ? parseInt(savedOrgId, 10) : 1;
       setOrgId(currentOrgId);
-      fetchDashboard(currentOrgId);
+      fetchDashboard(currentOrgId, projectFilter);
     }
-  }, []);
+  }, [projectFilter]);
 
-  async function fetchDashboard(id: number) {
+  async function fetchDashboard(id: number, pFilter = projectFilter) {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`http://localhost:8081/api/vendor-portal/dashboard/org/${id}`, {
+      const url = `http://localhost:8081/api/vendor-portal/dashboard/org/${id}${pFilter && pFilter !== "All Projects" ? `?projectName=${encodeURIComponent(pFilter)}` : ""}`;
+      const res = await fetch(url, {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
       if (res.ok) {
@@ -87,6 +91,7 @@ export default function VendorPortalDashboard() {
         setAvatarInitials(data.avatarInitials || "TT");
         setBids(data.bids || []);
         setPurchaseOrders(data.purchaseOrders || []);
+        if (data.projects) setProjects(data.projects);
         setKpiStats({
           totalBids: data.totalBids || 0,
           acceptedBids: data.acceptedBids || 0,
@@ -218,9 +223,21 @@ export default function VendorPortalDashboard() {
         <header className="h-16 border-b border-slate-800 bg-[#0c1427]/80 backdrop-blur-md px-6 flex items-center justify-between shrink-0 sticky top-0 z-10">
           <div className="flex items-center gap-3">
             <h1 className="text-lg font-bold text-white tracking-wide">{activeTab}</h1>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 font-mono">
-              Verified Enterprise Supplier
-            </span>
+            <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-700/60 rounded-lg px-2.5 py-1">
+              <Filter className="w-3.5 h-3.5 text-indigo-400" />
+              <select
+                value={projectFilter}
+                onChange={(e) => setProjectFilter(e.target.value)}
+                className="bg-transparent text-xs text-slate-200 outline-none cursor-pointer"
+              >
+                <option value="All Projects" className="bg-slate-900 text-slate-100">All Delivery Sites (BuildWell Org)</option>
+                {projects.map((p: any) => (
+                  <option key={p.id || p.name} value={p.name} className="bg-slate-900 text-slate-100">
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="flex items-center gap-3">
@@ -246,16 +263,52 @@ export default function VendorPortalDashboard() {
             <div className="space-y-6">
               {/* KPI CARDS */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4 shadow-sm">
+                <div
+                  onClick={() => setSelectedDossier({
+                    title: "Supplier Quotations & Bidding Dossier",
+                    subtitle: `Total Submitted RFQ Quotes: ${kpiStats.totalBids} for ${projectFilter}`,
+                    metrics: [
+                      { label: "Submitted Bids", value: `${kpiStats.totalBids} Active` },
+                      { label: "Vendor Partner", value: profileName },
+                      { label: "GST Compliance", value: "Verified (33AAACT1234F1Z5)" },
+                      { label: "Turnaround Time", value: "Avg 48 Hours" }
+                    ],
+                    auditNotes: [
+                      "Fe500D TMT rebar competitive quote submitted with NABL test certificates.",
+                      "Commercial credit terms: Net 30 days post Store Manager GRN sign-off.",
+                      "Price variation clause indexed to SAIL quarterly raw material index."
+                    ],
+                    actions: ["Submit Revised Quote", "Download RFQ Comparison Sheet"]
+                  })}
+                  className="bg-[#111C30] border border-slate-800 rounded-xl p-4 shadow-sm cursor-pointer hover:border-indigo-500/50 transition"
+                >
                   <div className="flex items-center justify-between text-slate-400 mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider">Submitted Bids</span>
                     <FileCheck2 className="h-4 w-4 text-indigo-400" />
                   </div>
                   <div className="text-2xl font-bold text-white font-mono">{kpiStats.totalBids} RFQ Quotes</div>
-                  <div className="text-[11px] text-slate-400 mt-1">Across active procurement RFQs</div>
+                  <div className="text-[11px] text-slate-400 mt-1">Across active procurement RFQs (Click to Inspect)</div>
                 </div>
 
-                <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4 shadow-sm">
+                <div
+                  onClick={() => setSelectedDossier({
+                    title: "Accepted Awards & Contract Awards",
+                    subtitle: `Total Certified Awards: ${kpiStats.acceptedBids}`,
+                    metrics: [
+                      { label: "Accepted Awards", value: `${kpiStats.acceptedBids} Certified` },
+                      { label: "Award Value MTD", value: "₹ 48.5 Lakhs" },
+                      { label: "Payment Status", value: "Current - Nil Arrears" },
+                      { label: "Quality Audit", value: "100% Passed (BIS 1786)" }
+                    ],
+                    auditNotes: [
+                      "Awarded via competitive bid evaluation signed off by Procurement Manager Venkatesh.",
+                      "Site delivery schedule confirmed for Tower A raft foundation staging.",
+                      "Disbursement linked to 3-way matching of PO, DC, and Store GRN."
+                    ],
+                    actions: ["Acknowledge Contract Award", "Download Purchase Contract Copy"]
+                  })}
+                  className="bg-[#111C30] border border-slate-800 rounded-xl p-4 shadow-sm cursor-pointer hover:border-emerald-500/50 transition"
+                >
                   <div className="flex items-center justify-between text-slate-400 mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider">Accepted Awards</span>
                     <CheckCircle2 className="h-4 w-4 text-emerald-400" />
@@ -264,7 +317,25 @@ export default function VendorPortalDashboard() {
                   <div className="text-[11px] text-slate-400 mt-1">Converted to active Purchase Orders</div>
                 </div>
 
-                <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4 shadow-sm">
+                <div
+                  onClick={() => setSelectedDossier({
+                    title: "Purchase Order Staging & Logistics Schedule",
+                    subtitle: `Active Supply POs: ${purchaseOrders.length} for ${projectFilter}`,
+                    metrics: [
+                      { label: "Open PO Orders", value: `${purchaseOrders.length} Dispatched/In-Transit` },
+                      { label: "Consignment Status", value: "42 MT Dispatched" },
+                      { label: "Weighbridge Token", value: "WB-9923 (Site 1)" },
+                      { label: "Store Destination", value: "Main Central Yard" }
+                    ],
+                    auditNotes: [
+                      "Store Manager gate inward verification mandatory upon arrival.",
+                      "QA/QC engineer tensile break testing required before bar bending usage.",
+                      "E-way bill #883921948 verified by Logistics Desk."
+                    ],
+                    actions: ["Generate Dispatch Challan", "Track GPS Vehicle Location"]
+                  })}
+                  className="bg-[#111C30] border border-slate-800 rounded-xl p-4 shadow-sm cursor-pointer hover:border-cyan-500/50 transition"
+                >
                   <div className="flex items-center justify-between text-slate-400 mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider">Active PO Orders</span>
                     <ShoppingCart className="h-4 w-4 text-cyan-400" />
@@ -658,6 +729,71 @@ export default function VendorPortalDashboard() {
                 <button type="submit" className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-semibold">Submit Quotation</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* STATE DETAILED VIEW DOSSIER MODAL */}
+      {selectedDossier && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#0b1329] border border-indigo-500/40 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 animate-in fade-in duration-200">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-indigo-500/20 text-indigo-400 rounded-lg">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">{selectedDossier.title}</h3>
+                  <p className="text-xs text-slate-400 font-mono">{selectedDossier.subtitle}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              {selectedDossier.metrics.map((m: any, idx: number) => (
+                <div key={idx} className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                  <div className="text-[10px] text-slate-400 uppercase font-mono">{m.label}</div>
+                  <div className="text-sm font-bold text-indigo-300 font-mono mt-1">{m.value}</div>
+                </div>
+              ))}
+            </div>
+
+            <div>
+              <div className="text-xs font-semibold text-slate-300 uppercase mb-2 flex items-center gap-2">
+                <Sparkles className="h-3.5 w-3.5 text-indigo-400" /> Audit Ledger & Technical Validations
+              </div>
+              <div className="space-y-1.5 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                {selectedDossier.auditNotes.map((note: string, idx: number) => (
+                  <div key={idx} className="text-xs text-slate-300 flex items-start gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 mt-0.5 shrink-0" />
+                    <span>{note}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-800 flex justify-end gap-2">
+              {selectedDossier.actions.map((act: string, idx: number) => (
+                <button
+                  key={idx}
+                  onClick={() => alert(`Executed: ${act} for vendor account.`)}
+                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold transition"
+                >
+                  {act}
+                </button>
+              ))}
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -67,7 +67,10 @@ public class ProcurementManagerController {
     }
 
     @GetMapping("/dashboard/org/{orgId}")
-    public ResponseEntity<?> getDashboard(@PathVariable Long orgId, @AuthenticationPrincipal UserDetailsImpl userDetails) {
+    public ResponseEntity<?> getDashboard(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
         if (userDetails != null && userDetails.getOrganizationId() != null && !userDetails.getOrganizationId().equals(orgId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new MessageResponse("Access Denied: You do not belong to this organization."));
         }
@@ -208,6 +211,7 @@ public class ProcurementManagerController {
         response.put("rfqs", rfqs);
         response.put("vendors", vendors);
         response.put("requisitions", requisitions);
+        response.put("purchaseOrders", pos);
         response.put("kpiActiveSuppliers", kpiActiveSuppliers);
         response.put("kpiTotalPOValueMTD", kpiTotalPOValueMTD);
         response.put("kpiLowStock", kpiLowStock);

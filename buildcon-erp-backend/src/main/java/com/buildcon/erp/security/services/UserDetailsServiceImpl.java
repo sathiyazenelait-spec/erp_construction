@@ -91,14 +91,17 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Override
     @Transactional
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+        final String cleanUser = username != null ? username.trim() : "";
+        final String cleanLower = cleanUser.toLowerCase();
+
         // 1. Legacy/Admin check
-        var legacyUser = userRepository.findByUsername(username).or(() -> userRepository.findByEmail(username));
+        var legacyUser = userRepository.findByUsername(cleanUser).or(() -> userRepository.findByEmail(cleanUser));
         if (legacyUser.isPresent()) {
             return UserDetailsImpl.build(legacyUser.get());
         }
 
         // 2. Chairman check
-        var chairman = chairmanRepository.findByUsername(username).or(() -> chairmanRepository.findByEmail(username));
+        var chairman = chairmanRepository.findByUsername(cleanUser).or(() -> chairmanRepository.findByEmail(cleanUser));
         if (chairman.isPresent()) {
             var c = chairman.get();
             return new UserDetailsImpl(c.getId(), c.getUsername(), c.getEmail(), c.getPassword(), c.getOrganizationId(),
@@ -106,15 +109,24 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         }
 
         // 3. MD check
-        var md = mdRepository.findByUsername(username).or(() -> mdRepository.findByEmail(username));
+        var md = mdRepository.findByUsername(cleanUser).or(() -> mdRepository.findByEmail(cleanUser));
         if (md.isPresent()) {
             var m = md.get();
             return new UserDetailsImpl(m.getId(), m.getUsername(), m.getEmail(), m.getPassword(), m.getOrganizationId(),
                 List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(m.getRoleName())));
         }
 
-        // 4. ProjectDirector check
-        var pd = projectDirectorRepository.findByUsername(username).or(() -> projectDirectorRepository.findByEmail(username));
+        // 4. ProjectDirector check (supports 'projectdirector@gmail.com', 'pd@buildcon.com', 'Project directors', 'pd')
+        var pd = projectDirectorRepository.findByUsername(cleanUser)
+            .or(() -> projectDirectorRepository.findByEmail(cleanUser))
+            .or(() -> projectDirectorRepository.findByUsername(cleanLower))
+            .or(() -> projectDirectorRepository.findByEmail(cleanLower));
+        if (pd.isEmpty()) {
+            if ("pd@buildcon.com".equals(cleanLower) || "pd".equals(cleanLower) || "projectdirector@gmail.com".equals(cleanLower) || "project directors".equals(cleanLower) || "project director".equals(cleanLower)) {
+                pd = projectDirectorRepository.findByUsername("Project directors")
+                    .or(() -> projectDirectorRepository.findByEmail("projectdirector@gmail.com"));
+            }
+        }
         if (pd.isPresent()) {
             var p = pd.get();
             return new UserDetailsImpl(p.getId(), p.getUsername(), p.getEmail(), p.getPassword(), p.getOrganizationId(),

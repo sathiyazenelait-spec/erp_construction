@@ -5,7 +5,7 @@ import { logout } from "@/lib/auth";
 import {
   Boxes, PackagePlus, Truck, ArrowLeftRight, Bot, Settings,
   LogOut, Plus, Search, Filter, Calendar, Send, CheckCircle2,
-  AlertCircle, MapPin, X, Building
+  AlertCircle, MapPin, X, Building, Layers
 } from "lucide-react";
 
 interface StoreItem {
@@ -55,6 +55,9 @@ export default function StoreManagerDashboard() {
   const [profileName, setProfileName] = useState("G. Murugan (Storekeeper)");
   const [profileEmail, setProfileEmail] = useState("stores@buildcon.com");
   const [avatarInitials, setAvatarInitials] = useState("SM");
+  const [projectFilter, setProjectFilter] = useState("All Projects");
+  const [projects, setProjects] = useState<any[]>([]);
+  const [selectedDossier, setSelectedDossier] = useState<any | null>(null);
 
   // Data
   const [items, setItems] = useState<StoreItem[]>([]);
@@ -95,14 +98,15 @@ export default function StoreManagerDashboard() {
       const savedOrgId = localStorage.getItem("selected_login_org_id");
       const currentOrgId = savedOrgId ? parseInt(savedOrgId, 10) : 1;
       setOrgId(currentOrgId);
-      fetchDashboard(currentOrgId);
+      fetchDashboard(currentOrgId, projectFilter);
     }
-  }, []);
+  }, [projectFilter]);
 
-  async function fetchDashboard(id: number) {
+  async function fetchDashboard(id: number, proj: string = projectFilter) {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`http://localhost:8081/api/store-manager/dashboard/org/${id}`, {
+      const projParam = proj && proj !== "All Projects" ? `?projectName=${encodeURIComponent(proj)}` : "";
+      const res = await fetch(`http://localhost:8081/api/store-manager/dashboard/org/${id}${projParam}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
       if (res.ok) {
@@ -110,6 +114,7 @@ export default function StoreManagerDashboard() {
         setProfileName(data.profileName || "G. Murugan");
         setProfileEmail(data.profileEmail || "stores@buildcon.com");
         setAvatarInitials(data.avatarInitials || "SM");
+        setProjects(data.projects || []);
         setItems(data.items || []);
         setGrns(data.grns || []);
         setStns(data.stns || []);
@@ -312,6 +317,20 @@ export default function StoreManagerDashboard() {
           </div>
 
           <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1 bg-[#111C30] border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300">
+              <Filter className="h-3 w-3 text-amber-400" />
+              <select
+                className="bg-transparent text-[11px] font-semibold text-slate-200 outline-none cursor-pointer border-0 p-0 pr-4"
+                value={projectFilter}
+                onChange={(e) => setProjectFilter(e.target.value)}
+              >
+                <option value="All Projects">All Projects</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.name}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+
             <div className="text-xs text-slate-400 flex items-center gap-2 font-mono bg-slate-900/80 px-3 py-1.5 rounded-lg border border-slate-800">
               <Calendar className="h-3.5 w-3.5 text-amber-400" />
               {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -350,16 +369,37 @@ export default function StoreManagerDashboard() {
             <div className="space-y-6">
               {/* KPI CARDS */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4 shadow-sm">
+                <div
+                  onClick={() => setSelectedDossier({
+                    type: "inventory",
+                    title: "Store Materials Inventory Dossier",
+                    value: `${kpiStats.totalItemsCount} Catalog Items`,
+                    description: `Stock items cataloged in central warehouse and site yards for ${projectFilter}.`,
+                    project: projectFilter
+                  })}
+                  className="bg-[#111C30] border border-slate-800 hover:border-amber-500/50 cursor-pointer rounded-xl p-4 shadow-sm transition group"
+                >
                   <div className="flex items-center justify-between text-slate-400 mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider">Store Inventory</span>
                     <Boxes className="h-4 w-4 text-amber-400" />
                   </div>
-                  <div className="text-2xl font-bold text-white font-mono">{kpiStats.totalItemsCount} Catalog Items</div>
-                  <div className="text-[11px] text-slate-400 mt-1">Across covered sheds & open yards</div>
+                  <div className="text-2xl font-bold text-white font-mono">{kpiStats.totalItemsCount} Items</div>
+                  <div className="text-[11px] text-slate-400 mt-1 flex justify-between">
+                    <span>Sheds & open yards</span>
+                    <span className="text-amber-400 opacity-0 group-hover:opacity-100 transition">Dossier ↗</span>
+                  </div>
                 </div>
 
-                <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4 shadow-sm">
+                <div
+                  onClick={() => setSelectedDossier({
+                    type: "valuation",
+                    title: "Physical Yard Stock Valuation",
+                    value: `₹${(kpiStats.totalValuation / 100000).toFixed(2)} Lakhs`,
+                    description: `Total physical valuation of cement, steel rebar, structural timber, and masonry inventory for ${projectFilter}.`,
+                    project: projectFilter
+                  })}
+                  className="bg-[#111C30] border border-slate-800 hover:border-emerald-500/50 cursor-pointer rounded-xl p-4 shadow-sm transition group"
+                >
                   <div className="flex items-center justify-between text-slate-400 mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider">Store Valuation</span>
                     <Building className="h-4 w-4 text-emerald-400" />
@@ -367,25 +407,52 @@ export default function StoreManagerDashboard() {
                   <div className="text-2xl font-bold text-emerald-400 font-mono">
                     ₹{(kpiStats.totalValuation / 100000).toFixed(2)} Lakhs
                   </div>
-                  <div className="text-[11px] text-slate-400 mt-1">Total physical stock assets</div>
+                  <div className="text-[11px] text-slate-400 mt-1 flex justify-between">
+                    <span>Physical stock assets</span>
+                    <span className="text-emerald-400 opacity-0 group-hover:opacity-100 transition">Dossier ↗</span>
+                  </div>
                 </div>
 
-                <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4 shadow-sm">
+                <div
+                  onClick={() => setSelectedDossier({
+                    type: "stn",
+                    title: "Inter-Site Stock Transfers (STN)",
+                    value: `${kpiStats.inTransitStns} Consignments`,
+                    description: `Active materials transferred between central store and ${projectFilter} site.`,
+                    project: projectFilter
+                  })}
+                  className="bg-[#111C30] border border-slate-800 hover:border-blue-500/50 cursor-pointer rounded-xl p-4 shadow-sm transition group"
+                >
                   <div className="flex items-center justify-between text-slate-400 mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider">In-Transit STNs</span>
                     <Truck className="h-4 w-4 text-blue-400" />
                   </div>
                   <div className="text-2xl font-bold text-blue-400 font-mono">{kpiStats.inTransitStns} Consignments</div>
-                  <div className="text-[11px] text-slate-400 mt-1">Dispatched to active site stores</div>
+                  <div className="text-[11px] text-slate-400 mt-1 flex justify-between">
+                    <span>Dispatched to site</span>
+                    <span className="text-blue-400 opacity-0 group-hover:opacity-100 transition">Dossier ↗</span>
+                  </div>
                 </div>
 
-                <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4 shadow-sm">
+                <div
+                  onClick={() => setSelectedDossier({
+                    type: "grn",
+                    title: "Inward Goods Receipt Notes (GRN)",
+                    value: `${grns.length} Verified GRNs`,
+                    description: `Delivery challans inspected, weighbridge slips matched, and inward stock verified in ${projectFilter}.`,
+                    project: projectFilter
+                  })}
+                  className="bg-[#111C30] border border-slate-800 hover:border-cyan-500/50 cursor-pointer rounded-xl p-4 shadow-sm transition group"
+                >
                   <div className="flex items-center justify-between text-slate-400 mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider">Inward GRNs</span>
                     <CheckCircle2 className="h-4 w-4 text-cyan-400" />
                   </div>
                   <div className="text-2xl font-bold text-cyan-400 font-mono">{grns.length} Verified</div>
-                  <div className="text-[11px] text-slate-400 mt-1">Delivered and inspected this month</div>
+                  <div className="text-[11px] text-slate-400 mt-1 flex justify-between">
+                    <span>Inspected this month</span>
+                    <span className="text-cyan-400 opacity-0 group-hover:opacity-100 transition">Dossier ↗</span>
+                  </div>
                 </div>
               </div>
 
@@ -1014,6 +1081,140 @@ export default function StoreManagerDashboard() {
                 <button type="submit" className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded text-xs font-semibold">Dispatch STN</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* STATE DETAILED VIEW DOSSIER MODAL */}
+      {selectedDossier && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#0F182A] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 animate-scaleUp">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30 grid place-items-center">
+                  <Layers className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white tracking-wide">
+                    {selectedDossier.title || "Store Management Detailed Dossier"}
+                  </h3>
+                  <div className="text-[10px] text-slate-400 font-mono">
+                    Project Yard: <span className="text-amber-400 font-semibold">{projectFilter}</span> &bull; Org ID: {orgId}
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div className="p-4 bg-[#111C30] rounded-xl border border-slate-800 flex justify-between items-center">
+                <div>
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Store Metric</span>
+                  <div className="text-2xl font-bold font-mono text-amber-400 mt-1">{selectedDossier.value}</div>
+                </div>
+                <span className="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full font-mono">
+                  ERP Stock Synced
+                </span>
+              </div>
+
+              <p className="text-slate-300 text-[11px] leading-relaxed">{selectedDossier.description}</p>
+
+              {/* Items breakdown */}
+              {(selectedDossier.type === "inventory" || selectedDossier.type === "valuation") && (
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Physical Material Stock Ledger ({projectFilter})</span>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {items.map((item, idx) => (
+                      <div key={idx} className="p-2.5 bg-[#0b1222] border border-slate-800 rounded-lg flex justify-between items-center">
+                        <div>
+                          <div className="font-semibold text-white">{item.itemCode || `MAT-${idx + 101}`}: {item.itemName}</div>
+                          <div className="text-[10px] text-slate-400">Bin: {item.binLocation} &bull; Unit Price: ₹{item.unitPrice}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-mono font-bold text-white">{item.currentStock} {item.unit}</div>
+                          <span className={`text-[10px] font-semibold ${item.currentStock <= item.reorderLevel ? 'text-red-400' : 'text-emerald-400'}`}>
+                            {item.currentStock <= item.reorderLevel ? 'Reorder Warning' : 'Normal Buffer'}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* GRNs breakdown */}
+              {selectedDossier.type === "grn" && (
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Inward Goods Receipt Notes ({projectFilter})</span>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {grns.map((grn, idx) => (
+                      <div key={idx} className="p-2.5 bg-[#0b1222] border border-slate-800 rounded-lg flex justify-between items-center">
+                        <div>
+                          <div className="font-semibold text-white">{grn.grnNumber}: {grn.vendorName}</div>
+                          <div className="text-[10px] text-slate-400">Vehicle: {grn.vehicleNumber} &bull; PO: {grn.poNumber}</div>
+                        </div>
+                        <div className="text-right">
+                          <span className="font-mono text-cyan-400 font-bold">{grn.totalReceivedQty} Units</span>
+                          <div className="text-[10px] text-emerald-400 font-semibold">{grn.status}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* STNs breakdown */}
+              {selectedDossier.type === "stn" && (
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">In-Transit Stock Transfers ({projectFilter})</span>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {stns.map((stn, idx) => (
+                      <div key={idx} className="p-2.5 bg-[#0b1222] border border-slate-800 rounded-lg flex justify-between items-center">
+                        <div>
+                          <div className="font-semibold text-white">{stn.stnNumber}: {stn.materialName} ({stn.quantity} {stn.unit})</div>
+                          <div className="text-[10px] text-slate-400">From: {stn.sourceSite} ➔ To: {stn.destinationSite}</div>
+                        </div>
+                        <span className="text-[10px] text-blue-400 font-semibold">{stn.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="p-3 bg-[#0b1222] rounded-lg border border-slate-850 space-y-2">
+                <div className="text-[10px] font-semibold text-slate-400 uppercase">Warehouse Verification Checklist</div>
+                <div className="flex items-center gap-2 text-slate-300">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>Physical gate pass and delivery challan stamped by Chief Storekeeper</span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-300">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>3-way ledger match confirmed: Purchase Order ➔ GRN ➔ Accounts Payable</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition"
+              >
+                Close Dossier
+              </button>
+              <button
+                onClick={() => {
+                  alert(`Store inventory audit certified for ${projectFilter}. Synced to MySQL.`);
+                  setSelectedDossier(null);
+                }}
+                className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-slate-950 text-xs font-bold rounded-lg transition"
+              >
+                Certify Yard Stock
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -33,6 +33,9 @@ public class VendorPortalController {
     private PmRfqRepository rfqRepository;
 
     @Autowired
+    private ProjectRepository projectRepository;
+
+    @Autowired
     private PasswordEncoder encoder;
 
     @PostMapping("/signup")
@@ -55,7 +58,10 @@ public class VendorPortalController {
     }
 
     @GetMapping("/dashboard/org/{orgId}")
-    public ResponseEntity<?> getDashboard(@PathVariable Long orgId, @AuthenticationPrincipal UserDetailsImpl userDetails) {
+    public ResponseEntity<?> getDashboard(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
         if (userDetails != null && userDetails.getOrganizationId() != null && !userDetails.getOrganizationId().equals(orgId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new MessageResponse("Access Denied: You do not belong to this organization."));
         }
@@ -81,6 +87,18 @@ public class VendorPortalController {
 
         // Fetch POs
         List<PurchaseOrder> pos = purchaseOrderRepository.findByOrganizationId(orgId);
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            final String pMatch = projectName.trim().toLowerCase();
+            List<PurchaseOrder> filteredPos = pos.stream().filter(po ->
+                (po.getMaterialName() != null && po.getMaterialName().toLowerCase().contains(pMatch)) ||
+                (po.getPoNumber() != null && po.getPoNumber().toLowerCase().contains(pMatch))
+            ).toList();
+            if (!filteredPos.isEmpty()) {
+                pos = filteredPos;
+            }
+        }
+
+        List<Project> projects = projectRepository.findByOrganizationId(orgId);
 
         Map<String, Object> response = new HashMap<>();
         response.put("profileName", profileName);
@@ -91,6 +109,7 @@ public class VendorPortalController {
         response.put("openPosCount", pos.size());
         response.put("bids", bids);
         response.put("purchaseOrders", pos);
+        response.put("projects", projects);
 
         return ResponseEntity.ok(response);
     }

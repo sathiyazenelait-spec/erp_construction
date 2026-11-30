@@ -382,6 +382,46 @@ body.light-theme {
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.06) !important;
 }
 
+/* ==========================================
+   SOLID BADGES & BUTTON TEXT CONTRAST IN LIGHT THEME
+   Ensure text inside solid colored badges, pills, and buttons is 100% white and crisp
+   ========================================== */
+.light-theme main [class*="bg-red-600"],
+.light-theme main [class*="bg-red-600"] *,
+.light-theme main [class*="bg-red-700"],
+.light-theme main [class*="bg-red-700"] *,
+.light-theme main [class*="bg-emerald-600"],
+.light-theme main [class*="bg-emerald-600"] *,
+.light-theme main [class*="bg-emerald-700"],
+.light-theme main [class*="bg-emerald-700"] *,
+.light-theme main [class*="bg-blue-600"],
+.light-theme main [class*="bg-blue-600"] *,
+.light-theme main [class*="bg-cyan-600"],
+.light-theme main [class*="bg-cyan-600"] *,
+.light-theme main .btn-primary,
+.light-theme main .btn-primary *,
+.light-theme main button.bg-blue-600 *,
+.light-theme main button.bg-emerald-600 *,
+.light-theme main button.bg-red-600 *,
+.light-theme .badge-solid-white,
+.light-theme .badge-solid-white *,
+.light-theme [class*="badge-solid-white"],
+.light-theme [class*="badge-solid-white"] * {
+  color: #ffffff !important;
+}
+
+/* Ensure badges with light background in light theme have strong readable contrast */
+.light-theme [class*="bg-red-100"] span,
+.light-theme [class*="bg-red-100"],
+.light-theme [class*="bg-red-200"] {
+  color: #991b1b !important;
+}
+.light-theme [class*="bg-emerald-100"] span,
+.light-theme [class*="bg-emerald-100"],
+.light-theme [class*="bg-emerald-200"] {
+  color: #065f46 !important;
+}
+
 .light-theme div[class*="bg-[#"] * {
   border-color: rgba(15, 23, 42, 0.08) !important;
 }
@@ -447,6 +487,91 @@ body.light-theme {
 .light-theme .bg-\[\#0A1220\],
 .light-theme .bg-\[\#0b1626\] {
   background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* ==========================================
+   3D BLUEPRINT & MODEL VIEWER THEME PRESERVATION
+   ========================================== */
+/* The 3D viewport canvas itself must remain a high-contrast dark spatial environment in both modes */
+.model-viewport-canvas,
+.model-viewport-canvas svg {
+  background-color: transparent !important;
+}
+
+/* Light Theme Card adjustments for 3D Viewer container */
+.light-theme .chairman-3d-approvals-card {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03) !important;
+}
+
+.light-theme .chairman-3d-approvals-card h3 {
+  color: #0f172a !important;
+}
+
+.light-theme .chairman-3d-approvals-card p {
+  color: #475569 !important;
+}
+
+.light-theme .chairman-3d-card {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04) !important;
+}
+
+.light-theme .chairman-3d-card .viewer-header {
+  background-color: #f8fafc !important;
+  border-bottom-color: #e2e8f0 !important;
+}
+
+.light-theme .chairman-3d-card .viewer-sidebar {
+  background-color: #f8fafc !important;
+  border-left-color: #e2e8f0 !important;
+}
+
+.light-theme .chairman-3d-card .stat-box {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+}
+
+.light-theme .chairman-3d-card .stat-label {
+  color: #64748b !important;
+}
+
+.light-theme .chairman-3d-card .stat-value {
+  color: #0f172a !important;
+}
+
+.light-theme .chairman-3d-card .spec-box {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+
+.light-theme .chairman-3d-card .spec-box span,
+.light-theme .chairman-3d-card .spec-box p {
+  color: #1e293b !important;
+}
+
+.light-theme .chairman-3d-card .ai-clash-box {
+  background: #f0fdf4 !important;
+  border-color: #86efac !important;
+}
+
+.light-theme .chairman-3d-card .ai-clash-box p {
+  color: #166534 !important;
+}
+
+.light-theme .chairman-3d-card .control-btn-default {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+.light-theme .chairman-3d-card .control-btn-default:hover {
+  background-color: #e2e8f0 !important;
   color: #0f172a !important;
 }
 

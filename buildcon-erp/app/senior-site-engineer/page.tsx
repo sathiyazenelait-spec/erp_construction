@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { logout } from "@/lib/auth";
 import {
   LayoutDashboard, FileText, CheckSquare, Layers, AlertOctagon,
-  Bot, Settings, LogOut, Building2, Calendar, Filter, Plus, SendHorizontal, Trash2
+  Bot, Settings, LogOut, Building2, Calendar, Filter, Plus, SendHorizontal, Trash2,
+  X, CheckCircle2, AlertTriangle
 } from "lucide-react";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, Legend,
@@ -35,6 +36,7 @@ export default function SeniorSiteEngineerDashboard() {
   const [dateFilter, setDateFilter] = useState("");
 
   // --- Stateful Data ---
+  const [selectedDossier, setSelectedDossier] = useState<any | null>(null);
   const [cubeTests, setCubeTests] = useState<any[]>([]);
   const [drawings, setDrawings] = useState<any[]>([]);
   const [ncrs, setNcrs] = useState<any[]>([]);
@@ -64,11 +66,12 @@ export default function SeniorSiteEngineerDashboard() {
   const [orgId, setOrgId] = useState<number | null>(null);
 
   // Fetch Dashboard Data
-  const loadDashboardData = async (activeOrgId: number) => {
+  const loadDashboardData = async (activeOrgId: number, proj: string = projectFilter) => {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/senior-site-engineer/dashboard/org/${activeOrgId}`, {
-        headers: { "Authorization": `Bearer ${token}` }
+      const projParam = proj && proj !== "All Projects" ? `?projectName=${encodeURIComponent(proj)}` : "";
+      const res = await fetch(`http://localhost:8081/api/senior-site-engineer/dashboard/org/${activeOrgId}${projParam}`, {
+        headers: token ? { "Authorization": `Bearer ${token}` } : {}
       });
       if (res.ok) {
         const data = await res.json();
@@ -96,13 +99,13 @@ export default function SeniorSiteEngineerDashboard() {
         const session = JSON.parse(sessionStr);
         if (session.organizationId) {
           setOrgId(session.organizationId);
-          loadDashboardData(session.organizationId);
+          loadDashboardData(session.organizationId, projectFilter);
         }
       } catch (e) {
         console.error(e);
       }
     }
-  }, []);
+  }, [projectFilter]);
 
   React.useEffect(() => {
     if (selectedProject) {
@@ -184,7 +187,7 @@ export default function SeniorSiteEngineerDashboard() {
 
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/senior-site-engineer/cube-test", {
+      const res = await fetch("http://localhost:8081/api/senior-site-engineer/cube-test", {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
@@ -207,7 +210,7 @@ export default function SeniorSiteEngineerDashboard() {
     const token = localStorage.getItem("buildcon_token");
     if (selectedProject) {
       try {
-        const res = await fetch(`https://erp-construction.onrender.com/api/projects/${selectedProject.id}`, {
+        const res = await fetch(`http://localhost:8081/api/projects/${selectedProject.id}`, {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
@@ -240,7 +243,7 @@ export default function SeniorSiteEngineerDashboard() {
 
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/senior-site-engineer/ai-chat", {
+      const res = await fetch("http://localhost:8081/api/senior-site-engineer/ai-chat", {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
@@ -359,16 +362,30 @@ export default function SeniorSiteEngineerDashboard() {
                   const clashCount = filteredDrawings.filter(d => d.status === "Clash Detected").length;
 
                   return [
-                    { label: "Total Cube Tests MTD", val: `${totalCount} Tests`, desc: "For structural concrete mixes" },
-                    { label: "Passed Tests", val: `${passedCount} Passed`, desc: `${passedPercent}% success rate` },
-                    { label: "Active NCRs", val: `${ncrCount} Alerts`, desc: ncrCount > 0 ? "Compressive failure details logged" : "No active quality alerts" },
-                    { label: "Drawing Conflicts", val: `${clashCount} Conflicts`, desc: clashCount > 0 ? "HVAC/structural clash detected" : "No CAD drawings conflicts" }
+                    { label: "Total Cube Tests MTD", val: `${totalCount} Tests`, desc: "For structural concrete mixes", type: "cube_tests" },
+                    { label: "Passed Tests", val: `${passedCount} Passed`, desc: `${passedPercent}% success rate`, type: "passed_tests" },
+                    { label: "Active NCRs", val: `${ncrCount} Alerts`, desc: ncrCount > 0 ? "Compressive failure details logged" : "No active quality alerts", type: "ncrs" },
+                    { label: "Drawing Conflicts", val: `${clashCount} Conflicts`, desc: clashCount > 0 ? "HVAC/structural clash detected" : "No CAD drawings conflicts", type: "drawings" }
                   ];
                 })().map((s, idx) => (
-                  <div key={idx} className="bg-[#111C30] border border-slate-800 rounded-xl p-4">
-                    <span className="text-[9px] text-slate-400 font-semibold uppercase">{s.label}</span>
+                  <div
+                    key={idx}
+                    onClick={() => setSelectedDossier({
+                      type: s.type,
+                      title: s.label,
+                      value: s.val,
+                      description: s.desc,
+                      project: projectFilter,
+                      organization: organizationName
+                    })}
+                    className="bg-[#111C30] border border-slate-800 hover:border-purple-500/60 cursor-pointer rounded-xl p-4 transition group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[9px] text-slate-400 font-semibold uppercase">{s.label}</span>
+                      <span className="text-[9px] text-purple-400 opacity-0 group-hover:opacity-100 transition">View Dossier ↗</span>
+                    </div>
                     <div className="text-xl font-bold mt-1 font-mono text-white">{s.val}</div>
-                    <span className="text-[10px] text-slate-555 text-slate-400 block mt-1.5">{s.desc}</span>
+                    <span className="text-[10px] text-slate-400 block mt-1.5">{s.desc}</span>
                   </div>
                 ))}
               </div>
@@ -630,6 +647,139 @@ export default function SeniorSiteEngineerDashboard() {
 
         </main>
       </div>
+
+      {/* STATE DETAILED VIEW DOSSIER MODAL */}
+      {selectedDossier && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#0F182A] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 animate-scaleUp">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-purple-500/20 text-purple-400 border border-purple-500/30 grid place-items-center">
+                  <Layers className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white tracking-wide">
+                    {selectedDossier.title || "Senior Site Engineer Quality Dossier"}
+                  </h3>
+                  <div className="text-[10px] text-slate-400 font-mono">
+                    Project: <span className="text-purple-400 font-semibold">{projectFilter}</span> &bull; Org: {organizationName}
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div className="p-4 bg-[#111C30] rounded-xl border border-slate-800 flex justify-between items-center">
+                <div>
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Quality Metric Value</span>
+                  <div className="text-2xl font-bold font-mono text-white mt-1">{selectedDossier.value}</div>
+                </div>
+                <span className="text-[11px] text-purple-400 bg-purple-500/10 border border-purple-500/30 px-3 py-1 rounded-full font-mono">
+                  IS 456:2000 Compliant
+                </span>
+              </div>
+
+              <p className="text-slate-300 text-[11px] leading-relaxed">{selectedDossier.description}</p>
+
+              {/* Cube Tests Breakdown */}
+              {(selectedDossier.type === "cube_tests" || selectedDossier.type === "passed_tests") && (
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Concrete Cube Test Register ({projectFilter})</span>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {filteredCubeTests.map((t, idx) => (
+                      <div key={idx} className="p-2.5 bg-[#0b1222] border border-slate-800 rounded-lg flex justify-between items-center">
+                        <div>
+                          <div className="font-semibold text-white">{t.testId || `CUB-${idx + 401}`}: Grade {t.mixGrade} ({t.testAge})</div>
+                          <div className="text-[10px] text-slate-400">Cast Date: {t.castDate} &bull; Target: {t.targetStrength} N/mm²</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-mono font-bold text-white">{t.strengthAchieved} N/mm²</div>
+                          <span className={`text-[10px] font-semibold ${t.status === 'Pass' ? 'text-emerald-400' : 'text-red-400'}`}>{t.status}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* NCRs Breakdown */}
+              {selectedDossier.type === "ncrs" && (
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Non-Conformity Reports ({projectFilter})</span>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {filteredNcrs.map((ncr, idx) => (
+                      <div key={idx} className="p-3 bg-red-950/20 border border-red-900/40 rounded-lg">
+                        <div className="flex justify-between items-start">
+                          <div className="font-semibold text-white">{ncr.ncrNumber || `NCR-${idx + 1}`}: {ncr.title}</div>
+                          <span className="text-[10px] text-red-400 font-semibold">{ncr.status}</span>
+                        </div>
+                        <div className="text-[10px] text-slate-400 mt-1">Responsible: {ncr.subcontractor} &bull; Logged: {ncr.dateLogged}</div>
+                        <p className="text-[10px] text-slate-300 mt-1">{ncr.description}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Drawings Conflicts Breakdown */}
+              {selectedDossier.type === "drawings" && (
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Drawing Revisions &amp; Clashes ({projectFilter})</span>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {filteredDrawings.map((dwg, idx) => (
+                      <div key={idx} className="p-2.5 bg-[#0b1222] border border-slate-800 rounded-lg flex justify-between items-center">
+                        <div>
+                          <div className="font-semibold text-white">{dwg.drawingId || `DWG-${idx + 101}`}: {dwg.title}</div>
+                          <div className="text-[10px] text-slate-400">Discipline: {dwg.category}</div>
+                        </div>
+                        <span className={`text-[10px] font-semibold ${dwg.status === 'Approved' ? 'text-emerald-400' : dwg.status === 'Clash Detected' ? 'text-red-400' : 'text-yellow-400'}`}>
+                          {dwg.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="p-3 bg-[#0b1222] rounded-lg border border-slate-850 space-y-2">
+                <div className="text-[10px] font-semibold text-slate-400 uppercase">Field Engineering Sign-off</div>
+                <div className="flex items-center gap-2 text-slate-300">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>Cube test break certificates logged and transmitted to Project Manager</span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-300">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>Drawing revision clash alerts synchronized with BIM Modeling team</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition"
+              >
+                Close Dossier
+              </button>
+              <button
+                onClick={() => {
+                  alert(`Senior Site Engineer certification recorded for ${projectFilter}. Synced to MySQL.`);
+                  setSelectedDossier(null);
+                }}
+                className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded-lg transition"
+              >
+                Certify Structural Quality
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

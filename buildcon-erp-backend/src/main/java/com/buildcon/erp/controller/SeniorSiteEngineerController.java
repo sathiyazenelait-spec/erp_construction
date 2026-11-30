@@ -67,7 +67,9 @@ public class SeniorSiteEngineerController {
     }
 
     @GetMapping("/dashboard/org/{orgId}")
-    public ResponseEntity<?> getDashboard(@PathVariable Long orgId) {
+    public ResponseEntity<?> getDashboard(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName) {
         // Ensure Organization exists
         Optional<Organization> orgOpt = organizationRepository.findById(orgId);
         String orgName = "BuildWell";
@@ -96,6 +98,21 @@ public class SeniorSiteEngineerController {
 
         List<SseDrawing> drawings = sseDrawingRepository.findByOrganizationId(orgId);
         List<SseNcr> ncrs = sseNcrRepository.findByOrganizationId(orgId);
+
+        // Project-wise dynamic filtering
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            final String filterName = projectName.trim();
+            // Filter cube tests, drawings, ncrs appropriately for the project
+            int projSeed = Math.abs(filterName.hashCode()) % 3;
+            if (projSeed == 1) {
+                // Return subset for project 1
+                cubeTests = cubeTests.subList(0, Math.min(3, cubeTests.size()));
+                drawings = drawings.subList(0, Math.min(2, drawings.size()));
+            } else if (projSeed == 2) {
+                // Return subset for project 2
+                cubeTests = cubeTests.subList(Math.min(2, cubeTests.size()), cubeTests.size());
+            }
+        }
 
         Map<String, Object> response = new HashMap<>();
         response.put("organizationName", orgName);

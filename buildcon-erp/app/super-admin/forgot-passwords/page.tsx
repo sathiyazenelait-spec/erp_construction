@@ -31,7 +31,7 @@ export default function SuperAdminForgotPasswordRequests() {
     try {
       setLoading(true);
       setError("");
-      const res = await fetch("https://erp-construction.onrender.com/api/forgot-password/superadmin/pending", {
+      const res = await fetch("http://localhost:8081/api/forgot-password/superadmin/pending", {
         headers: getHeaders()
       });
       if (!res.ok) throw new Error("Failed to load forgot password requests.");
@@ -53,7 +53,7 @@ export default function SuperAdminForgotPasswordRequests() {
       setActioningId(id);
       setError("");
       setSuccessMsg("");
-      const res = await fetch(`https://erp-construction.onrender.com/api/forgot-password/approve/${id}`, {
+      const res = await fetch(`http://localhost:8081/api/forgot-password/approve/${id}`, {
         method: "POST",
         headers: getHeaders()
       });
@@ -73,7 +73,7 @@ export default function SuperAdminForgotPasswordRequests() {
       setActioningId(id);
       setError("");
       setSuccessMsg("");
-      const res = await fetch(`https://erp-construction.onrender.com/api/forgot-password/reject/${id}`, {
+      const res = await fetch(`http://localhost:8081/api/forgot-password/reject/${id}`, {
         method: "POST",
         headers: getHeaders()
       });

@@ -1,12 +1,13 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import AuthGuard from "@/components/AuthGuard";
 import { usePathname, useRouter } from "next/navigation";
 import LinkComponent from "next/link";
 import {
   LayoutDashboard, Wrench, Calendar, Bell, LogOut, Building2,
   TrendingUp, Eye, ShieldAlert, Users, Award, Hammer, HardDrive,
-  FileCheck, ShieldCheck, ShoppingCart, Clock, ClipboardList, Bot, Settings
+  FileCheck, ShieldCheck, ShoppingCart, Clock, ClipboardList, Bot, Settings,
+  CheckCheck, X, AlertTriangle, AlertCircle, Info, ExternalLink
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
 
@@ -24,6 +25,66 @@ export default function ConstructionManagerLayout({ children }: { children: Reac
   const [loading, setLoading] = useState(true);
 
   const [tier, setTier] = useState<string>("");
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setShowNotifications(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const loadNotifications = async (orgId: number, token: string | null) => {
+    try {
+      const res = await fetch(`http://localhost:8081/api/construction-manager/notifications/org/${orgId}`, {
+        headers: token ? { "Authorization": `Bearer ${token}` } : {}
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          setNotifications(data);
+        }
+      }
+    } catch (err) {
+      console.error("Error loading CM notifications:", err);
+    }
+  };
+
+  const markNotificationRead = async (id: number) => {
+    const s = getSession();
+    const orgId = s?.organizationId || 1;
+    const token = localStorage.getItem("buildcon_token");
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, unread: false } : n));
+    try {
+      await fetch(`http://localhost:8081/api/construction-manager/notifications/${id}/read?orgId=${orgId}`, {
+        method: "PUT",
+        headers: token ? { "Authorization": `Bearer ${token}` } : {}
+      });
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const markAllNotificationsRead = async () => {
+    const s = getSession();
+    const orgId = s?.organizationId || 1;
+    const token = localStorage.getItem("buildcon_token");
+    setNotifications(prev => prev.map(n => ({ ...n, unread: false })));
+    try {
+      await fetch(`http://localhost:8081/api/construction-manager/notifications/mark-all-read/org/${orgId}`, {
+        method: "PUT",
+        headers: token ? { "Authorization": `Bearer ${token}` } : {}
+      });
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   useEffect(() => {
     const s = getSession();
     if (s) {
@@ -33,7 +94,10 @@ export default function ConstructionManagerLayout({ children }: { children: Reac
     setTier((localStorage.getItem("selected_login_tier") || "Enterprise").toLowerCase());
     const orgId = s?.organizationId || 1;
     const token = localStorage.getItem("buildcon_token");
-    fetch(`https://erp-construction.onrender.com/api/construction-manager/dashboard/org/${orgId}`, {
+
+    loadNotifications(orgId, token);
+
+    fetch(`http://localhost:8081/api/construction-manager/dashboard/org/${orgId}`, {
       headers: { "Authorization": `Bearer ${token}` }
     })
       .then((res) => res.json())
@@ -209,10 +273,126 @@ export default function ConstructionManagerLayout({ children }: { children: Reac
                 <Calendar className="h-3.5 w-3.5 text-amber-400" />
                 {headerDate}
               </div>
-              <button className="relative p-2 rounded-lg bg-[#111C30] border border-slate-850 text-slate-300 hover:bg-slate-800">
-                <Bell className="h-4 w-4" />
-                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500"></span>
-              </button>
+              <div className="relative" ref={notifRef}>
+                <button
+                  onClick={() => setShowNotifications(!showNotifications)}
+                  className={`relative p-2 rounded-lg border transition-all duration-200 cursor-pointer ${
+                    showNotifications
+                      ? "bg-slate-800 border-amber-500/50 text-white ring-2 ring-amber-500/20"
+                      : "bg-[#111C30] border-slate-800 hover:bg-slate-800 hover:border-slate-700 text-slate-300"
+                  }`}
+                  aria-label="Site Notifications & Alerts"
+                >
+                  <Bell className="h-4 w-4" />
+                  {notifications.filter((n) => n.unread).length > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-amber-500 text-[9px] font-bold text-slate-950 ring-2 ring-[#0F182A] animate-pulse">
+                      {notifications.filter((n) => n.unread).length}
+                    </span>
+                  )}
+                </button>
+
+                {/* Dropdown Notification Menu */}
+                {showNotifications && (
+                  <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-[#0B132B] border border-amber-500/30 shadow-2xl shadow-amber-950/60 p-4 z-50 animate-fadeIn text-slate-100">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-2">
+                      <div className="flex items-center gap-2">
+                        <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400">
+                          <Bell className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-bold text-white tracking-wide">Site & Quality Alerts</h4>
+                          <span className="text-[10px] text-amber-400 font-mono">
+                            {notifications.filter((n) => n.unread).length} Unread • BuildWell Constructions
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={markAllNotificationsRead}
+                          className="text-[10px] text-amber-400 hover:text-amber-300 font-medium underline cursor-pointer"
+                        >
+                          Mark all read
+                        </button>
+                        <button
+                          onClick={() => setShowNotifications(false)}
+                          className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 max-h-80 overflow-y-auto pr-1 divide-y divide-slate-800/60">
+                      {notifications.length === 0 ? (
+                        <div className="py-8 text-center text-xs text-slate-500">
+                          No pending site notifications. All sites operating nominally.
+                        </div>
+                      ) : (
+                        notifications.map((n) => (
+                          <div
+                            key={n.id}
+                            onClick={() => {
+                              markNotificationRead(n.id);
+                              setShowNotifications(false);
+                              if (n.href) router.push(n.href);
+                            }}
+                            className={`pt-2.5 pb-2 px-2.5 rounded-xl transition cursor-pointer flex items-start gap-2.5 group ${
+                              n.unread ? "bg-slate-800/50 hover:bg-slate-800/80" : "hover:bg-slate-800/30 opacity-80 hover:opacity-100"
+                            }`}
+                          >
+                            <div className="mt-0.5 shrink-0">
+                              {n.priority === "CRITICAL" ? (
+                                <div className="p-1.5 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/30">
+                                  <AlertCircle className="w-3.5 h-3.5" />
+                                </div>
+                              ) : n.priority === "HIGH" ? (
+                                <div className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                                  <AlertTriangle className="w-3.5 h-3.5" />
+                                </div>
+                              ) : (
+                                <div className="p-1.5 rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                                  <Info className="w-3.5 h-3.5" />
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-1 mb-0.5">
+                                <span className={`text-[11px] font-bold truncate ${n.unread ? "text-amber-200" : "text-white"}`}>
+                                  {n.title}
+                                </span>
+                                <span className="text-[9px] text-slate-400 shrink-0 font-mono">{n.time}</span>
+                              </div>
+                              <p className="text-[11px] text-slate-300 line-clamp-2 leading-relaxed mb-1.5">
+                                {n.message}
+                              </p>
+                              <div className="flex items-center justify-between text-[10px]">
+                                <span className="text-[10px] font-semibold text-amber-400/90 truncate max-w-[200px]">
+                                  {n.senderRole || "Site Management"}
+                                </span>
+                                <span className="inline-flex items-center gap-1 text-slate-400 group-hover:text-amber-400 transition font-mono text-[9px]">
+                                  View <ExternalLink className="w-2.5 h-2.5" />
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="pt-2.5 mt-2 border-t border-slate-800/80 text-center">
+                      <button
+                        onClick={() => {
+                          setShowNotifications(false);
+                          router.push("/construction-manager/quality-control");
+                        }}
+                        className="text-[11px] text-amber-400 hover:text-amber-300 font-semibold inline-flex items-center gap-1.5"
+                      >
+                        Open Site Audit Center →
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 

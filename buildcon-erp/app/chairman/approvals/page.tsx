@@ -4,7 +4,7 @@ import {
   Check, X, Shield, Clock, CheckCircle2, AlertTriangle,
   AlertCircle, FileText, MessageSquare, Send, Award,
   Sparkles, User, Calendar, DollarSign, Tag, ArrowUpRight,
-  HelpCircle, Eye, ChevronRight, Building2, Lock
+  HelpCircle, Eye, ChevronRight, Building2, Lock, Trash2
 } from "lucide-react";
 import AIAssistantBar from "@/components/AIAssistantBar";
 import Chairman3DModelViewer from "@/components/Chairman3DModelViewer";
@@ -170,8 +170,28 @@ export default function ApprovalCenter() {
   const [loading, setLoading] = useState(true);
 
   // 3D Model Approvals View State
-  const [active3DTab, setActive3DTab] = useState<"pending" | "approved">("pending");
+  const [active3DTab, setActive3DTab] = useState<"pending" | "approved" | "rejected">("pending");
   const [selected3DModelId, setSelected3DModelId] = useState<number | null>(null);
+
+  // Delete / Remove Approval Item
+  const handleDeleteApproval = async (id: number) => {
+    if (!confirm("Are you sure you want to permanently remove this approval item?")) return;
+    try {
+      await fetch(`http://localhost:8081/api/chairman/approvals/${id}`, {
+        method: "DELETE"
+      });
+    } catch (e) {
+      console.warn("Backend delete call failed", e);
+    }
+    const updated = approvals.filter((a) => a.id !== id);
+    syncLocalApprovals(updated);
+    if (selected3DModelId === id) {
+      setSelected3DModelId(null);
+    }
+    setTimeout(() => {
+      fetchApprovalsAndProjects();
+    }, 300);
+  };
 
   // Decision & Remarks Modal State
   const [decisionModal, setDecisionModal] = useState<{
@@ -205,22 +225,53 @@ export default function ApprovalCenter() {
       const headers: Record<string, string> = {};
       if (token) headers["Authorization"] = `Bearer ${token}`;
 
+      // Read local approvals cache first so no locally created 3D models are lost
+      let localApprovals: BoardApprovalItem[] = [];
+      if (typeof window !== "undefined") {
+        try {
+          const saved = localStorage.getItem(`chairman_approvals_org_${orgId}`);
+          if (saved) localApprovals = JSON.parse(saved);
+        } catch (e) {}
+      }
+
       // 1. Fetch Board Approvals from Spring Boot backend
       try {
         const appRes = await fetch(`http://localhost:8081/api/chairman/approvals/org/${orgId}`, { headers });
         if (appRes.ok) {
           const data: BoardApprovalItem[] = await appRes.json();
           if (data && data.length > 0) {
-            setApprovals(data);
+            // Merge backend data with local storage so newly created 3D models or status changes are never lost
+            const mergedMap = new Map<number | string, BoardApprovalItem>();
+            data.forEach((item) => mergedMap.set(item.id, item));
+            localApprovals.forEach((item) => {
+              const existing = mergedMap.get(item.id);
+              if (existing) {
+                if (item.blueprintData && !existing.blueprintData) {
+                  existing.blueprintData = item.blueprintData;
+                }
+                if (item.status !== "Pending" && existing.status === "Pending") {
+                  existing.status = item.status;
+                  existing.chairmanRemarks = item.chairmanRemarks;
+                }
+              } else {
+                mergedMap.set(item.id, item);
+              }
+            });
+            const mergedList = Array.from(mergedMap.values());
+            setApprovals(mergedList);
+            if (typeof window !== "undefined") {
+              localStorage.setItem(`chairman_approvals_org_${orgId}`, JSON.stringify(mergedList));
+            }
+          } else if (localApprovals.length > 0) {
+            setApprovals(localApprovals);
           }
+        } else if (localApprovals.length > 0) {
+          setApprovals(localApprovals);
         }
       } catch (e) {
         console.warn("Failed to fetch approvals from backend, checking localStorage", e);
-        if (typeof window !== "undefined") {
-          const saved = localStorage.getItem(`chairman_approvals_org_${orgId}`);
-          if (saved) {
-            setApprovals(JSON.parse(saved));
-          }
+        if (localApprovals.length > 0) {
+          setApprovals(localApprovals);
         }
       }
 
@@ -241,8 +292,49 @@ export default function ApprovalCenter() {
     }
   };
 
+  const [headerFilter, setHeaderFilter] = useState<{ status: string; priority: string; timeframe: string }>({
+    status: "All",
+    priority: "All",
+    timeframe: "All"
+  });
+
   useEffect(() => {
     fetchApprovalsAndProjects();
+
+    const handleSync = () => {
+      fetchApprovalsAndProjects();
+    };
+
+    const handleFilterChange = (e: any) => {
+      if (e.detail) {
+        setHeaderFilter(e.detail);
+        if (e.detail.status && e.detail.status !== "All") {
+          const lower = e.detail.status.toLowerCase();
+          if (lower === "pending" || lower === "approved" || lower === "rejected") {
+            setTab(lower as any);
+            setActive3DTab(lower as any);
+          }
+        }
+      }
+      fetchApprovalsAndProjects();
+    };
+
+    if (typeof window !== "undefined") {
+      const savedFilter = localStorage.getItem("chairman_filter");
+      if (savedFilter) {
+        try {
+          setHeaderFilter(JSON.parse(savedFilter));
+        } catch (e) {}
+      }
+      window.addEventListener("chairman_approvals_updated", handleSync);
+      window.addEventListener("chairman_filter_change", handleFilterChange);
+    }
+    return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener("chairman_approvals_updated", handleSync);
+        window.removeEventListener("chairman_filter_change", handleFilterChange);
+      }
+    };
   }, []);
 
   // Save state to localStorage helper
@@ -361,6 +453,12 @@ export default function ApprovalCenter() {
         return item;
       });
       syncLocalApprovals(updatedList);
+      if (selected3DModelId === itemId) {
+        setSelected3DModelId(null);
+      }
+      setTimeout(() => {
+        fetchApprovalsAndProjects();
+      }, 300);
     } else {
       // PROJECT_LAUNCH
       try {
@@ -377,6 +475,9 @@ export default function ApprovalCenter() {
         console.warn("Backend project approve/reject failed", e);
       }
       setDbProjects(dbProjects.filter((p) => p.id !== itemId));
+      setTimeout(() => {
+        fetchApprovalsAndProjects();
+      }, 300);
     }
 
     setDecisionModal(null);
@@ -387,11 +488,19 @@ export default function ApprovalCenter() {
     ap.type === "3D_MODEL" ||
     (ap.details && (ap.details.toLowerCase().includes("3d building model") || ap.details.toLowerCase().includes("cad blueprint")));
 
-  const threeDModelApprovals = approvals.filter(is3DModelApproval);
-  const standardApprovals = approvals.filter((ap) => !is3DModelApproval(ap));
+  // Apply priority filter from header if set
+  const matchesPriority = (ap: BoardApprovalItem) => {
+    if (!headerFilter || headerFilter.priority === "All") return true;
+    return ap.priority?.toLowerCase() === headerFilter.priority?.toLowerCase();
+  };
+
+  const filteredApprovals = approvals.filter(matchesPriority);
+  const threeDModelApprovals = filteredApprovals.filter(is3DModelApproval).sort((a, b) => b.id - a.id);
+  const standardApprovals = filteredApprovals.filter((ap) => !is3DModelApproval(ap)).sort((a, b) => a.id - b.id);
 
   const pending3DApprovals = threeDModelApprovals.filter((a) => a.status === "Pending");
   const approved3DApprovals = threeDModelApprovals.filter((a) => a.status === "Approved");
+  const rejected3DApprovals = threeDModelApprovals.filter((a) => a.status === "Rejected" || a.status === "Revoked");
 
   const pendingStandard = standardApprovals.filter((a) => a.status === "Pending");
   const approvedStandard = standardApprovals.filter((a) => a.status === "Approved");
@@ -403,6 +512,13 @@ export default function ApprovalCenter() {
       : tab === "approved"
       ? approvedStandard
       : rejectedStandard;
+
+  const current3DList =
+    active3DTab === "pending"
+      ? pending3DApprovals
+      : active3DTab === "approved"
+      ? approved3DApprovals
+      : rejected3DApprovals;
 
   const extractFloors = (details: string): number => {
     const match = details.match(/(\d+)\s*(?:Stories|Floors|Story|Floor)/i);
@@ -460,18 +576,18 @@ export default function ApprovalCenter() {
       {/* ========================================================================= */}
       {/* 🏛️ SEPARATED SECTION 1: EXTERNAL 3D ARCHITECTURAL MODEL & BLUEPRINT APPROVALS */}
       {/* ========================================================================= */}
-      <div className="bg-[#0C1322] border border-cyan-500/40 rounded-2xl p-5 space-y-4 shadow-2xl relative overflow-hidden">
+      <div className="chairman-3d-approvals-card bg-[#0C1322] border border-cyan-500/40 rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xl relative overflow-hidden">
         {/* Glow accent */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none" />
 
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-gradient-to-br from-cyan-500/20 via-blue-600/30 to-amber-500/20 border border-cyan-500/40 text-cyan-300 rounded-xl shadow-lg shadow-cyan-500/10">
-              <Building2 className="w-6 h-6 text-cyan-400" />
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="p-2 sm:p-2.5 bg-gradient-to-br from-cyan-500/20 via-blue-600/30 to-amber-500/20 border border-cyan-500/40 text-cyan-300 rounded-xl shadow-lg shadow-cyan-500/10 shrink-0">
+              <Building2 className="w-5 h-5 sm:w-6 sm:h-6 text-cyan-400" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-bold text-white tracking-wide uppercase">
                   External 3D Architectural Model & Blueprint Approvals
                 </h3>
@@ -479,20 +595,20 @@ export default function ApprovalCenter() {
                   {pending3DApprovals.length} Awaiting Sign-off
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-slate-300 mt-1">
                 Separated executive stream for CAD blueprints, 3D structural massing models, and IS 1200 BOQ cost authorizations.
               </p>
             </div>
           </div>
 
-          {/* Mini Tab Switcher: Pending vs Approved Models */}
-          <div className="flex items-center bg-slate-900/90 border border-slate-800 p-1 rounded-xl gap-1">
+          {/* Mini Tab Switcher: Pending vs Approved Models vs Rejected */}
+          <div className="flex items-center bg-slate-100 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-800 p-1 rounded-xl gap-1 self-start sm:self-auto shadow-inner flex-wrap">
             <button
               onClick={() => setActive3DTab("pending")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                 active3DTab === "pending"
-                  ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-cyan-600 text-white dark:bg-cyan-500/30 dark:text-cyan-200 border border-cyan-600 dark:border-cyan-500/50 shadow-sm"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
@@ -502,23 +618,34 @@ export default function ApprovalCenter() {
               onClick={() => setActive3DTab("approved")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                 active3DTab === "approved"
-                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-emerald-600 text-white dark:bg-emerald-500/30 dark:text-emerald-200 border border-emerald-600 dark:border-emerald-500/50 shadow-sm"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Approved Models ({approved3DApprovals.length})</span>
             </button>
+            <button
+              onClick={() => setActive3DTab("rejected")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                active3DTab === "rejected"
+                  ? "bg-rose-600 text-white dark:bg-rose-500/30 dark:text-rose-200 border border-rose-600 dark:border-rose-500/50 shadow-sm"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Rejected / Revoked ({rejected3DApprovals.length})</span>
+            </button>
           </div>
         </div>
 
         {/* 3D Model Content View */}
-        {(active3DTab === "pending" ? pending3DApprovals : approved3DApprovals).length > 0 ? (
+        {current3DList.length > 0 ? (
           <div className="space-y-4">
             {/* If multiple models exist, show selector pills */}
-            {(active3DTab === "pending" ? pending3DApprovals : approved3DApprovals).length > 1 && (
+            {current3DList.length > 1 && (
               <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                {(active3DTab === "pending" ? pending3DApprovals : approved3DApprovals).map((m, idx) => (
+                {current3DList.map((m, idx) => (
                   <button
                     key={m.id}
                     onClick={() => setSelected3DModelId(m.id)}
@@ -538,8 +665,7 @@ export default function ApprovalCenter() {
 
             {/* Render the Active 3D Model in Chairman3DModelViewer */}
             {(() => {
-              const list = active3DTab === "pending" ? pending3DApprovals : approved3DApprovals;
-              const activeModel = list.find((m) => m.id === selected3DModelId) || list[0];
+              const activeModel = current3DList.find((m) => m.id === selected3DModelId) || current3DList[0];
               if (!activeModel) return null;
 
               return (
@@ -566,11 +692,28 @@ export default function ApprovalCenter() {
                         ? () => handleOpenDecisionModal("BOARD_APPROVAL", activeModel.id, activeModel.details, activeModel.requester, activeModel.amount, false)
                         : undefined
                     }
+                    onDelete={() => handleDeleteApproval(activeModel.id)}
                     onRevoke={() => {
                       setRevokeTargetId(activeModel.id);
                       setShowRevokeModal(true);
                     }}
                   />
+
+                  {/* If Rejected, show the Chairman Rejection Directive */}
+                  {activeModel.status === "Rejected" && (
+                    <div className="p-3 bg-rose-950/40 border border-rose-500/50 rounded-xl text-xs text-rose-300 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                        <div>
+                          <span className="font-bold">Official Chairman Rejection Directive:</span>
+                          <span className="italic ml-1 text-slate-200">&ldquo;{activeModel.chairmanRemarks || "Proposal rejected by Executive Board directive."}&rdquo;</span>
+                        </div>
+                      </div>
+                      <span className="text-[10px] text-rose-400 font-bold uppercase tracking-wider shrink-0">
+                        Rejected by Chairman
+                      </span>
+                    </div>
+                  )}
 
                   {/* If Revoked, show the Chairman Termination Directive */}
                   {activeModel.status === "Revoked" && (
@@ -900,7 +1043,7 @@ export default function ApprovalCenter() {
                                 true
                               )
                             }
-                            className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-semibold text-xs flex items-center gap-1 transition"
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-semibold text-xs flex items-center gap-1 transition cursor-pointer"
                             title="Approve & Send Remarks"
                           >
                             <Check className="h-3.5 w-3.5" />
@@ -918,21 +1061,39 @@ export default function ApprovalCenter() {
                                 false
                               )
                             }
-                            className="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 font-semibold text-xs flex items-center gap-1 transition"
+                            className="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 border border-red-500/30 font-semibold text-xs flex items-center gap-1 transition cursor-pointer"
                             title="Reject with Remarks"
                           >
                             <X className="h-3.5 w-3.5" />
                             <span>Reject</span>
                           </button>
+
+                          <button
+                            onClick={() => handleDeleteApproval(ap.id)}
+                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/80 text-slate-400 hover:text-rose-300 border border-slate-700 hover:border-rose-500/40 transition cursor-pointer"
+                            title="Delete Approval Order"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-rose-400" />
+                          </button>
                         </div>
                       ) : (
-                        <button
-                          onClick={() => setViewRemarksModal(ap)}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold flex items-center gap-1 mx-auto transition"
-                        >
-                          <Eye className="w-3.5 h-3.5 text-cyan-400" />
-                          <span>View Dossier</span>
-                        </button>
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => setViewRemarksModal(ap)}
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-cyan-400" />
+                            <span>View Dossier</span>
+                          </button>
+
+                          <button
+                            onClick={() => handleDeleteApproval(ap.id)}
+                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/80 text-slate-400 hover:text-rose-300 border border-slate-700 hover:border-rose-500/40 transition cursor-pointer"
+                            title="Delete Approval Order"
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-rose-400" />
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>

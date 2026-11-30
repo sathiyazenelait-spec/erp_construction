@@ -23,7 +23,7 @@ export default function ForgotPasswordModal({ isOpen, onClose }: ForgotPasswordM
     setLoading(true);
 
     try {
-      const res = await fetch("https://erp-construction.onrender.com/api/forgot-password/request", {
+      const res = await fetch("http://localhost:8081/api/forgot-password/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ usernameOrEmail, requestedPassword })

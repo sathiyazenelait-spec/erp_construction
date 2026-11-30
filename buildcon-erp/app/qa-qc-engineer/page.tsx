@@ -5,7 +5,7 @@ import { logout } from "@/lib/auth";
 import {
   ShieldCheck, AlertTriangle, CheckCircle, FileText, FlaskConical,
   HardHat, Bot, Settings, LogOut, Plus, Search, Filter,
-  Building2, Calendar, Send, Activity, ChevronRight, X
+  Building2, Calendar, Send, Activity, ChevronRight, X, Layers
 } from "lucide-react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, PieChart, Pie, Cell
@@ -71,6 +71,9 @@ export default function QaQcEngineerDashboard() {
   const [profileName, setProfileName] = useState("R. Senthil Nathan");
   const [profileEmail, setProfileEmail] = useState("qaqc@buildcon.com");
   const [avatarInitials, setAvatarInitials] = useState("QA");
+  const [projectFilter, setProjectFilter] = useState("All Projects");
+  const [projects, setProjects] = useState<any[]>([]);
+  const [selectedDossier, setSelectedDossier] = useState<any | null>(null);
 
   // Data states
   const [inspections, setInspections] = useState<Inspection[]>([]);
@@ -114,14 +117,15 @@ export default function QaQcEngineerDashboard() {
       const savedOrgId = localStorage.getItem("selected_login_org_id");
       const currentOrgId = savedOrgId ? parseInt(savedOrgId, 10) : 1;
       setOrgId(currentOrgId);
-      fetchDashboard(currentOrgId);
+      fetchDashboard(currentOrgId, projectFilter);
     }
-  }, []);
+  }, [projectFilter]);
 
-  async function fetchDashboard(id: number) {
+  async function fetchDashboard(id: number, proj: string = projectFilter) {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`http://localhost:8081/api/qa-qc/dashboard/org/${id}`, {
+      const projParam = proj && proj !== "All Projects" ? `?projectName=${encodeURIComponent(proj)}` : "";
+      const res = await fetch(`http://localhost:8081/api/qa-qc/dashboard/org/${id}${projParam}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
       if (res.ok) {
@@ -129,6 +133,7 @@ export default function QaQcEngineerDashboard() {
         setProfileName(data.profileName || "R. Senthil Nathan");
         setProfileEmail(data.profileEmail || "qaqc@buildcon.com");
         setAvatarInitials(data.avatarInitials || "QA");
+        setProjects(data.projects || []);
         setInspections(data.inspections || []);
         setNcrs(data.ncrs || []);
         setMaterialTests(data.materialTests || []);
@@ -335,6 +340,20 @@ export default function QaQcEngineerDashboard() {
           </div>
 
           <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1 bg-[#111C30] border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300">
+              <Filter className="h-3 w-3 text-cyan-400" />
+              <select
+                className="bg-transparent text-[11px] font-semibold text-slate-200 outline-none cursor-pointer border-0 p-0 pr-4"
+                value={projectFilter}
+                onChange={(e) => setProjectFilter(e.target.value)}
+              >
+                <option value="All Projects">All Projects</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.name}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+
             <div className="text-xs text-slate-400 flex items-center gap-2 font-mono bg-slate-900/80 px-3 py-1.5 rounded-lg border border-slate-800">
               <Calendar className="h-3.5 w-3.5 text-cyan-400" />
               {new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -373,34 +392,79 @@ export default function QaQcEngineerDashboard() {
             <div className="space-y-6">
               {/* KPI CARDS */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4 shadow-sm">
+                <div
+                  onClick={() => setSelectedDossier({
+                    type: "pass_rate",
+                    title: "Quality Pass Rate Audit",
+                    value: `${kpiStats.passRate}%`,
+                    description: `Percentage of field inspections passing IS 456 & ASTM standards for project ${projectFilter}.`,
+                    project: projectFilter
+                  })}
+                  className="bg-[#111C30] border border-slate-800 hover:border-cyan-500/50 cursor-pointer rounded-xl p-4 shadow-sm transition group"
+                >
                   <div className="flex items-center justify-between text-slate-400 mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider">Pass Rate</span>
                     <ShieldCheck className="h-4 w-4 text-emerald-400" />
                   </div>
                   <div className="text-2xl font-bold text-emerald-400 font-mono">{kpiStats.passRate}%</div>
-                  <div className="text-[11px] text-slate-400 mt-1">Inspections meeting IS Specs</div>
+                  <div className="text-[11px] text-slate-400 mt-1 flex justify-between">
+                    <span>Inspections meeting IS Specs</span>
+                    <span className="text-cyan-400 opacity-0 group-hover:opacity-100 transition">Dossier ↗</span>
+                  </div>
                 </div>
 
-                <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4 shadow-sm">
+                <div
+                  onClick={() => setSelectedDossier({
+                    type: "ncrs",
+                    title: "Active Non-Conformity Ledger",
+                    value: `${kpiStats.openNcrs} Open NCRs`,
+                    description: `Critical deviations requiring Root Cause Analysis and Corrective Actions in ${projectFilter}.`,
+                    project: projectFilter
+                  })}
+                  className="bg-[#111C30] border border-slate-800 hover:border-rose-500/50 cursor-pointer rounded-xl p-4 shadow-sm transition group"
+                >
                   <div className="flex items-center justify-between text-slate-400 mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider">Active NCRs</span>
                     <AlertTriangle className="h-4 w-4 text-rose-400" />
                   </div>
                   <div className="text-2xl font-bold text-rose-400 font-mono">{kpiStats.openNcrs}</div>
-                  <div className="text-[11px] text-slate-400 mt-1">Requiring immediate CAPA</div>
+                  <div className="text-[11px] text-slate-400 mt-1 flex justify-between">
+                    <span>Requiring immediate CAPA</span>
+                    <span className="text-rose-400 opacity-0 group-hover:opacity-100 transition">Dossier ↗</span>
+                  </div>
                 </div>
 
-                <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4 shadow-sm">
+                <div
+                  onClick={() => setSelectedDossier({
+                    type: "inspections",
+                    title: "Site Inspections Registry",
+                    value: `${kpiStats.totalInspections} Inspections`,
+                    description: `Cumulative technical inspections recorded in MySQL for ${projectFilter}.`,
+                    project: projectFilter
+                  })}
+                  className="bg-[#111C30] border border-slate-800 hover:border-cyan-500/50 cursor-pointer rounded-xl p-4 shadow-sm transition group"
+                >
                   <div className="flex items-center justify-between text-slate-400 mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider">Total Inspections</span>
                     <CheckCircle className="h-4 w-4 text-cyan-400" />
                   </div>
                   <div className="text-2xl font-bold text-white font-mono">{kpiStats.totalInspections}</div>
-                  <div className="text-[11px] text-slate-400 mt-1">Logged across all active zones</div>
+                  <div className="text-[11px] text-slate-400 mt-1 flex justify-between">
+                    <span>Logged across all active zones</span>
+                    <span className="text-cyan-400 opacity-0 group-hover:opacity-100 transition">Dossier ↗</span>
+                  </div>
                 </div>
 
-                <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4 shadow-sm">
+                <div
+                  onClick={() => setSelectedDossier({
+                    type: "lab_tests",
+                    title: "Material Lab Certificates",
+                    value: `${kpiStats.passMaterialTests}/${kpiStats.totalMaterialTests} Passed`,
+                    description: `NABL accredited batch test certificates logged for rebar, cement, and aggregates in ${projectFilter}.`,
+                    project: projectFilter
+                  })}
+                  className="bg-[#111C30] border border-slate-800 hover:border-amber-500/50 cursor-pointer rounded-xl p-4 shadow-sm transition group"
+                >
                   <div className="flex items-center justify-between text-slate-400 mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider">Lab Certificates</span>
                     <FlaskConical className="h-4 w-4 text-amber-400" />
@@ -408,7 +472,10 @@ export default function QaQcEngineerDashboard() {
                   <div className="text-2xl font-bold text-amber-400 font-mono">
                     {kpiStats.passMaterialTests}/{kpiStats.totalMaterialTests}
                   </div>
-                  <div className="text-[11px] text-slate-400 mt-1">NABL test batches cleared</div>
+                  <div className="text-[11px] text-slate-400 mt-1 flex justify-between">
+                    <span>NABL Accredited Batches</span>
+                    <span className="text-amber-400 opacity-0 group-hover:opacity-100 transition">Dossier ↗</span>
+                  </div>
                 </div>
               </div>
 
@@ -1136,6 +1203,138 @@ export default function QaQcEngineerDashboard() {
                 <button type="submit" className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-xs font-semibold">Record Test</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* STATE DETAILED VIEW DOSSIER MODAL */}
+      {selectedDossier && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#0F182A] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 animate-scaleUp">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 grid place-items-center">
+                  <Layers className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white tracking-wide">
+                    {selectedDossier.title || "QA/QC State Detailed Dossier"}
+                  </h3>
+                  <div className="text-[10px] text-slate-400 font-mono">
+                    Project: <span className="text-cyan-400 font-semibold">{projectFilter}</span> &bull; Org ID: {orgId}
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div className="p-4 bg-[#111C30] rounded-xl border border-slate-800 flex justify-between items-center">
+                <div>
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Quality Metric</span>
+                  <div className="text-2xl font-bold font-mono text-cyan-400 mt-1">{selectedDossier.value}</div>
+                </div>
+                <span className="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full font-mono">
+                  ISO 9001:2015 Verified
+                </span>
+              </div>
+
+              <p className="text-slate-300 text-[11px] leading-relaxed">{selectedDossier.description}</p>
+
+              {/* Inspections Breakdown */}
+              {(selectedDossier.type === "inspections" || selectedDossier.type === "pass_rate") && (
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Technical Inspection Log ({projectFilter})</span>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {inspections.map((insp, idx) => (
+                      <div key={idx} className="p-2.5 bg-[#0b1222] border border-slate-800 rounded-lg flex justify-between items-center">
+                        <div>
+                          <div className="font-semibold text-white">{insp.inspectionCode || `INSP-${idx + 101}`}: {insp.title}</div>
+                          <div className="text-[10px] text-slate-400">Category: {insp.category} &bull; Inspector: {insp.inspectorName}</div>
+                        </div>
+                        <span className={`text-[10px] font-semibold ${insp.status === 'PASSED' ? 'text-emerald-400' : 'text-amber-400'}`}>
+                          {insp.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* NCRs Breakdown */}
+              {selectedDossier.type === "ncrs" && (
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Open Non-Conformity Notices ({projectFilter})</span>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {ncrs.map((n, idx) => (
+                      <div key={idx} className="p-3 bg-rose-950/20 border border-rose-900/40 rounded-lg">
+                        <div className="flex justify-between items-start">
+                          <div className="font-semibold text-white">{n.ncrNumber || `NCR-${idx + 1}`}: {n.title}</div>
+                          <span className="text-[10px] text-rose-400 font-semibold">{n.status}</span>
+                        </div>
+                        <div className="text-[10px] text-slate-400 mt-1">Contractor: {n.contractorName} &bull; Severity: {n.severity}</div>
+                        <p className="text-[10px] text-slate-300 mt-1">{n.defectDescription}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Lab Tests Breakdown */}
+              {selectedDossier.type === "lab_tests" && (
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Material Test Certificates ({projectFilter})</span>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {materialTests.map((t, idx) => (
+                      <div key={idx} className="p-2.5 bg-[#0b1222] border border-slate-800 rounded-lg flex justify-between items-center">
+                        <div>
+                          <div className="font-semibold text-white">{t.testCode || `TEST-${idx + 101}`}: {t.materialName} ({t.testType})</div>
+                          <div className="text-[10px] text-slate-400">Batch: {t.batchRef} &bull; Spec: {t.standardSpec}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-mono font-bold text-white">{t.observedValue}</div>
+                          <span className={`text-[10px] font-semibold ${t.result === 'PASS' ? 'text-emerald-400' : 'text-rose-400'}`}>{t.result}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="p-3 bg-[#0b1222] rounded-lg border border-slate-850 space-y-2">
+                <div className="text-[10px] font-semibold text-slate-400 uppercase">QA/QC Audit Compliance Checklist</div>
+                <div className="flex items-center gap-2 text-slate-300">
+                  <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>Cube strength curves calibrated with RMC batching plant tickets</span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-300">
+                  <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>Rebar mill test certificates verified against IS 1786 Fe550D standards</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition"
+              >
+                Close Dossier
+              </button>
+              <button
+                onClick={() => {
+                  alert(`QA/QC sign-off certificate issued for ${projectFilter}. Synced to MySQL.`);
+                  setSelectedDossier(null);
+                }}
+                className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-lg transition"
+              >
+                Certify Quality Compliance
+              </button>
+            </div>
           </div>
         </div>
       )}

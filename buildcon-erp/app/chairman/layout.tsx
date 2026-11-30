@@ -7,7 +7,8 @@ import {
   LayoutDashboard, FileText, Briefcase, BarChart3, Wallet, TrendingUp, Users, Heart,
   ShieldCheck, AlertTriangle, Inbox, Bot, Target, LineChart as LineIcon, Settings,
   Crown, LogOut, Building2, Bell, Calendar, Filter, Plus, Sparkles, Send, MessageSquare,
-  KeyRound
+  KeyRound, Check, X, CheckCircle2, ChevronRight, SlidersHorizontal, ExternalLink, Clock,
+  ShieldAlert, RefreshCw
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
 
@@ -33,6 +34,54 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
   const [loading, setLoading] = useState(true);
   const [brandName, setBrandName] = useState("BuildCon");
 
+  // TopBar Dropdowns & Filter State
+  const [showFilter, setShowFilter] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showQuickAction, setShowQuickAction] = useState(false);
+  const [notifications, setNotifications] = useState([
+    {
+      id: "notif-1",
+      title: "New 3D Architectural Model Received",
+      desc: "7-Floor Ultra-Luxury Sky-Mansion Tower (₹ 2.15 Cr) awaiting Chairman sign-off.",
+      time: "Just now",
+      type: "3d",
+      href: "/chairman/approvals",
+      unread: true
+    },
+    {
+      id: "notif-2",
+      title: "High-Priority Procurement Order (PO)",
+      desc: "Steel Procurement - Commercial Complex Tower B (₹ 75.0 Lakhs).",
+      time: "2 hours ago",
+      type: "po",
+      href: "/chairman/approvals",
+      unread: true
+    },
+    {
+      id: "notif-3",
+      title: "Capital Expenditure (CapEx) Request",
+      desc: "Tower Crane High-Rise CAPEX - Skyline IT Park (₹ 1.2 Cr).",
+      time: "4 hours ago",
+      type: "capex",
+      href: "/chairman/approvals",
+      unread: true
+    },
+    {
+      id: "notif-4",
+      title: "Site Workforce Shortage Alert",
+      desc: "Labour strength 40 below requirement at Commercial Complex.",
+      time: "Today",
+      type: "workforce",
+      href: "/chairman/workforce",
+      unread: true
+    }
+  ]);
+  const [filterState, setFilterState] = useState({
+    status: "All",
+    priority: "All",
+    timeframe: "All"
+  });
+
   useEffect(() => {
     const updateSessionData = () => {
       const s = getSession();
@@ -46,7 +95,7 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
       }
       const orgId = s?.organizationId || 1;
       const token = localStorage.getItem("buildcon_token");
-      fetch(`https://erp-construction.onrender.com/api/chairman/dashboard/org/${orgId}`, {
+      fetch(`http://localhost:8081/api/chairman/dashboard/org/${orgId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       })
         .then((res) => res.json())
@@ -87,10 +136,47 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
           setTier(t);
           setLoading(false);
         });
+
+      // Dynamically load real pending notifications from approvals API & localStorage
+      fetch(`http://localhost:8081/api/chairman/approvals/org/${orgId}`, {
+        headers: token ? { "Authorization": `Bearer ${token}` } : {}
+      })
+        .then((r) => r.json())
+        .then((appData: any[]) => {
+          const localStr = localStorage.getItem(`chairman_approvals_org_${orgId}`);
+          let localList: any[] = [];
+          if (localStr) {
+            try { localList = JSON.parse(localStr); } catch (e) {}
+          }
+          const combined = [...(Array.isArray(appData) ? appData : []), ...localList.filter((l: any) => !appData.some((a: any) => a.id === l.id))];
+          const pending = combined.filter((a: any) => a.status === "Pending");
+          if (pending.length > 0) {
+            const dynamicNotifs = pending.slice(0, 6).map((item: any, idx: number) => {
+              const is3d = item.type === "3D_MODEL" || (item.details && item.details.toLowerCase().includes("3d"));
+              const parts = (item.details || "").split("(");
+              const cleanTitle = parts[0]?.trim() || item.details;
+              return {
+                id: `notif-${item.id || idx}`,
+                title: is3d ? "New 3D Architectural Model Received" : `Pending ${item.type || "PO"} Approval`,
+                desc: `${cleanTitle} (${item.amount || "₹ 0.0"}) awaiting Chairman sign-off.`,
+                time: item.date || "Just now",
+                type: is3d ? "3d" : (item.type?.toLowerCase() || "po"),
+                href: "/chairman/approvals",
+                unread: true
+              };
+            });
+            setNotifications(dynamicNotifs);
+          }
+        })
+        .catch(() => {});
     };
     updateSessionData();
     window.addEventListener("storage", updateSessionData);
-    return () => window.removeEventListener("storage", updateSessionData);
+    window.addEventListener("chairman_approvals_updated", updateSessionData);
+    return () => {
+      window.removeEventListener("storage", updateSessionData);
+      window.removeEventListener("chairman_approvals_updated", updateSessionData);
+    };
   }, []);
 
   const getSidebarIcon = (menuName: string) => {
@@ -275,23 +361,325 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
               </h1>
               <p className="text-xs text-slate-400">Here's what's happening with BuildCon Constructions today.</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 relative">
               <div className="bg-[#111A2E] border border-slate-800 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 flex items-center gap-2">
                 <Calendar className="h-3.5 w-3.5 text-blue-400" />
                 {headerDate}
               </div>
-              <div className="bg-[#111A2E] border border-slate-800 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 flex items-center gap-2 hover:bg-slate-800 cursor-pointer">
-                <Filter className="h-3.5 w-3.5 text-slate-400" />
-                Filter
+
+              {/* Filter Button & Popover */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowFilter(!showFilter);
+                    setShowNotifications(false);
+                    setShowQuickAction(false);
+                  }}
+                  className={`border rounded-lg px-3 py-1.5 text-xs font-semibold flex items-center gap-2 transition cursor-pointer ${
+                    showFilter || filterState.status !== "All" || filterState.priority !== "All"
+                      ? "bg-blue-600/20 border-blue-500/50 text-blue-300"
+                      : "bg-[#111A2E] border-slate-800 text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  <Filter className="h-3.5 w-3.5 text-blue-400" />
+                  <span>Filter</span>
+                  {(filterState.status !== "All" || filterState.priority !== "All") && (
+                    <span className="w-2 h-2 rounded-full bg-blue-400"></span>
+                  )}
+                </button>
+
+                {showFilter && (
+                  <div className="absolute right-0 top-11 w-72 bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-4 z-50 text-slate-200 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-3">
+                      <div className="flex items-center gap-2 font-bold text-xs text-white">
+                        <SlidersHorizontal className="w-3.5 h-3.5 text-blue-400" />
+                        <span>Filter Executive Dashboard</span>
+                      </div>
+                      <button
+                        onClick={() => setShowFilter(false)}
+                        className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="space-y-3 text-xs">
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                          Approval Status
+                        </label>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {["All", "Pending", "Approved", "Rejected"].map((st) => (
+                            <button
+                              key={st}
+                              type="button"
+                              onClick={() => setFilterState((prev) => ({ ...prev, status: st }))}
+                              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border text-center transition cursor-pointer ${
+                                filterState.status === st
+                                  ? "bg-blue-600 text-white border-blue-500 font-bold"
+                                  : "bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700"
+                              }`}
+                            >
+                              {st}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                          Priority Level
+                        </label>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {["All", "High", "Medium", "Low"].map((pr) => (
+                            <button
+                              key={pr}
+                              type="button"
+                              onClick={() => setFilterState((prev) => ({ ...prev, priority: pr }))}
+                              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border text-center transition cursor-pointer ${
+                                filterState.priority === pr
+                                  ? "bg-amber-500 text-slate-950 border-amber-400 font-bold"
+                                  : "bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700"
+                              }`}
+                            >
+                              {pr}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                          Timeline Scope
+                        </label>
+                        <select
+                          value={filterState.timeframe}
+                          onChange={(e) => setFilterState((prev) => ({ ...prev, timeframe: e.target.value }))}
+                          className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-white outline-none focus:border-blue-500"
+                        >
+                          <option value="All">All Time</option>
+                          <option value="Today">Today Only</option>
+                          <option value="Week">This Week</option>
+                          <option value="Month">Current Fiscal Month</option>
+                        </select>
+                      </div>
+
+                      <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFilterState({ status: "All", priority: "All", timeframe: "All" });
+                            if (typeof window !== "undefined") {
+                              localStorage.removeItem("chairman_filter");
+                              window.dispatchEvent(new CustomEvent("chairman_filter_change", { detail: { status: "All", priority: "All", timeframe: "All" } }));
+                            }
+                            setShowFilter(false);
+                          }}
+                          className="px-3 py-1.5 text-xs text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+                        >
+                          Reset
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (typeof window !== "undefined") {
+                              localStorage.setItem("chairman_filter", JSON.stringify(filterState));
+                              window.dispatchEvent(new CustomEvent("chairman_filter_change", { detail: filterState }));
+                            }
+                            setShowFilter(false);
+                          }}
+                          className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg text-xs transition shadow-md shadow-blue-500/20"
+                        >
+                          Apply Filter
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
-              <button className="relative p-2 rounded-lg bg-[#111A2E] border border-slate-800 text-slate-300 hover:bg-slate-800">
-                <Bell className="h-4 w-4" />
-                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500"></span>
-              </button>
-              <button className="bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-lg px-3.5 py-1.5 text-xs font-bold shadow-md shadow-blue-500/20 flex items-center gap-1.5 hover:brightness-110 transition-all">
-                <Plus className="h-3.5 w-3.5" />
-                Quick Action
-              </button>
+
+              {/* Notification Bell & Dropdown */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNotifications(!showNotifications);
+                    setShowFilter(false);
+                    setShowQuickAction(false);
+                  }}
+                  className="relative p-2 rounded-lg bg-[#111A2E] border border-slate-800 text-slate-300 hover:bg-slate-800 cursor-pointer transition"
+                >
+                  <Bell className="h-4 w-4" />
+                  {notifications.filter((n) => n.unread).length > 0 && (
+                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500 animate-ping"></span>
+                  )}
+                  {notifications.filter((n) => n.unread).length > 0 && (
+                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500"></span>
+                  )}
+                </button>
+
+                {showNotifications && (
+                  <div className="absolute right-0 top-11 w-80 sm:w-96 bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-4 z-50 text-slate-200 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs text-white">Executive Notifications</span>
+                        <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30">
+                          {notifications.filter((n) => n.unread).length} New
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
+                          }
+                          className="text-[10px] text-blue-400 hover:text-blue-300 hover:underline px-1.5 py-0.5"
+                        >
+                          Mark all read
+                        </button>
+                        <button
+                          onClick={() => setShowNotifications(false)}
+                          className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 max-h-80 overflow-y-auto pr-1 divide-y divide-slate-800/60">
+                      {notifications.map((n) => (
+                        <div
+                          key={n.id}
+                          onClick={() => {
+                            setShowNotifications(false);
+                            router.push(n.href);
+                          }}
+                          className={`pt-2 pb-1 px-2 rounded-xl transition cursor-pointer flex items-start gap-2.5 ${
+                            n.unread ? "bg-slate-800/40 hover:bg-slate-800/70" : "hover:bg-slate-800/20"
+                          }`}
+                        >
+                          <div className="p-1.5 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 shrink-0 mt-0.5">
+                            {n.type === "3d" ? (
+                              <Building2 className="w-4 h-4 text-cyan-400" />
+                            ) : n.type === "po" || n.type === "capex" ? (
+                              <FileText className="w-4 h-4 text-amber-400" />
+                            ) : (
+                              <AlertTriangle className="w-4 h-4 text-rose-400" />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-xs font-bold text-white truncate">{n.title}</span>
+                              <span className="text-[10px] text-slate-400 shrink-0 font-mono">{n.time}</span>
+                            </div>
+                            <p className="text-[11px] text-slate-300 line-clamp-2 mt-0.5">{n.desc}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="pt-2.5 mt-2 border-t border-slate-800 text-center">
+                      <button
+                        onClick={() => {
+                          setShowNotifications(false);
+                          router.push("/chairman/approvals");
+                        }}
+                        className="text-xs font-bold text-blue-400 hover:text-blue-300 flex items-center justify-center gap-1 mx-auto"
+                      >
+                        <span>Open Board Approvals Portal</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Quick Action Button & Dropdown */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowQuickAction(!showQuickAction);
+                    setShowFilter(false);
+                    setShowNotifications(false);
+                  }}
+                  className="bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-lg px-3.5 py-1.5 text-xs font-bold shadow-md shadow-blue-500/20 flex items-center gap-1.5 hover:brightness-110 transition-all cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Quick Action</span>
+                </button>
+
+                {showQuickAction && (
+                  <div className="absolute right-0 top-11 w-80 bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-3 z-50 text-slate-200 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-2 px-1">
+                      <span className="font-bold text-xs text-white">Executive Directives & Hubs</span>
+                      <button
+                        onClick={() => setShowQuickAction(false)}
+                        className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="space-y-1">
+                      {[
+                        {
+                          title: "Review 3D Architectural Models",
+                          desc: "Inspect multi-story blueprints and BOQs",
+                          href: "/chairman/approvals",
+                          icon: <Building2 className="w-4 h-4 text-cyan-400" />
+                        },
+                        {
+                          title: "Authorize Board POs & CapEx",
+                          desc: "Sign-off pending procurement and capital expenses",
+                          href: "/chairman/approvals",
+                          icon: <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                        },
+                        {
+                          title: "Issue Executive Directive",
+                          desc: "Broadcast directives to department leads",
+                          href: "/chairman/communication",
+                          icon: <Send className="w-4 h-4 text-blue-400" />
+                        },
+                        {
+                          title: "Workforce Strength Audit",
+                          desc: "Inspect daily biometric labour & site engineer headcount",
+                          href: "/chairman/workforce",
+                          icon: <Users className="w-4 h-4 text-amber-400" />
+                        },
+                        {
+                          title: "Financial Command & Cash Flow",
+                          desc: "Review gross margin, receivables & liquidity",
+                          href: "/chairman/finance",
+                          icon: <Wallet className="w-4 h-4 text-purple-400" />
+                        }
+                      ].map((act, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => {
+                            setShowQuickAction(false);
+                            router.push(act.href);
+                          }}
+                          className="w-full text-left p-2 rounded-xl hover:bg-slate-800/70 transition flex items-center gap-3 cursor-pointer group"
+                        >
+                          <div className="p-2 rounded-lg bg-slate-900 border border-slate-800 group-hover:border-slate-700 shrink-0">
+                            {act.icon}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="text-xs font-bold text-white group-hover:text-blue-400 transition truncate">
+                              {act.title}
+                            </div>
+                            <div className="text-[10px] text-slate-400 truncate">{act.desc}</div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-slate-300 transition shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 

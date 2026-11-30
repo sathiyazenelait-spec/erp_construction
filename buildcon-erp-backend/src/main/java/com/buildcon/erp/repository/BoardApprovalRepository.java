@@ -8,5 +8,7 @@ import java.util.List;
 @Repository
 public interface BoardApprovalRepository extends JpaRepository<BoardApproval, Long> {
     List<BoardApproval> findByOrganizationId(Long organizationId);
+    List<BoardApproval> findByOrganizationIdOrderByIdDesc(Long organizationId);
     List<BoardApproval> findByOrganizationIdAndStatus(Long organizationId, String status);
 }
+

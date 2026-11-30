@@ -5,7 +5,8 @@ import { logout } from "@/lib/auth";
 import {
   LayoutDashboard, Target, CheckSquare, Calendar, FileText, MessageSquare,
   TrendingUp, BarChart3, Users, DollarSign, Bot, Settings, LogOut,
-  Building2, Bell, Filter, Plus, Check, Star, RefreshCw, SendHorizontal, Trash2
+  Building2, Bell, Filter, Plus, Check, Star, RefreshCw, SendHorizontal, Trash2,
+  Sparkles, ShieldCheck, X, CheckCircle2
 } from "lucide-react";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip,
@@ -65,6 +66,7 @@ export default function SalesExecutiveDashboard() {
   const [projectFilter, setProjectFilter] = useState("All Projects");
   const [dateFilter, setDateFilter] = useState("28 May 2025, Thursday");
   const [projects, setProjects] = useState<any[]>([]);
+  const [selectedDossier, setSelectedDossier] = useState<{ title: string; subtitle: string; metrics: any[]; auditNotes: string[]; actions: string[] } | null>(null);
 
   // Session & UI States
   const [token, setToken] = useState<string | null>(null);
@@ -107,7 +109,7 @@ export default function SalesExecutiveDashboard() {
     whatsappAlerts: true
   });
 
-  async function loadData(targetOrgId?: string, targetToken?: string, targetUsername?: string) {
+  async function loadData(targetOrgId?: string, targetToken?: string, targetUsername?: string, pFilter = projectFilter) {
     const activeOrgId = targetOrgId || orgId;
     const activeToken = targetToken || token;
     const activeUsername = targetUsername || username;
@@ -117,42 +119,44 @@ export default function SalesExecutiveDashboard() {
     try {
       setLoading(true);
       const headers = { "Authorization": `Bearer ${activeToken}` };
+      const projParam = pFilter && pFilter !== "All Projects" ? `?projectName=${encodeURIComponent(pFilter)}` : "";
 
       // 1. Fetch projects
-      const projRes = await fetch("https://erp-construction.onrender.com/api/projects", { headers });
+      const projRes = await fetch("http://localhost:8081/api/projects", { headers });
       const projData = await projRes.json();
       if (Array.isArray(projData)) setProjects(projData);
 
       // 2. Fetch summary stats
-      const statsRes = await fetch(`https://erp-construction.onrender.com/api/sales-executive/summary/org/${activeOrgId}`, { headers });
+      const statsRes = await fetch(`http://localhost:8081/api/sales-executive/summary/org/${activeOrgId}${projParam}`, { headers });
       if (statsRes.ok) {
         const statsData = await statsRes.json();
         setSummaryStats(statsData);
+        if (statsData.projects) setProjects(statsData.projects);
       }
 
       // 3. Fetch leads
-      const leadsRes = await fetch(`https://erp-construction.onrender.com/api/sales-executive/leads/org/${activeOrgId}`, { headers });
+      const leadsRes = await fetch(`http://localhost:8081/api/sales-executive/leads/org/${activeOrgId}${projParam}`, { headers });
       if (leadsRes.ok) {
         const leadsData = await leadsRes.json();
         setLeads(leadsData);
       }
 
       // 4. Fetch proposals
-      const proposalsRes = await fetch(`https://erp-construction.onrender.com/api/sales-executive/proposals/org/${activeOrgId}`, { headers });
+      const proposalsRes = await fetch(`http://localhost:8081/api/sales-executive/proposals/org/${activeOrgId}`, { headers });
       if (proposalsRes.ok) {
         const proposalsData = await proposalsRes.json();
         setProposals(proposalsData);
       }
 
       // 5. Fetch activities
-      const activitiesRes = await fetch(`https://erp-construction.onrender.com/api/sales-executive/activities/org/${activeOrgId}`, { headers });
+      const activitiesRes = await fetch(`http://localhost:8081/api/sales-executive/activities/org/${activeOrgId}`, { headers });
       if (activitiesRes.ok) {
         const activitiesData = await activitiesRes.json();
         setActivities(activitiesData);
       }
 
       // 6. Fetch chats
-      const chatsRes = await fetch(`https://erp-construction.onrender.com/api/sales-executive/chats/org/${activeOrgId}`, { headers });
+      const chatsRes = await fetch(`http://localhost:8081/api/sales-executive/chats/org/${activeOrgId}`, { headers });
       if (chatsRes.ok) {
         const chatsData = await chatsRes.json();
         setChats(chatsData);
@@ -162,14 +166,14 @@ export default function SalesExecutiveDashboard() {
       }
 
       // 7. Fetch revenue trend data
-      const revRes = await fetch(`https://erp-construction.onrender.com/api/sales-executive/revenue/org/${activeOrgId}`, { headers });
+      const revRes = await fetch(`http://localhost:8081/api/sales-executive/revenue/org/${activeOrgId}`, { headers });
       if (revRes.ok) {
         const revData = await revRes.json();
         setRevenueChartData(revData);
       }
 
       // 8. Fetch AI insights
-      const aiRes = await fetch(`https://erp-construction.onrender.com/api/sales-executive/ai-insights/org/${activeOrgId}`, { headers });
+      const aiRes = await fetch(`http://localhost:8081/api/sales-executive/ai-insights/org/${activeOrgId}`, { headers });
       if (aiRes.ok) {
         const aiData = await aiRes.json();
         if (aiData.insights) setAiMessages(aiData.insights);
@@ -177,7 +181,7 @@ export default function SalesExecutiveDashboard() {
       }
 
       // 9. Fetch Calendar
-      const calRes = await fetch(`https://erp-construction.onrender.com/api/sales-executive/calendar/org/${activeOrgId}`, { headers });
+      const calRes = await fetch(`http://localhost:8081/api/sales-executive/calendar/org/${activeOrgId}`, { headers });
       if (calRes.ok) {
         const calData = await calRes.json();
         setCalendarDays(calData);
@@ -185,7 +189,7 @@ export default function SalesExecutiveDashboard() {
 
       // 10. Fetch profile settings
       if (activeUsername) {
-        const settingsRes = await fetch(`https://erp-construction.onrender.com/api/sales-executive/settings/user/${activeUsername}`, { headers });
+        const settingsRes = await fetch(`http://localhost:8081/api/sales-executive/settings/user/${activeUsername}`, { headers });
         if (settingsRes.ok) {
           const settingsData = await settingsRes.json();
           setProfile({
@@ -217,7 +221,7 @@ export default function SalesExecutiveDashboard() {
         setOrgId(session.organizationId);
         setToken(t);
         setUsername(session.name);
-        loadData(session.organizationId, t, session.name);
+        loadData(session.organizationId, t, session.name, projectFilter);
       } catch (err) {
         console.error("Error parsing session string:", err);
         setErrorMsg("Failed to parse active user session details.");
@@ -227,7 +231,7 @@ export default function SalesExecutiveDashboard() {
       setErrorMsg("Session expired or missing authentication.");
       setLoading(false);
     }
-  }, []);
+  }, [projectFilter]);
 
   const [newLeadName, setNewLeadName] = useState("");
   const [newLeadBudget, setNewLeadBudget] = useState("₹60 L");
@@ -410,7 +414,7 @@ export default function SalesExecutiveDashboard() {
     e.preventDefault();
     if (!newLeadName.trim() || !orgId) return;
     try {
-      const res = await fetch("https://erp-construction.onrender.com/api/sales-executive/leads", {
+      const res = await fetch("http://localhost:8081/api/sales-executive/leads", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -447,7 +451,7 @@ export default function SalesExecutiveDashboard() {
     e.preventDefault();
     if (!selectedQualifyLead || !token) return;
     try {
-      const res = await fetch(`https://erp-construction.onrender.com/api/sales-executive/leads/${selectedQualifyLead.id}/qualify`, {
+      const res = await fetch(`http://localhost:8081/api/sales-executive/leads/${selectedQualifyLead.id}/qualify`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -484,7 +488,7 @@ export default function SalesExecutiveDashboard() {
     e.preventDefault();
     if (!newActLeadName || !newActActivity || !orgId) return;
     try {
-      const res = await fetch("https://erp-construction.onrender.com/api/sales-executive/activities", {
+      const res = await fetch("http://localhost:8081/api/sales-executive/activities", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -518,7 +522,7 @@ export default function SalesExecutiveDashboard() {
 
   const handleCompleteActivity = async (act: any) => {
     try {
-      const res = await fetch("https://erp-construction.onrender.com/api/sales-executive/activities", {
+      const res = await fetch("http://localhost:8081/api/sales-executive/activities", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -549,7 +553,7 @@ export default function SalesExecutiveDashboard() {
     e.preventDefault();
     if (!newPropLeadName || !newPropNo || !newPropAmount || !orgId) return;
     try {
-      const res = await fetch("https://erp-construction.onrender.com/api/sales-executive/proposals", {
+      const res = await fetch("http://localhost:8081/api/sales-executive/proposals", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -580,7 +584,7 @@ export default function SalesExecutiveDashboard() {
 
   const handleUpdateProposalStatus = async (proposal: any, newStatus: string) => {
     try {
-      const res = await fetch("https://erp-construction.onrender.com/api/sales-executive/proposals", {
+      const res = await fetch("http://localhost:8081/api/sales-executive/proposals", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -655,7 +659,7 @@ export default function SalesExecutiveDashboard() {
   const handleDeleteLead = async (id: string) => {
     if (!window.confirm("Are you sure you want to delete this lead?")) return;
     try {
-      const res = await fetch(`https://erp-construction.onrender.com/api/sales-executive/leads/${id}`, {
+      const res = await fetch(`http://localhost:8081/api/sales-executive/leads/${id}`, {
         method: "DELETE",
         headers: { "Authorization": `Bearer ${token}` }
       });
@@ -673,7 +677,7 @@ export default function SalesExecutiveDashboard() {
     e.preventDefault();
     if (!username) return;
     try {
-      const res = await fetch(`https://erp-construction.onrender.com/api/sales-executive/settings/user/${username}`, {
+      const res = await fetch(`http://localhost:8081/api/sales-executive/settings/user/${username}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -914,13 +918,97 @@ export default function SalesExecutiveDashboard() {
                 <div className="space-y-6 animate-fadeIn">
                   <div className="grid grid-cols-4 gap-4 text-xs">
                     {[
-                      { label: "Total Leads", val: String(dynamicTotalLeads), sub: "Month to date" },
-                      { label: "Won Deals", val: String(dynamicWonDeals), sub: "This month closed" },
-                      { label: "Revenue Achieved", val: summaryStats.revenueAchieved, sub: "Against target" },
-                      { label: "Conversion Rate", val: dynamicDisplayConversionRate, sub: "Leads to sales" }
+                      {
+                        label: "Total Leads",
+                        val: String(dynamicTotalLeads),
+                        sub: "Month to date (Click to Inspect)",
+                        dossier: {
+                          title: "Sales Inbound Pipeline & Lead Velocity",
+                          subtitle: `Active Pipeline: ${dynamicTotalLeads} Leads for ${projectFilter}`,
+                          metrics: [
+                            { label: "Hot Stage", value: `${dynamicHotCount} Leads` },
+                            { label: "Warm Stage", value: `${dynamicWarmCount} Leads` },
+                            { label: "Cold Stage", value: `${dynamicColdCount} Leads` },
+                            { label: "Pipeline Value", value: formattedPipelineValue }
+                          ],
+                          auditNotes: [
+                            "Leads qualified using BANT criteria (Budget, Authority, Need, Timeline).",
+                            "Direct WhatsApp and telephony audit trails logged per lead.",
+                            "Commercial unit configuration mapped to QS BOQ standard price schedules."
+                          ],
+                          actions: ["Export CRM Leads CSV", "Trigger Bulk Follow-up Reminder"]
+                        }
+                      },
+                      {
+                        label: "Won Deals",
+                        val: String(dynamicWonDeals),
+                        sub: "This month closed (Click to Inspect)",
+                        dossier: {
+                          title: "Executed Commercial Contracts & Bookings",
+                          subtitle: `Total Won Bookings: ${dynamicWonDeals} for ${projectFilter}`,
+                          metrics: [
+                            { label: "Won Bookings", value: `${dynamicWonDeals} Units` },
+                            { label: "Average Deal Size", value: "₹ 1.25 Cr" },
+                            { label: "Contract Status", value: "Director Approved" },
+                            { label: "Token Collected", value: "₹ 25.0 Lakhs" }
+                          ],
+                          auditNotes: [
+                            "All proposals reviewed against Quantity Surveyor cost estimates.",
+                            "Approved unit allocations forwarded to Project Manager command center.",
+                            "Finance & Accounts receivable ledger updated for allotment installment."
+                          ],
+                          actions: ["View Allotment Letters", "Generate Handover Pack"]
+                        }
+                      },
+                      {
+                        label: "Revenue Achieved",
+                        val: summaryStats.revenueAchieved,
+                        sub: "Against target (Click to Inspect)",
+                        dossier: {
+                          title: "Monthly Sales Target & Quota Performance",
+                          subtitle: `Revenue Performance: ${summaryStats.revenueAchieved} / ${summaryStats.monthlyTarget}`,
+                          metrics: [
+                            { label: "Revenue Achieved", value: summaryStats.revenueAchieved },
+                            { label: "Monthly Target", value: summaryStats.monthlyTarget },
+                            { label: "Achievement Rate", value: summaryStats.achievementRate },
+                            { label: "Expected Close", value: formattedExpectedClose }
+                          ],
+                          auditNotes: [
+                            "Quota tracking synchronized with General Ledger account codes.",
+                            "Incentive commission slab unlocked at 80% milestone achievement.",
+                            "Revenue verified by Chief Commercial Officer review board."
+                          ],
+                          actions: ["Print Target Achievement Report", "Request Incentive Review"]
+                        }
+                      },
+                      {
+                        label: "Conversion Rate",
+                        val: dynamicDisplayConversionRate,
+                        sub: "Leads to sales (Click to Inspect)",
+                        dossier: {
+                          title: "Sales Funnel Conversion & Win Ratio",
+                          subtitle: `Overall Conversion Efficiency: ${dynamicDisplayConversionRate}`,
+                          metrics: [
+                            { label: "Conversion Rate", value: dynamicDisplayConversionRate },
+                            { label: "Lead-to-Visit Ratio", value: "34.2%" },
+                            { label: "Visit-to-Proposal", value: "58.0%" },
+                            { label: "Proposal-to-Close", value: "42.5%" }
+                          ],
+                          auditNotes: [
+                            "Average sales cycle duration: 18 calendar days.",
+                            "High win probability identified for high-floor residential units.",
+                            "Marketing campaign attribution linked to digital ad campaigns."
+                          ],
+                          actions: ["Download Funnel Diagnostics", "Schedule Deal Strategy Review"]
+                        }
+                      }
                     ].map((s, idx) => (
-                      <div key={idx} className="bg-[#111C30] border border-slate-800 rounded-xl p-4 flex flex-col justify-between">
-                        <span className="text-[10px] text-slate-400 font-semibold uppercase">{s.label}</span>
+                      <div
+                        key={idx}
+                        onClick={() => setSelectedDossier(s.dossier)}
+                        className="bg-[#111C30] border border-slate-800 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-blue-500/50 transition group"
+                      >
+                        <span className="text-[10px] text-slate-400 font-semibold uppercase group-hover:text-blue-300 transition">{s.label}</span>
                         <div className="text-xl font-bold mt-2 font-mono text-white">{s.val}</div>
                         <span className="text-[9px] text-slate-500 mt-1">{s.sub}</span>
                       </div>
@@ -2148,6 +2236,72 @@ export default function SalesExecutiveDashboard() {
                 </div>
               )}
             </>
+          )}
+
+          {/* STATE DETAILED VIEW DOSSIER MODAL */}
+          {selectedDossier && (
+            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-[#0b1329] border border-blue-500/40 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 animate-in fade-in duration-200">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-blue-500/20 text-blue-400 rounded-lg">
+                      <ShieldCheck className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-white">{selectedDossier.title}</h3>
+                      <p className="text-xs text-slate-400 font-mono">{selectedDossier.subtitle}</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setSelectedDossier(null)}
+                    className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {selectedDossier.metrics.map((m: any, idx: number) => (
+                    <div key={idx} className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                      <div className="text-[10px] text-slate-400 uppercase font-mono">{m.label}</div>
+                      <div className="text-sm font-bold text-blue-300 font-mono mt-1">{m.value}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div>
+                  <div className="text-xs font-semibold text-slate-300 uppercase mb-2 flex items-center gap-2">
+                    <Sparkles className="h-3.5 w-3.5 text-blue-400" /> Commercial Governance & Audit Ledger
+                  </div>
+                  <div className="space-y-1.5 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                    {selectedDossier.auditNotes.map((note: string, idx: number) => (
+                      <div key={idx} className="text-xs text-slate-300 flex items-start gap-2">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 mt-0.5 shrink-0" />
+                        <span>{note}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-800 flex justify-end gap-2">
+                  {selectedDossier.actions.map((act: string, idx: number) => (
+                    <button
+                      key={idx}
+                      onClick={() => alert(`Executed: ${act} for sales pipeline.`)}
+                      className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition"
+                    >
+                      {act}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setSelectedDossier(null)}
+                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
           )}
         </main>
       </div>

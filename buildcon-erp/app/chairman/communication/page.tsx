@@ -62,7 +62,7 @@ export default function CommunicationPage() {
   const fetchTickets = async (resolvedOrgId: number) => {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/chairman/tickets/org/${resolvedOrgId}`, {
+      const res = await fetch(`http://localhost:8081/api/chairman/tickets/org/${resolvedOrgId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -105,7 +105,7 @@ export default function CommunicationPage() {
 
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/chairman/tickets", {
+      const res = await fetch("http://localhost:8081/api/chairman/tickets", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -140,7 +140,7 @@ export default function CommunicationPage() {
   const handleUpdateStatus = async (ticketId: number, newStatus: string) => {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/chairman/tickets/${ticketId}/status`, {
+      const res = await fetch(`http://localhost:8081/api/chairman/tickets/${ticketId}/status`, {
         method: "PUT",
         headers: {
           "Content-Type": "text/plain",

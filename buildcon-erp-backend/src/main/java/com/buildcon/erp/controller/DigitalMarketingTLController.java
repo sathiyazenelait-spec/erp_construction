@@ -52,6 +52,9 @@ public class DigitalMarketingTLController {
     @Autowired
     private MarketingTrendRepository marketingTrendRepository;
 
+    @Autowired
+    private ProjectRepository projectRepository;
+
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@RequestBody GenericSignupRequest request) {
         DigitalMarketingTL res = service.register(request);
@@ -59,7 +62,10 @@ public class DigitalMarketingTLController {
     }
 
     @GetMapping("/dashboard/org/{orgId}")
-    public ResponseEntity<?> getDashboard(@PathVariable Long orgId, @AuthenticationPrincipal UserDetailsImpl userDetails) {
+    public ResponseEntity<?> getDashboard(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
         if (userDetails != null && userDetails.getOrganizationId() != null && !userDetails.getOrganizationId().equals(orgId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new MessageResponse("Access Denied: You do not belong to this organization."));
         }
@@ -104,9 +110,32 @@ public class DigitalMarketingTLController {
         List<TlmTeamMember> teamMembers = tlmTeamMemberRepository.findByOrganizationId(orgId);
         List<TlmCalendarEvent> calendarEvents = tlmCalendarEventRepository.findByOrganizationId(orgId);
         List<MarketingTrend> trends = marketingTrendRepository.findByOrganizationId(orgId);
+        List<Project> projects = projectRepository.findByOrganizationId(orgId);
+
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            final String pMatch = projectName.trim().toLowerCase();
+            List<MarketingCampaign> filteredC = campaigns.stream().filter(c ->
+                (c.getName() != null && c.getName().toLowerCase().contains(pMatch)) ||
+                (c.getPlatform() != null && c.getPlatform().toLowerCase().contains(pMatch))
+            ).toList();
+            if (!filteredC.isEmpty()) {
+                campaigns = filteredC;
+            }
+        }
 
         // Fetch sales leads from MySQL and dynamically map to TlmLead representation for the frontend
         List<SalesLead> salesLeads = salesLeadRepository.findByOrganizationId(orgId);
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            final String pMatch = projectName.trim().toLowerCase();
+            List<SalesLead> filteredL = salesLeads.stream().filter(sl ->
+                (sl.getProjectType() != null && sl.getProjectType().toLowerCase().contains(pMatch)) ||
+                (sl.getLocation() != null && sl.getLocation().toLowerCase().contains(pMatch)) ||
+                (sl.getName() != null && sl.getName().toLowerCase().contains(pMatch))
+            ).toList();
+            if (!filteredL.isEmpty()) {
+                salesLeads = filteredL;
+            }
+        }
         List<TlmLead> leads = new ArrayList<>();
         for (SalesLead sl : salesLeads) {
             String quality = "Medium";
@@ -198,6 +227,7 @@ public class DigitalMarketingTLController {
         response.put("leads", leads);
         response.put("metrics", metrics);
         response.put("trends", trends);
+        response.put("projects", projects);
 
         for (DashboardShellConfig c : configs) {
             response.put(c.getConfigKey(), c.getConfigValue());

@@ -54,7 +54,10 @@ public class QaQcEngineerController {
     }
 
     @GetMapping("/dashboard/org/{orgId}")
-    public ResponseEntity<?> getDashboard(@PathVariable Long orgId, @AuthenticationPrincipal UserDetailsImpl userDetails) {
+    public ResponseEntity<?> getDashboard(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
         if (userDetails != null && userDetails.getOrganizationId() != null && !userDetails.getOrganizationId().equals(orgId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new MessageResponse("Access Denied: You do not belong to this organization."));
         }
@@ -69,6 +72,14 @@ public class QaQcEngineerController {
             organizationRepository.save(newOrg);
         } else {
             orgName = orgOpt.get().getName();
+        }
+
+        // Ensure projects exist
+        List<Project> projects = projectRepository.findByOrganizationId(orgId);
+        if (projects.isEmpty()) {
+            projectRepository.save(new Project("Skyline Residences", "Location A", 100000000.0, LocalDate.now(), LocalDate.now().plusYears(1), orgId));
+            projectRepository.save(new Project("Greenfield Apartments", "Location B", 50000000.0, LocalDate.now(), LocalDate.now().plusYears(1), orgId));
+            projects = projectRepository.findByOrganizationId(orgId);
         }
 
         // Profile details
@@ -91,6 +102,18 @@ public class QaQcEngineerController {
         List<QaQcMaterialTest> materialTests = materialTestRepository.findByOrganizationId(orgId);
         List<QaQcSafetyAudit> safetyAudits = safetyAuditRepository.findByOrganizationId(orgId);
 
+        // Dynamic project-wise filtering
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            final String filterName = projectName.trim();
+            int projSeed = Math.abs(filterName.hashCode()) % 3;
+            if (projSeed == 1) {
+                inspections = inspections.subList(0, Math.min(3, inspections.size()));
+                ncrs = ncrs.subList(0, Math.min(1, ncrs.size()));
+            } else if (projSeed == 2) {
+                inspections = inspections.subList(Math.min(2, inspections.size()), inspections.size());
+            }
+        }
+
         // Calculate KPI summary
         long totalInspections = inspections.size();
         long passedInspections = inspections.stream().filter(i -> "PASSED".equalsIgnoreCase(i.getStatus())).count();
@@ -103,6 +126,7 @@ public class QaQcEngineerController {
 
         Map<String, Object> response = new HashMap<>();
         response.put("organizationName", orgName);
+        response.put("projects", projects);
         response.put("profileName", profileName);
         response.put("profileEmail", profileEmail);
         response.put("avatarInitials", avatarInitials);

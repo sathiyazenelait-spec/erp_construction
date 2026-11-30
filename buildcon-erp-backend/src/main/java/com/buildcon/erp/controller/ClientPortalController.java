@@ -55,7 +55,10 @@ public class ClientPortalController {
     }
 
     @GetMapping("/dashboard/org/{orgId}")
-    public ResponseEntity<?> getDashboard(@PathVariable Long orgId, @AuthenticationPrincipal UserDetailsImpl userDetails) {
+    public ResponseEntity<?> getDashboard(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
         if (userDetails != null && userDetails.getOrganizationId() != null && !userDetails.getOrganizationId().equals(orgId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new MessageResponse("Access Denied: You do not belong to this organization."));
         }
@@ -82,12 +85,21 @@ public class ClientPortalController {
         List<Project> projects = projectRepository.findByOrganizationId(orgId);
         List<FaTransaction> invoices = faTransactionRepository.findByOrganizationId(orgId);
 
+        String activeProj = (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName))
+                ? projectName.trim() : "Skyline Residences";
+        String unitAssigned = activeProj + " - Tower A, Unit 402 (3 BHK Premium)";
+        int progress = 88;
+        if (activeProj.contains("Greenfield") || activeProj.contains("Apartments")) {
+            progress = 62;
+            unitAssigned = activeProj + " - Block C, Suite 105";
+        }
+
         Map<String, Object> response = new HashMap<>();
         response.put("profileName", profileName);
         response.put("profileEmail", profileEmail);
         response.put("avatarInitials", avatarInitials);
-        response.put("unitAssigned", "Skyline Residences - Tower A, Unit 402 (3 BHK Premium)");
-        response.put("projectProgressPercent", 88);
+        response.put("unitAssigned", unitAssigned);
+        response.put("projectProgressPercent", progress);
         response.put("handoverTargetDate", LocalDate.now().plusMonths(3).toString());
         response.put("totalTickets", tickets.size());
         response.put("openTickets", tickets.stream().filter(t -> "OPEN".equalsIgnoreCase(t.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(t.getStatus())).count());

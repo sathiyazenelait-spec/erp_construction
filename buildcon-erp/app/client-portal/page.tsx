@@ -5,7 +5,7 @@ import { logout } from "@/lib/auth";
 import {
   Home, CheckCircle2, FileText, CreditCard, LifeBuoy, Bot, Settings,
   LogOut, Plus, Calendar, Send, ShieldCheck, Clock, AlertCircle, X,
-  Building2, Sparkles, MapPin, ChevronRight
+  Building2, Sparkles, MapPin, ChevronRight, Filter, Layers
 } from "lucide-react";
 
 interface ClientTicket {
@@ -34,6 +34,9 @@ export default function ClientPortalDashboard() {
   const [handoverTargetDate, setHandoverTargetDate] = useState("2026-12-30");
 
   const [tickets, setTickets] = useState<ClientTicket[]>([]);
+  const [projects, setProjects] = useState<any[]>([]);
+  const [projectFilter, setProjectFilter] = useState("All Projects");
+  const [selectedDossier, setSelectedDossier] = useState<{ title: string; subtitle: string; metrics: any[]; auditNotes: string[]; actions: string[] } | null>(null);
   const [showTicketModal, setShowTicketModal] = useState(false);
   const [newTicket, setNewTicket] = useState({
     category: "Snagging",
@@ -54,14 +57,15 @@ export default function ClientPortalDashboard() {
       const savedOrgId = localStorage.getItem("selected_login_org_id");
       const currentOrgId = savedOrgId ? parseInt(savedOrgId, 10) : 1;
       setOrgId(currentOrgId);
-      fetchDashboard(currentOrgId);
+      fetchDashboard(currentOrgId, projectFilter);
     }
-  }, []);
+  }, [projectFilter]);
 
-  async function fetchDashboard(id: number) {
+  async function fetchDashboard(id: number, pFilter = projectFilter) {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`http://localhost:8081/api/client-portal/dashboard/org/${id}`, {
+      const url = `http://localhost:8081/api/client-portal/dashboard/org/${id}${pFilter && pFilter !== "All Projects" ? `?projectName=${encodeURIComponent(pFilter)}` : ""}`;
+      const res = await fetch(url, {
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
       if (res.ok) {
@@ -73,6 +77,7 @@ export default function ClientPortalDashboard() {
         setProjectProgressPercent(data.projectProgressPercent || 88);
         setHandoverTargetDate(data.handoverTargetDate || "2026-12-30");
         setTickets(data.tickets || []);
+        if (data.projects) setProjects(data.projects);
       }
     } catch (e) {
       console.error("Client dashboard fetch failed:", e);
@@ -209,9 +214,21 @@ export default function ClientPortalDashboard() {
         <header className="h-16 border-b border-slate-800 bg-[#0c1427]/80 backdrop-blur-md px-6 flex items-center justify-between shrink-0 sticky top-0 z-10">
           <div className="flex items-center gap-3">
             <h1 className="text-lg font-bold text-white tracking-wide">{activeTab}</h1>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-mono">
-              Skyline Towers Phase 1
-            </span>
+            <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-700/60 rounded-lg px-2.5 py-1">
+              <Filter className="w-3.5 h-3.5 text-emerald-400" />
+              <select
+                value={projectFilter}
+                onChange={(e) => setProjectFilter(e.target.value)}
+                className="bg-transparent text-xs text-slate-200 outline-none cursor-pointer"
+              >
+                <option value="All Projects" className="bg-slate-900 text-slate-100">All Projects (BuildWell Org)</option>
+                {projects.map((p: any) => (
+                  <option key={p.id || p.name} value={p.name} className="bg-slate-900 text-slate-100">
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="flex items-center gap-3">
@@ -236,12 +253,30 @@ export default function ClientPortalDashboard() {
           {activeTab === "Overview" && (
             <div className="space-y-6">
               {/* PROPERTY HERO CARD */}
-              <div className="bg-gradient-to-r from-emerald-950/60 via-[#111C30] to-slate-900 border border-emerald-800/40 rounded-xl p-6 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              <div
+                onClick={() => setSelectedDossier({
+                  title: "Property Ownership & Legal Dossier",
+                  subtitle: `${unitAssigned} | BuildWell Org ID: ${orgId}`,
+                  metrics: [
+                    { label: "Unit Allocated", value: unitAssigned },
+                    { label: "Possession Target", value: handoverTargetDate },
+                    { label: "OC Compliance", value: "RERA Reg #TN/29/Building/0182/2024" },
+                    { label: "Carpet Area", value: "1,845 sq.ft (3 BHK + Maid Room)" }
+                  ],
+                  auditNotes: [
+                    "Structural stability certificate stamped by Senior Site Engineer Karthick.",
+                    "Khata certificate & UDS registered with sub-registrar office.",
+                    "Fire safety NOC clearance obtained for Tower A."
+                  ],
+                  actions: ["Download Title Deed Copy", "Request Pre-Delivery Inspection", "Generate Payment Schedule"]
+                })}
+                className="bg-gradient-to-r from-emerald-950/60 via-[#111C30] to-slate-900 border border-emerald-800/40 rounded-xl p-6 shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4 cursor-pointer hover:border-emerald-500/60 transition group"
+              >
                 <div>
                   <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-1">
-                    <Building2 className="h-4 w-4" /> Property Ownership Dossier
+                    <Building2 className="h-4 w-4" /> Property Ownership Dossier (Click to Inspect)
                   </div>
-                  <h2 className="text-xl font-bold text-white tracking-wide">{unitAssigned}</h2>
+                  <h2 className="text-xl font-bold text-white tracking-wide group-hover:text-emerald-300 transition">{unitAssigned}</h2>
                   <p className="text-xs text-slate-300 mt-1 flex items-center gap-1.5">
                     <MapPin className="h-3.5 w-3.5 text-emerald-400" /> OMR IT Expressway, Sholinganallur, Chennai
                   </p>
@@ -256,9 +291,27 @@ export default function ClientPortalDashboard() {
 
               {/* PROGRESS BAR & KPI STATS */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5 shadow-sm col-span-2 space-y-3">
+                <div
+                  onClick={() => setSelectedDossier({
+                    title: "Construction Milestone & Completion Audit",
+                    subtitle: `Live Physical Progress: ${projectProgressPercent}% for ${projectFilter}`,
+                    metrics: [
+                      { label: "Substructure / Raft", value: "100% Verified" },
+                      { label: "Superstructure Frame", value: "100% Completed" },
+                      { label: "Finishing & MEP", value: `${projectProgressPercent}% Stage Verified` },
+                      { label: "Handover Readiness", value: "Pre-Snag In Progress" }
+                    ],
+                    auditNotes: [
+                      "MEP pressure test for internal copper conduits signed off at 10 bar.",
+                      "Double glazed acoustic UPVC windows installation verified on Floor 4.",
+                      "Independent QA/QC cube testing report validated 38.4 MPa strength."
+                    ],
+                    actions: ["Request Milestone Video Inspection", "Verify QA/QC Break Test Records"]
+                  })}
+                  className="bg-[#111C30] border border-slate-800 rounded-xl p-5 shadow-sm col-span-2 space-y-3 cursor-pointer hover:border-emerald-500/50 transition"
+                >
                   <div className="flex justify-between items-center">
-                    <span className="text-xs font-bold text-white uppercase tracking-wider">Overall Project Completion</span>
+                    <span className="text-xs font-bold text-white uppercase tracking-wider">Overall Project Completion (Click for Breakdown)</span>
                     <span className="font-mono font-bold text-lg text-emerald-400">{projectProgressPercent}%</span>
                   </div>
                   <div className="w-full bg-slate-800 rounded-full h-3">
@@ -275,7 +328,25 @@ export default function ClientPortalDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5 shadow-sm space-y-2">
+                <div
+                  onClick={() => setSelectedDossier({
+                    title: "5-Year DLP Warranty & Defects Assurance",
+                    subtitle: "Defects Liability Period Underwritten by BuildWell Constructions",
+                    metrics: [
+                      { label: "Structural Warranty", value: "5 Years (Active)" },
+                      { label: "Seepage & Waterproofing", value: "10 Years Warranty" },
+                      { label: "Fixtures & Electricals", value: "12 Months Comprehensive" },
+                      { label: "Total Open Snag Tickets", value: `${tickets.filter(t => t.status === "OPEN").length} Active` }
+                    ],
+                    auditNotes: [
+                      "All plumbing fixtures protected by OEM brand warranties (Kohler/Grohe).",
+                      "Basement waterproofing verified with polymer membrane certificate.",
+                      "Fast-track rectification SLA: 48 hours for critical client snags."
+                    ],
+                    actions: ["Lodge Immediate Snag Ticket", "Download Warranty Certificate PDF"]
+                  })}
+                  className="bg-[#111C30] border border-slate-800 rounded-xl p-5 shadow-sm space-y-2 cursor-pointer hover:border-emerald-500/50 transition"
+                >
                   <div className="flex items-center justify-between text-slate-400">
                     <span className="text-xs font-semibold uppercase">5-Year Warranty</span>
                     <ShieldCheck className="h-4 w-4 text-emerald-400" />
@@ -621,6 +692,71 @@ export default function ClientPortalDashboard() {
                 <button type="submit" className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-semibold">Submit Ticket</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* STATE DETAILED VIEW DOSSIER MODAL */}
+      {selectedDossier && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#0b1329] border border-emerald-500/40 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 animate-in fade-in duration-200">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-lg">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-white">{selectedDossier.title}</h3>
+                  <p className="text-xs text-slate-400 font-mono">{selectedDossier.subtitle}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              {selectedDossier.metrics.map((m: any, idx: number) => (
+                <div key={idx} className="bg-slate-900/80 border border-slate-800 rounded-xl p-3">
+                  <div className="text-[10px] text-slate-400 uppercase font-mono">{m.label}</div>
+                  <div className="text-sm font-bold text-emerald-300 font-mono mt-1">{m.value}</div>
+                </div>
+              ))}
+            </div>
+
+            <div>
+              <div className="text-xs font-semibold text-slate-300 uppercase mb-2 flex items-center gap-2">
+                <Sparkles className="h-3.5 w-3.5 text-emerald-400" /> Audit Ledger & Technical Validations
+              </div>
+              <div className="space-y-1.5 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                {selectedDossier.auditNotes.map((note: string, idx: number) => (
+                  <div key={idx} className="text-xs text-slate-300 flex items-start gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 mt-0.5 shrink-0" />
+                    <span>{note}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-800 flex justify-end gap-2">
+              {selectedDossier.actions.map((act: string, idx: number) => (
+                <button
+                  key={idx}
+                  onClick={() => alert(`Executed: ${act} for client account.`)}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold transition"
+                >
+                  {act}
+                </button>
+              ))}
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

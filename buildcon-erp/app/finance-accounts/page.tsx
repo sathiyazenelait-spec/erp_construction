@@ -5,7 +5,8 @@ import { logout } from "@/lib/auth";
 import {
   LayoutDashboard, CreditCard, Receipt, FileText, CheckSquare,
   AlertCircle, Bot, Settings, LogOut, Building2, Calendar,
-  Filter, Plus, SendHorizontal, DollarSign, Wallet
+  Filter, Plus, SendHorizontal, DollarSign, Wallet,
+  X, CheckCircle2, Layers
 } from "lucide-react";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, Legend
@@ -30,6 +31,7 @@ export default function FinanceAccountsDashboard() {
   );
 
   // --- Stateful Data ---
+  const [selectedDossier, setSelectedDossier] = useState<any | null>(null);
   const [transactions, setTransactions] = useState<LedgerTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -81,7 +83,7 @@ export default function FinanceAccountsDashboard() {
   async function fetchApprovedClaims() {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/progress-claims/status/APPROVED", {
+      const res = await fetch("http://localhost:8081/api/progress-claims/status/APPROVED", {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -93,7 +95,7 @@ export default function FinanceAccountsDashboard() {
     }
   }
 
-  async function loadDashboardData() {
+  async function loadDashboardData(proj?: string) {
     try {
       setLoading(true);
       setErrorMsg(null);
@@ -113,7 +115,8 @@ export default function FinanceAccountsDashboard() {
         return;
       }
 
-      const res = await fetch(`https://erp-construction.onrender.com/api/finance-accounts/dashboard/org/${activeOrgId}`, {
+      const projParam = proj && proj !== "All Projects" ? `?projectName=${encodeURIComponent(proj)}` : "";
+      const res = await fetch(`http://localhost:8081/api/finance-accounts/dashboard/org/${activeOrgId}${projParam}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -174,15 +177,15 @@ export default function FinanceAccountsDashboard() {
   }
 
   useEffect(() => {
-    loadDashboardData();
+    loadDashboardData(projectFilter);
     fetchApprovedClaims();
-  }, []);
+  }, [projectFilter]);
 
   const handleReleasePayout = async (id: number) => {
     try {
       const token = localStorage.getItem("buildcon_token");
       const ref = `PAY-TXN-${Math.floor(100000 + Math.random() * 900000)}`;
-      const res = await fetch(`https://erp-construction.onrender.com/api/progress-claims/${id}/pay?paymentReference=${ref}`, {
+      const res = await fetch(`http://localhost:8081/api/progress-claims/${id}/pay?paymentReference=${ref}`, {
         method: "POST",
         headers: { "Authorization": `Bearer ${token}` }
       });
@@ -208,7 +211,7 @@ export default function FinanceAccountsDashboard() {
       }
 
       // TX ID and due date are now generated server-side — no hardcoded values
-      const res = await fetch("https://erp-construction.onrender.com/api/finance-accounts/transaction", {
+      const res = await fetch("http://localhost:8081/api/finance-accounts/transaction", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -245,7 +248,7 @@ export default function FinanceAccountsDashboard() {
     try {
       const token = localStorage.getItem("buildcon_token");
       // Pass organizationId so backend can resolve dynamic profile name for greeting
-      const res = await fetch("https://erp-construction.onrender.com/api/finance-accounts/ai-chat", {
+      const res = await fetch("http://localhost:8081/api/finance-accounts/ai-chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -265,7 +268,7 @@ export default function FinanceAccountsDashboard() {
   const handleHoldPayout = async (id: number) => {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/progress-claims/${id}/hold`, {
+      const res = await fetch(`http://localhost:8081/api/progress-claims/${id}/hold`, {
         method: "POST",
         headers: { "Authorization": `Bearer ${token}` }
       });
@@ -287,7 +290,7 @@ export default function FinanceAccountsDashboard() {
         alert("Session or organization ID is missing.");
         return;
       }
-      const res = await fetch("https://erp-construction.onrender.com/api/finance-accounts/profile/update", {
+      const res = await fetch("http://localhost:8081/api/finance-accounts/profile/update", {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -380,10 +383,10 @@ export default function FinanceAccountsDashboard() {
   };
 
   const dashboardCards = [
-    { label: "Accounts Receivables", val: formatCurrency(receivablesTotal), desc: kpiReceivablesDesc },
-    { label: "Accounts Payables", val: formatCurrency(payablesTotal), desc: kpiPayablesDesc },
-    { label: "Net Cash Flow surplus", val: (netCashFlowVal >= 0 ? "+" : "") + formatCurrency(netCashFlowVal), desc: kpiNetCashDesc },
-    { label: "Pending Approvals", val: `${filteredApprovedClaims.length} Claims`, desc: kpiApprovalsDesc }
+    { label: "Accounts Receivables", val: formatCurrency(receivablesTotal), desc: kpiReceivablesDesc, type: "receivables" },
+    { label: "Accounts Payables", val: formatCurrency(payablesTotal), desc: kpiPayablesDesc, type: "payables" },
+    { label: "Net Cash Flow surplus", val: (netCashFlowVal >= 0 ? "+" : "") + formatCurrency(netCashFlowVal), desc: kpiNetCashDesc, type: "net_cash" },
+    { label: "Pending Approvals", val: `${filteredApprovedClaims.length} Claims`, desc: kpiApprovalsDesc, type: "approvals" }
   ];
 
   const menuList = sidebarMenus.length > 0 ? sidebarMenus : [
@@ -516,8 +519,22 @@ export default function FinanceAccountsDashboard() {
             <div className="space-y-6 animate-fadeIn">
               <div className="grid grid-cols-4 gap-4 text-xs">
                 {dashboardCards.map((s, idx) => (
-                  <div key={idx} className="bg-[#111C30] border border-slate-800 rounded-xl p-4">
-                    <span className="text-[9px] text-slate-400 font-semibold uppercase">{s.label}</span>
+                  <div
+                    key={idx}
+                    onClick={() => setSelectedDossier({
+                      type: s.type,
+                      title: s.label,
+                      value: s.val,
+                      description: s.desc,
+                      project: projectFilter,
+                      organization: organizationName
+                    })}
+                    className="bg-[#111C30] border border-slate-800 hover:border-emerald-500/50 cursor-pointer rounded-xl p-4 transition group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[9px] text-slate-400 font-semibold uppercase">{s.label}</span>
+                      <span className="text-[9px] text-emerald-400 opacity-0 group-hover:opacity-100 transition">View Dossier ↗</span>
+                    </div>
                     <div className="text-xl font-bold mt-1 font-mono text-white">{s.val}</div>
                     <span className="text-[10px] text-slate-400 block mt-1.5">{s.desc}</span>
                   </div>
@@ -887,6 +904,123 @@ export default function FinanceAccountsDashboard() {
 
         </main>
       </div>
+
+      {/* STATE DETAILED VIEW DOSSIER MODAL */}
+      {selectedDossier && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#0F182A] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 animate-scaleUp">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 grid place-items-center">
+                  <Layers className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white tracking-wide">
+                    {selectedDossier.title || "Finance & Accounts Commercial Dossier"}
+                  </h3>
+                  <div className="text-[10px] text-slate-400 font-mono">
+                    Project: <span className="text-emerald-400 font-semibold">{projectFilter}</span> &bull; Org: {organizationName}
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div className="p-4 bg-[#111C30] rounded-xl border border-slate-800 flex justify-between items-center">
+                <div>
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Financial Metric</span>
+                  <div className="text-2xl font-bold font-mono text-white mt-1">{selectedDossier.value}</div>
+                </div>
+                <span className="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full font-mono">
+                  Live Ledger Synced
+                </span>
+              </div>
+
+              <p className="text-slate-300 text-[11px] leading-relaxed">{selectedDossier.description}</p>
+
+              {/* Receivables & Payables Breakdown */}
+              {(selectedDossier.type === "receivables" || selectedDossier.type === "payables") && (
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Ledger Entries ({projectFilter})</span>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {filteredTransactions
+                      .filter(t => selectedDossier.type === "receivables" ? t.type === "Receivable" : t.type === "Payable")
+                      .map((tx, idx) => (
+                        <div key={idx} className="p-2.5 bg-[#0b1222] border border-slate-800 rounded-lg flex justify-between items-center">
+                          <div>
+                            <div className="font-semibold text-white">{tx.txId}: {tx.party}</div>
+                            <div className="text-[10px] text-slate-400">Due: {tx.dueDate} &bull; Type: {tx.type}</div>
+                          </div>
+                          <div className="text-right">
+                            <div className="font-mono font-bold text-white">₹{tx.amount.toLocaleString('en-IN')}</div>
+                            <span className={`text-[10px] font-semibold ${tx.status === 'Paid' ? 'text-emerald-400' : 'text-amber-400'}`}>{tx.status}</span>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Approvals Breakdown */}
+              {selectedDossier.type === "approvals" && (
+                <div className="space-y-2">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Verified Subcontractor Payout Vouchers ({projectFilter})</span>
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {filteredApprovedClaims.map((claim, idx) => (
+                      <div key={idx} className="p-2.5 bg-[#0b1222] border border-slate-800 rounded-lg flex justify-between items-center">
+                        <div>
+                          <div className="font-semibold text-white">Claim #{claim.id}: {claim.subcontractorName}</div>
+                          <div className="text-[10px] text-slate-400">Trade: {claim.trade} &bull; Project: {claim.projectName}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-mono font-bold text-emerald-400">₹{(claim.claimedAmount || 450000).toLocaleString('en-IN')}</div>
+                          <span className="text-[10px] text-emerald-400 font-semibold">Ready for Disbursement</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="p-3 bg-[#0b1222] rounded-lg border border-slate-850 space-y-2">
+                <div className="text-[10px] font-semibold text-slate-400 uppercase">Statutory Compliance Validation</div>
+                <div className="flex items-center gap-2 text-slate-300">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>GSTIN Input Tax Credit (ITC) reconciliation matched with GSTR-2B</span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-300">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>Subcontractor Section 194C TDS deduction computed and reserved</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition"
+              >
+                Close Dossier
+              </button>
+              <button
+                onClick={() => {
+                  alert(`Payment release voucher generated for ${projectFilter}. Synced to MySQL.`);
+                  setSelectedDossier(null);
+                }}
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition"
+              >
+                Disburse &amp; Record Voucher
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

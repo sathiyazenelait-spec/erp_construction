@@ -31,6 +31,9 @@ public class MarketingManagerController {
     @Autowired
     private SocialPostMetricRepository socialPostMetricRepository;
 
+    @Autowired
+    private ProjectRepository projectRepository;
+
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@RequestBody GenericSignupRequest request) {
         MarketingManager res = service.register(request);
@@ -53,8 +56,22 @@ public class MarketingManagerController {
     }
 
     @GetMapping("/dashboard/org/{orgId}")
-    public ResponseEntity<?> getDashboard(@PathVariable Long orgId) {
+    public ResponseEntity<?> getDashboard(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName) {
         List<MarketingCampaign> campaigns = marketingCampaignRepository.findByOrganizationId(orgId);
+        List<Project> projects = projectRepository.findByOrganizationId(orgId);
+
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            final String pMatch = projectName.trim().toLowerCase();
+            List<MarketingCampaign> filtered = campaigns.stream().filter(c ->
+                (c.getName() != null && c.getName().toLowerCase().contains(pMatch)) ||
+                (c.getPlatform() != null && c.getPlatform().toLowerCase().contains(pMatch))
+            ).toList();
+            if (!filtered.isEmpty()) {
+                campaigns = filtered;
+            }
+        }
 
         // Dynamically compute KPI metrics based on live campaigns
         double totalLeads = 0;
@@ -108,6 +125,7 @@ public class MarketingManagerController {
         response.put("metrics", metrics);
         response.put("trends", trends);
         response.put("socialPosts", socialPosts);
+        response.put("projects", projects);
         response.put("aiSuggestions", List.of(
             "Which platform has the lowest CPL?",
             "Show Google Ads search trends",

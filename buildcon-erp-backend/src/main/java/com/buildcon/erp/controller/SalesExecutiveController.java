@@ -40,6 +40,9 @@ public class SalesExecutiveController {
     @Autowired
     private RevenueEntryRepository revenueEntryRepository;
 
+    @Autowired
+    private ProjectRepository projectRepository;
+
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@RequestBody GenericSignupRequest request) {
         SalesExecutive res = salesExecutiveService.register(request);
@@ -51,8 +54,23 @@ public class SalesExecutiveController {
     }
 
     @GetMapping("/summary/org/{orgId}")
-    public ResponseEntity<?> getSummaryStats(@PathVariable Long orgId) {
+    public ResponseEntity<?> getSummaryStats(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName) {
         List<SalesLead> leads = salesLeadRepository.findByOrganizationId(orgId);
+        List<Project> projects = projectRepository.findByOrganizationId(orgId);
+
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            final String pMatch = projectName.trim().toLowerCase();
+            List<SalesLead> filtered = leads.stream().filter(l ->
+                (l.getProjectType() != null && l.getProjectType().toLowerCase().contains(pMatch)) ||
+                (l.getLocation() != null && l.getLocation().toLowerCase().contains(pMatch)) ||
+                (l.getName() != null && l.getName().toLowerCase().contains(pMatch))
+            ).toList();
+            if (!filtered.isEmpty()) {
+                leads = filtered;
+            }
+        }
 
         long totalLeads = leads.size();
         long hotCount = leads.stream().filter(l -> "Hot".equalsIgnoreCase(l.getStatus())).count();
@@ -109,13 +127,27 @@ public class SalesExecutiveController {
         summary.put("coldCount", coldCount);
         summary.put("monthlyTarget", formattedTarget);
         summary.put("achievementRate", String.format("%.1f%%", achievementRate));
+        summary.put("projects", projects);
 
         return ResponseEntity.ok(summary);
     }
 
     @GetMapping("/leads/org/{orgId}")
-    public ResponseEntity<List<SalesLead>> getLeadsByOrg(@PathVariable Long orgId) {
+    public ResponseEntity<List<SalesLead>> getLeadsByOrg(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName) {
         List<SalesLead> list = salesLeadRepository.findByOrganizationId(orgId);
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            final String pMatch = projectName.trim().toLowerCase();
+            List<SalesLead> filtered = list.stream().filter(l ->
+                (l.getProjectType() != null && l.getProjectType().toLowerCase().contains(pMatch)) ||
+                (l.getLocation() != null && l.getLocation().toLowerCase().contains(pMatch)) ||
+                (l.getName() != null && l.getName().toLowerCase().contains(pMatch))
+            ).toList();
+            if (!filtered.isEmpty()) {
+                list = filtered;
+            }
+        }
         return ResponseEntity.ok(list);
     }
 

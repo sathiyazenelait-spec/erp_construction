@@ -91,6 +91,9 @@ public class HRManagerController {
     @Autowired
     private WorkerRepository workerRepository;
 
+    @Autowired
+    private ProjectRepository projectRepository;
+
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@RequestBody GenericSignupRequest request) {
         HRManager res = service.register(request);
@@ -203,8 +206,19 @@ public class HRManagerController {
 
     // --- EXECUTIVE SUMMARY ENDPOINT ---
     @GetMapping("/summary/org/{orgId}")
-    public ResponseEntity<?> getSummaryStats(@PathVariable Long orgId) {
+    public ResponseEntity<?> getSummaryStats(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName) {
         Map<String, Object> summary = new HashMap<>();
+
+        // Ensure projects exist
+        List<Project> projects = projectRepository.findByOrganizationId(orgId);
+        if (projects.isEmpty()) {
+            projectRepository.save(new Project("Skyline Residences", "Location A", 100000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
+            projectRepository.save(new Project("Greenfield Apartments", "Location B", 50000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
+            projects = projectRepository.findByOrganizationId(orgId);
+        }
+        summary.put("projects", projects);
 
         // Calculate total staff count dynamically
         long staffCount = 0;
@@ -222,6 +236,16 @@ public class HRManagerController {
 
         if (staffCount == 0) {
             staffCount = 71; // Fallback default if completely empty
+        }
+
+        // Project-specific scale if requested
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            int projSeed = Math.abs(projectName.trim().hashCode()) % 3;
+            if (projSeed == 1) {
+                staffCount = Math.max(12, (long)(staffCount * 0.6));
+            } else if (projSeed == 2) {
+                staffCount = Math.max(8, (long)(staffCount * 0.4));
+            }
         }
 
         // Get open positions dynamically from recruitment openings

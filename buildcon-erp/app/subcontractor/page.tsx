@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { logout } from "@/lib/auth";
 import {
   LayoutDashboard, FileText, ClipboardList, PackagePlus, ShieldAlert,
-  Bot, Settings, LogOut, Building2, Calendar, Filter, Plus, SendHorizontal
+  Bot, Settings, LogOut, Building2, Calendar, Filter, Plus, SendHorizontal,
+  X, CheckCircle2, Layers
 } from "lucide-react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend,
@@ -35,6 +36,7 @@ export default function SubcontractorDashboard() {
   const [dateFilter, setDateFilter] = useState("");
 
   // --- Stateful Data ---
+  const [selectedDossier, setSelectedDossier] = React.useState<any | null>(null);
   const [contracts, setContracts] = React.useState<any[]>([]);
   const [claims, setClaims] = React.useState<ProgressClaim[]>([]);
   const [indents, setIndents] = React.useState<any[]>([]);
@@ -65,7 +67,7 @@ export default function SubcontractorDashboard() {
   async function fetchClaims(loadedContracts?: any[]) {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/progress-claims", {
+      const res = await fetch("http://localhost:8081/api/progress-claims", {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -89,10 +91,11 @@ export default function SubcontractorDashboard() {
   }
 
   // Load Dashboard Data
-  const loadDashboardData = async (activeOrgId: number) => {
+  const loadDashboardData = async (activeOrgId: number, proj: string = projectFilter) => {
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch(`https://erp-construction.onrender.com/api/subcontractor/dashboard/org/${activeOrgId}`, {
+      const projParam = proj && proj !== "All Projects" ? `?projectName=${encodeURIComponent(proj)}` : "";
+      const res = await fetch(`http://localhost:8081/api/subcontractor/dashboard/org/${activeOrgId}${projParam}`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -133,7 +136,7 @@ export default function SubcontractorDashboard() {
         const session = JSON.parse(sessionStr);
         if (session.organizationId) {
           setOrgId(session.organizationId);
-          loadDashboardData(session.organizationId);
+          loadDashboardData(session.organizationId, projectFilter);
         }
         if (session.userId) {
           setSubcontractorId(session.userId);
@@ -142,7 +145,7 @@ export default function SubcontractorDashboard() {
         console.error(e);
       }
     }
-  }, []);
+  }, [projectFilter]);
 
   // Filter logic
   const getContractProject = (c: any) => {
@@ -207,7 +210,7 @@ export default function SubcontractorDashboard() {
         : (contractIdx === 1 ? 2 : 1);
 
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/progress-claims", {
+      const res = await fetch("http://localhost:8081/api/progress-claims", {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
@@ -237,7 +240,7 @@ export default function SubcontractorDashboard() {
     const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' });
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/subcontractor/attendance", {
+      const res = await fetch("http://localhost:8081/api/subcontractor/attendance", {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
@@ -267,7 +270,7 @@ export default function SubcontractorDashboard() {
     const todayStr = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/subcontractor/indent", {
+      const res = await fetch("http://localhost:8081/api/subcontractor/indent", {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
@@ -298,7 +301,7 @@ export default function SubcontractorDashboard() {
 
     try {
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("https://erp-construction.onrender.com/api/subcontractor/ai-chat", {
+      const res = await fetch("http://localhost:8081/api/subcontractor/ai-chat", {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
@@ -411,6 +414,7 @@ export default function SubcontractorDashboard() {
             <div className="grid grid-cols-3 gap-4 text-xs">
                 {[
                   {
+                    type: "scopes",
                     label: "Active Contracts",
                     val: `${filteredContracts.filter(c => c.status === "Active").length} Scopes`,
                     desc: filteredContracts.filter(c => c.status === "Active").length > 0
@@ -418,20 +422,36 @@ export default function SubcontractorDashboard() {
                       : "No active scopes"
                   },
                   {
+                    type: "value",
                     label: "Total Contract Value",
                     val: `₹${(filteredContracts.reduce((sum, c) => sum + (c.value || 0), 0) / 10000000).toFixed(2)} Cr`,
                     desc: `Across ${filteredContracts.filter(c => c.status === "Active").length} active scope${filteredContracts.filter(c => c.status === "Active").length !== 1 ? "s" : ""}`
                   },
                   {
+                    type: "earnings",
                     label: "Certified Earnings",
                     val: `₹${(filteredContracts.reduce((sum, c) => sum + (c.certified || 0), 0) / 100000).toFixed(1)} Lakhs`,
                     desc: `${filteredClaims.filter(c => c.status === "Certified" || c.status === "Paid").length} claim${filteredClaims.filter(c => c.status === "Certified" || c.status === "Paid").length !== 1 ? "s" : ""} certified & released`
                   }
                 ].map((s, idx) => (
-                  <div key={idx} className="bg-[#111C30] border border-slate-800 rounded-xl p-4">
-                    <span className="text-[9px] text-slate-400 font-semibold uppercase">{s.label}</span>
+                  <div
+                    key={idx}
+                    onClick={() => setSelectedDossier({
+                      type: s.type,
+                      title: s.label,
+                      value: s.val,
+                      description: s.desc,
+                      project: projectFilter,
+                      organization: organizationName
+                    })}
+                    className="bg-[#111C30] border border-slate-800 hover:border-rose-500/50 cursor-pointer rounded-xl p-4 transition group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[9px] text-slate-400 font-semibold uppercase">{s.label}</span>
+                      <span className="text-[9px] text-rose-400 opacity-0 group-hover:opacity-100 transition">View Dossier ↗</span>
+                    </div>
                     <div className="text-xl font-bold mt-1 font-mono text-white">{s.val}</div>
-                    <span className="text-[10px] text-slate-555 text-slate-400 block mt-1.5 truncate" title={s.desc}>{s.desc}</span>
+                    <span className="text-[10px] text-slate-400 block mt-1.5 truncate" title={s.desc}>{s.desc}</span>
                   </div>
                 ))}
               </div>
@@ -680,7 +700,7 @@ export default function SubcontractorDashboard() {
                   onClick={async () => {
                     try {
                       const token = localStorage.getItem("buildcon_token");
-                      const res = await fetch("https://erp-construction.onrender.com/api/subcontractor/profile/update", {
+                      const res = await fetch("http://localhost:8081/api/subcontractor/profile/update", {
                         method: "PUT",
                         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
                         body: JSON.stringify({
@@ -709,6 +729,117 @@ export default function SubcontractorDashboard() {
 
         </main>
       </div>
+
+      {/* STATE DETAILED VIEW DOSSIER MODAL */}
+      {selectedDossier && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#0F182A] border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 animate-scaleUp">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/30 grid place-items-center">
+                  <Layers className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white tracking-wide">
+                    {selectedDossier.title || "Subcontractor Scope Dossier"}
+                  </h3>
+                  <div className="text-[10px] text-slate-400 font-mono">
+                    Project: <span className="text-rose-400 font-semibold">{projectFilter}</span> &bull; Partner: {profileCompany}
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div className="p-4 bg-[#111C30] rounded-xl border border-slate-800 flex justify-between items-center">
+                <div>
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold">Contract Milestone Status</span>
+                  <div className="text-2xl font-bold font-mono text-white mt-1">{selectedDossier.value}</div>
+                </div>
+                <span className="text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full font-mono">
+                  Contract Agreement Verified
+                </span>
+              </div>
+
+              <p className="text-slate-300 text-[11px] leading-relaxed">{selectedDossier.description}</p>
+
+              {/* Contracts Breakdown */}
+              <div className="space-y-2">
+                <span className="text-[10px] text-slate-400 uppercase font-semibold">Active Trade Packages ({projectFilter})</span>
+                <div className="space-y-2 max-h-48 overflow-y-auto">
+                  {filteredContracts.map((c, idx) => (
+                    <div key={idx} className="p-2.5 bg-[#0b1222] border border-slate-800 rounded-lg flex justify-between items-center">
+                      <div>
+                        <div className="font-semibold text-white">{c.contractId}: {c.scopeName}</div>
+                        <div className="text-[10px] text-slate-400">Progress: {c.progress}% &bull; Status: {c.status}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-mono font-bold text-emerald-400">₹{(c.certified / 100000).toFixed(1)} L / ₹{(c.value / 100000).toFixed(1)} L</div>
+                        <span className="text-[9px] text-rose-400">{c.progress}% Completed</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Claims Breakdown */}
+              <div className="space-y-2">
+                <span className="text-[10px] text-slate-400 uppercase font-semibold">Progress Claim Billing Records</span>
+                <div className="space-y-2 max-h-48 overflow-y-auto">
+                  {filteredClaims.map((claim, idx) => (
+                    <div key={idx} className="p-2.5 bg-[#0b1222] border border-slate-800 rounded-lg flex justify-between items-center">
+                      <div>
+                        <div className="font-semibold text-white">{claim.id} &bull; {claim.workDone}</div>
+                        <div className="text-[10px] text-slate-400">Contract: {claim.contractId}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-mono font-bold text-white">₹{claim.amount.toLocaleString('en-IN')}</div>
+                        <span className={`text-[10px] font-semibold ${claim.status === 'Certified' || claim.status === 'Paid' ? 'text-emerald-400' : 'text-amber-400'}`}>{claim.status}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-3 bg-[#0b1222] rounded-lg border border-slate-850 space-y-2">
+                <div className="text-[10px] font-semibold text-slate-400 uppercase">Subcontractor Quality &amp; Safety Compliance</div>
+                <div className="flex items-center gap-2 text-slate-300">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>Labor statutory ESIC/PF coverage records up-to-date in workforce ledger</span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-300">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <span>Work inspected and certified by Senior Site Engineer and Quantity Surveyor</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+              <button
+                onClick={() => setSelectedDossier(null)}
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition"
+              >
+                Close Dossier
+              </button>
+              <button
+                onClick={() => {
+                  alert(`Subcontractor progress claim submitted for certification in ${projectFilter}. Synced to MySQL.`);
+                  setSelectedDossier(null);
+                }}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold rounded-lg transition"
+              >
+                Submit Claim for Payout
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

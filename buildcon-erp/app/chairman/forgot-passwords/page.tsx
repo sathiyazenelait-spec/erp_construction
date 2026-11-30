@@ -39,7 +39,7 @@ export default function ChairmanForgotPasswordRequests() {
         throw new Error("No active organization found in your session.");
       }
 
-      const res = await fetch(`https://erp-construction.onrender.com/api/forgot-password/chairman/pending/${s.organizationId}`, {
+      const res = await fetch(`http://localhost:8081/api/forgot-password/chairman/pending/${s.organizationId}`, {
         headers: getHeaders()
       });
       if (!res.ok) throw new Error("Failed to load staff forgot password requests.");
@@ -61,7 +61,7 @@ export default function ChairmanForgotPasswordRequests() {
       setActioningId(id);
       setError("");
       setSuccessMsg("");
-      const res = await fetch(`https://erp-construction.onrender.com/api/forgot-password/approve/${id}`, {
+      const res = await fetch(`http://localhost:8081/api/forgot-password/approve/${id}`, {
         method: "POST",
         headers: getHeaders()
       });
@@ -81,7 +81,7 @@ export default function ChairmanForgotPasswordRequests() {
       setActioningId(id);
       setError("");
       setSuccessMsg("");
-      const res = await fetch(`https://erp-construction.onrender.com/api/forgot-password/reject/${id}`, {
+      const res = await fetch(`http://localhost:8081/api/forgot-password/reject/${id}`, {
         method: "POST",
         headers: getHeaders()
       });

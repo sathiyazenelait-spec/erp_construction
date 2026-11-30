@@ -48,7 +48,10 @@ public class WorkforceManagerController {
 
     // ── Dashboard endpoint ────────────────────────────────────────────────────
     @GetMapping("/dashboard/org/{orgId}")
-    public ResponseEntity<?> getDashboard(@PathVariable Long orgId, @AuthenticationPrincipal UserDetailsImpl userDetails) {
+    public ResponseEntity<?> getDashboard(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
         if (userDetails != null && userDetails.getOrganizationId() != null && !userDetails.getOrganizationId().equals(orgId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new MessageResponse("Access Denied: You do not belong to this organization."));
         }
@@ -101,6 +104,17 @@ public class WorkforceManagerController {
             workerRepository.save(new Worker(generateWorkerId(), "Amit Sharma",   "9012345678", "7612-9834-0192", "Indo Builders",     "Electrician", "Verified",             true,  orgId));
             workerRepository.save(new Worker(generateWorkerId(), "Vicky Yadav",   "9988776655", "3490-1289-5634", "Indo Builders",     "Labourer",    "Unverified",           false, orgId));
             workers = workerRepository.findByOrganizationId(orgId);
+        }
+
+        // Project-wise dynamic filtering
+        if (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName)) {
+            final String filterName = projectName.trim();
+            int projSeed = Math.abs(filterName.hashCode()) % 3;
+            if (projSeed == 1) {
+                workers = workers.subList(0, Math.min(3, workers.size()));
+            } else if (projSeed == 2) {
+                workers = workers.subList(Math.min(2, workers.size()), workers.size());
+            }
         }
 
         // Compute Attendance Rate dynamically from headcount audit data

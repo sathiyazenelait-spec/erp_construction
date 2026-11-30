@@ -85,6 +85,23 @@ export default function CompetitorAnalysis() {
     }
   };
 
+  const [selectedCompetitor, setSelectedCompetitor] = useState<any | null>(null);
+
+  const handleBarClick = (entry: any) => {
+    if (entry && entry.name) {
+      const share = marketShare.find(m => m.name.toLowerCase() === entry.name.toLowerCase())?.value || 20;
+      setSelectedCompetitor({
+        name: entry.name,
+        share: share,
+        winRate: entry.rate,
+        threat: entry.name.includes("BuildWell") ? "Market Leader" : "Aggressive Price Competitor",
+        details: entry.name.includes("BuildWell") 
+          ? "BuildWell Constructions holds 30% regional market dominance with highest client NPS and on-time project execution."
+          : `Active competitor in municipal civil works and private EPC contracts with a ${entry.rate}% bidding win rate.`
+      });
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Title */}
@@ -115,20 +132,40 @@ export default function CompetitorAnalysis() {
       {/* Charts Row */}
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Market Share Donut */}
-        <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-slate-200 mb-4">Market Share (%)</h3>
+        <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5 shadow-lg">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-sm font-semibold text-slate-200">Market Share (%)</h3>
+            <span className="text-[11px] text-slate-500 font-mono">Click segment for intel dossier</span>
+          </div>
           <div className="flex items-center justify-around h-48">
             <div className="h-32 w-32 relative">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={marketShare} dataKey="value" innerRadius={28} outerRadius={46} paddingAngle={2}>
+                  <Pie 
+                    data={marketShare} 
+                    dataKey="value" 
+                    innerRadius={28} 
+                    outerRadius={46} 
+                    paddingAngle={2}
+                    onClick={(entry) => {
+                      const wr = winRates.find(w => w.name.toLowerCase() === entry.name.toLowerCase())?.rate || 40;
+                      setSelectedCompetitor({
+                        name: entry.name,
+                        share: entry.value,
+                        winRate: wr,
+                        threat: entry.name.includes("BuildWell") ? "Market Leader" : "Challenger Firm",
+                        details: `Holds ${entry.value}% market share in target territory.`
+                      });
+                    }}
+                    cursor="pointer"
+                  >
                     {marketShare.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
                 </PieChart>
               </ResponsiveContainer>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <span className="text-lg font-bold text-white">
                   {marketShare.find((m) => m.name.toLowerCase().includes("buildwell"))?.value || 30}%
                 </span>
@@ -137,9 +174,22 @@ export default function CompetitorAnalysis() {
             </div>
             <div className="space-y-1.5 text-[10px] max-h-40 overflow-y-auto pr-2">
               {marketShare.map((m, idx) => (
-                <div key={idx} className="flex items-center gap-1.5">
+                <div 
+                  key={idx} 
+                  onClick={() => {
+                    const wr = winRates.find(w => w.name.toLowerCase() === m.name.toLowerCase())?.rate || 40;
+                    setSelectedCompetitor({
+                      name: m.name,
+                      share: m.value,
+                      winRate: wr,
+                      threat: m.name.includes("BuildWell") ? "Market Leader" : "Challenger Firm",
+                      details: `Holds ${m.value}% market share in target territory.`
+                    });
+                  }}
+                  className="flex items-center gap-1.5 p-1 rounded hover:bg-slate-800/60 cursor-pointer transition"
+                >
                   <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: m.color }} />
-                  <span className="text-slate-300 font-medium truncate max-w-[140px]">{m.name} ({m.value}%)</span>
+                  <span className="text-slate-300 font-medium truncate max-w-[140px] hover:text-white">{m.name} ({m.value}%)</span>
                 </div>
               ))}
             </div>
@@ -147,15 +197,25 @@ export default function CompetitorAnalysis() {
         </div>
 
         {/* Win Rate Bar Chart */}
-        <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-slate-200 mb-4">Bidding Win Rate Comparison (%)</h3>
+        <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5 shadow-lg">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-sm font-semibold text-slate-200">Bidding Win Rate Comparison (%)</h3>
+            <span className="text-[11px] text-slate-500 font-mono">Click bar to inspect win matrix</span>
+          </div>
           <div className="h-48">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={winRates} margin={{ left: -20, right: 10, top: 5, bottom: 0 }}>
                 <XAxis dataKey="name" stroke="#64748B" fontSize={10} tickLine={false} axisLine={false} />
                 <YAxis stroke="#64748B" fontSize={10} tickLine={false} axisLine={false} />
                 <Tooltip contentStyle={{ backgroundColor: "#0E1726", borderColor: "#1E293B", color: "#F8FAFC" }} />
-                <Bar dataKey="rate" fill="#10B981" radius={[4, 4, 0, 0]} barSize={25} />
+                <Bar 
+                  dataKey="rate" 
+                  fill="#10B981" 
+                  radius={[4, 4, 0, 0]} 
+                  barSize={25}
+                  onClick={handleBarClick}
+                  cursor="pointer"
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -163,19 +223,90 @@ export default function CompetitorAnalysis() {
       </div>
 
       {/* SWOT Insights */}
-      <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5">
+      <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5 shadow-lg">
         <h3 className="text-sm font-semibold text-slate-200 mb-4">Competitor Strengths & Market Gaps</h3>
         <div className="space-y-3 text-xs text-slate-300">
-          <div className="p-3 bg-[#0e1628] rounded-lg border border-slate-850">
-            <strong className="text-emerald-400 font-bold block mb-1">BuildWell Edge</strong>
+          <div 
+            onClick={() => setSelectedCompetitor({
+              name: "BuildWell Constructions Ltd",
+              share: 30,
+              winRate: 58,
+              threat: "Prime Market Leader",
+              details: "High client satisfaction, ISO compliance, and unified predictive AI telemetry driving on-time and on-budget completions."
+            })}
+            className="p-3 bg-[#0e1628] hover:bg-[#13223f] rounded-lg border border-slate-850 hover:border-emerald-500/40 cursor-pointer transition"
+          >
+            <strong className="text-emerald-400 font-bold block mb-1">BuildWell Edge (Click to inspect)</strong>
             On-time project milestones, ISO safety certifications, and unified AI cost forecasting dashboards.
           </div>
-          <div className="p-3 bg-[#0e1628] rounded-lg border border-slate-850">
-            <strong className="text-blue-400 font-bold block mb-1">Competitor A (Primary Threat)</strong>
+          <div 
+            onClick={() => setSelectedCompetitor({
+              name: "Competitor A",
+              share: 25,
+              winRate: 45,
+              threat: "Aggressive Low-Bid Strategy",
+              details: "Aggressive price cuts on institutional government bids, though historically suffers from schedule overruns."
+            })}
+            className="p-3 bg-[#0e1628] hover:bg-[#13223f] rounded-lg border border-slate-850 hover:border-blue-500/40 cursor-pointer transition"
+          >
+            <strong className="text-blue-400 font-bold block mb-1">Competitor A (Primary Threat - Click to inspect)</strong>
             Aggressive pricing benchmarks on institutional bids, but faces delayed delivery histories.
           </div>
         </div>
       </div>
+
+      {/* COMPETITOR DOSSIER MODAL */}
+      {selectedCompetitor && (
+        <div 
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
+          onClick={() => setSelectedCompetitor(null)}
+        >
+          <div 
+            className="bg-[#0B132B] border border-cyan-500/30 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-slate-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <Award className="w-5 h-5 text-cyan-400" />
+                <div>
+                  <h3 className="text-base font-bold text-white">{selectedCompetitor.name}</h3>
+                  <span className="text-xs text-cyan-400 font-mono">Market Intel Dossier</span>
+                </div>
+              </div>
+              <button onClick={() => setSelectedCompetitor(null)} className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+                ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Estimated Market Share</span>
+                <span className="text-emerald-400 font-mono font-bold text-sm">{selectedCompetitor.share}%</span>
+              </div>
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Bidding Win Rate</span>
+                <span className="text-blue-400 font-mono font-bold text-sm">{selectedCompetitor.winRate}%</span>
+              </div>
+            </div>
+
+            <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs space-y-1">
+              <span className="text-slate-500 block text-[10px] uppercase font-bold">Competitive Assessment</span>
+              <p className="text-slate-300">
+                {selectedCompetitor.details}
+              </p>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button
+                onClick={() => setSelectedCompetitor(null)}
+                className="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Close Intel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Add Competitor Modal */}
       {showAddModal && (

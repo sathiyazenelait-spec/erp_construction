@@ -6,7 +6,7 @@ import LinkComponent from "next/link";
 import {
   LayoutDashboard, Wallet, TrendingUp, ArrowUpFromLine, ArrowDownToLine,
   Calculator, BarChart3, Receipt, ShieldCheck, HardDrive, Banknote,
-  FileText, CheckSquare, Bot, Settings, LogOut, Building2, Bell, Calendar
+  FileText, CheckSquare, Bot, Settings, LogOut, Building2, Bell, Calendar, X, CheckCircle2
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
 
@@ -20,8 +20,58 @@ export default function FinanceDirectorLayout({ children }: { children: React.Re
   const [profileName, setProfileName] = useState("");
   const [avatarInitials, setAvatarInitials] = useState("");
   const [sidebarMenus, setSidebarMenus] = useState("");
-  const [headerDate, setHeaderDate] = useState("Wednesday, 28 May 2025");
+  const [headerDate, setHeaderDate] = useState("28 November 2026, Saturday");
   const [loading, setLoading] = useState(true);
+
+  // Notification States
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState([
+    {
+      id: 1,
+      title: "High-Value Receivable Overdue",
+      message: "Skyline Client Invoice #04 of ₹1.8 Cr is overdue past 14 Jul 2026. Follow-up triggered.",
+      time: "15 mins ago",
+      unread: true,
+      href: "/finance-director/receivables",
+      type: "receivable"
+    },
+    {
+      id: 2,
+      title: "Urgent Subcontractor Payable Due",
+      message: "Aaditya Infra (Steel Vendor) payment of ₹24 L is scheduled for release on 20 Jun 2026.",
+      time: "1 hour ago",
+      unread: true,
+      href: "/finance-director/payables",
+      type: "payable"
+    },
+    {
+      id: 3,
+      title: "Statutory GST Filing Deadline",
+      message: "GSTR-3B monthly return and ITC reconciliation due in 6 days. Draft report generated.",
+      time: "3 hours ago",
+      unread: true,
+      href: "/finance-director/tax",
+      type: "tax"
+    },
+    {
+      id: 4,
+      title: "AI Cash Flow Forecast Updated",
+      message: "Forecasted 30-day liquid cash surplus increased by 18% to ₹14.3 Cr with new milestone billings.",
+      time: "6 hours ago",
+      unread: false,
+      href: "/finance-director/cash",
+      type: "cash"
+    },
+    {
+      id: 5,
+      title: "Payout Approval Requested",
+      message: "MEP Contracting Ltd submitted milestone claim for ₹22 L awaiting FD authorization.",
+      time: "1 day ago",
+      unread: false,
+      href: "/finance-director/approvals",
+      type: "approval"
+    }
+  ]);
 
   const [tier, setTier] = useState<string>("");
   useEffect(() => {
@@ -31,9 +81,22 @@ export default function FinanceDirectorLayout({ children }: { children: React.Re
       setRole(s.role);
     }
     setTier((localStorage.getItem("selected_login_tier") || "Enterprise").toLowerCase());
+
+    // Format current live date
+    try {
+      const now = new Date();
+      const formatted = now.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        weekday: "long"
+      });
+      setHeaderDate(formatted);
+    } catch (e) {}
+
     const orgId = s?.organizationId || 1;
     const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
-    fetch(`https://erp-construction.onrender.com/api/finance-director/dashboard/org/${orgId}`, {
+    fetch(`http://localhost:8081/api/finance-director/dashboard/org/${orgId}`, {
       headers: token ? { "Authorization": `Bearer ${token}` } : {}
     })
       .then((res) => res.json())
@@ -52,6 +115,18 @@ export default function FinanceDirectorLayout({ children }: { children: React.Re
         setAvatarInitials("SK");
         setLoading(false);
       });
+
+    // Fetch dynamic notifications by organization
+    fetch(`http://localhost:8081/api/finance-director/notifications/org/${orgId}`, {
+      headers: token ? { "Authorization": `Bearer ${token}` } : {}
+    })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setNotifications(data);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const getSidebarIcon = (name: string) => {
@@ -210,15 +285,115 @@ export default function FinanceDirectorLayout({ children }: { children: React.Re
               </h1>
               <p className="text-xs text-slate-400">Finance Command Center & Enterprise Ledger</p>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="bg-[#111C30] border border-slate-850 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 flex items-center gap-2">
+            <div className="flex items-center gap-3">
+              <div className="bg-[#111C30] border border-slate-800 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 flex items-center gap-2 shadow-sm">
                 <Calendar className="h-3.5 w-3.5 text-emerald-400" />
                 {headerDate}
               </div>
-              <button className="relative p-2 rounded-lg bg-[#111C30] border border-slate-850 text-slate-300 hover:bg-slate-800">
-                <Bell className="h-4 w-4" />
-                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500"></span>
-              </button>
+
+              {/* Dynamic Notification Bell */}
+              <div className="relative">
+                <button
+                  onClick={() => setShowNotifications(!showNotifications)}
+                  className={`relative p-2 rounded-lg border text-slate-300 transition-all cursor-pointer ${
+                    showNotifications
+                      ? "bg-slate-800 border-emerald-500/50 text-white ring-2 ring-emerald-500/20"
+                      : "bg-[#111C30] border-slate-800 hover:bg-slate-800 hover:border-slate-700"
+                  }`}
+                  aria-label="Finance Notifications"
+                >
+                  <Bell className="h-4 w-4" />
+                  {notifications.filter((n) => n.unread).length > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-emerald-500 text-[9px] font-bold text-slate-950 ring-2 ring-[#0F182A]">
+                      {notifications.filter((n) => n.unread).length}
+                    </span>
+                  )}
+                </button>
+
+                {/* Dropdown Notification Menu */}
+                {showNotifications && (
+                  <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-[#0B132B] border border-emerald-500/30 shadow-2xl shadow-emerald-950/60 p-4 z-50 animate-fadeIn text-slate-100">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-2">
+                      <div className="flex items-center gap-2">
+                        <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400">
+                          <Bell className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-bold text-white tracking-wide">Financial Alerts</h4>
+                          <span className="text-[10px] text-emerald-400 font-mono">
+                            {notifications.filter((n) => n.unread).length} Actionable Unread
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => {
+                            setNotifications((prev) => prev.map((item) => ({ ...item, unread: false })));
+                          }}
+                          className="text-[10px] text-emerald-400 hover:text-emerald-300 font-medium underline cursor-pointer"
+                        >
+                          Mark all read
+                        </button>
+                        <button
+                          onClick={() => setShowNotifications(false)}
+                          className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 max-h-80 overflow-y-auto pr-1 divide-y divide-slate-800/60">
+                      {notifications.map((n) => (
+                        <div
+                          key={n.id}
+                          onClick={() => {
+                            setNotifications((prev) =>
+                              prev.map((item) => (item.id === n.id ? { ...item, unread: false } : item))
+                            );
+                            setShowNotifications(false);
+                            router.push(n.href);
+                          }}
+                          className={`pt-2.5 pb-2 px-2.5 rounded-xl transition cursor-pointer flex items-start gap-2.5 group ${
+                            n.unread ? "bg-slate-800/40 hover:bg-slate-800/70" : "hover:bg-slate-800/20 opacity-80 hover:opacity-100"
+                          }`}
+                        >
+                          <div className="mt-0.5 p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 group-hover:bg-emerald-500/20 transition shrink-0">
+                            {n.type === "receivable" && <ArrowUpFromLine className="w-3.5 h-3.5 text-emerald-400" />}
+                            {n.type === "payable" && <ArrowDownToLine className="w-3.5 h-3.5 text-rose-400" />}
+                            {n.type === "tax" && <Receipt className="w-3.5 h-3.5 text-amber-400" />}
+                            {n.type === "cash" && <Wallet className="w-3.5 h-3.5 text-blue-400" />}
+                            {n.type === "approval" && <CheckSquare className="w-3.5 h-3.5 text-purple-400" />}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-xs font-bold text-white group-hover:text-emerald-300 transition-colors truncate">
+                                {n.title}
+                              </span>
+                              <span className="text-[10px] text-slate-500 whitespace-nowrap font-mono">{n.time}</span>
+                            </div>
+                            <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-2 leading-relaxed">
+                              {n.message}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-800 mt-2 text-center">
+                      <button
+                        onClick={() => {
+                          setShowNotifications(false);
+                          router.push("/finance-director/reports");
+                        }}
+                        className="text-[11px] text-emerald-400 hover:text-emerald-300 font-semibold hover:underline cursor-pointer"
+                      >
+                        View All Financial Reports & Ledgers →
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 

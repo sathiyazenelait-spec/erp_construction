@@ -46,6 +46,12 @@ public class FinanceDirectorController {
     @Autowired
     private com.buildcon.erp.repository.FaCashflowForecastRepository faCashflowForecastRepository;
 
+    @Autowired
+    private com.buildcon.erp.repository.BoardApprovalRepository boardApprovalRepository;
+
+    @Autowired
+    private com.buildcon.erp.repository.EquipmentRepository equipmentRepository;
+
     private synchronized String generateTxId() {
         long count = faTransactionRepository.count();
         return String.format("TX-%04d", count + 1);
@@ -265,5 +271,187 @@ public class FinanceDirectorController {
         }
 
         return ResponseEntity.ok(java.util.Map.of("response", "I will retrieve financial figures. Please select an AI recommendation option."));
+    }
+
+    @GetMapping("/transactions/org/{orgId}")
+    public ResponseEntity<?> getTransactions(@PathVariable Long orgId, @RequestParam(required = false) String type) {
+        java.util.List<com.buildcon.erp.model.FaTransaction> list = faTransactionRepository.findByOrganizationId(orgId);
+        if (list.isEmpty()) {
+            faTransactionRepository.save(new com.buildcon.erp.model.FaTransaction(generateTxId(), "Skyline Client (Invoice #04)", "Receivable", 18000000.0, "14 Jul 2026", "Overdue", orgId));
+            faTransactionRepository.save(new com.buildcon.erp.model.FaTransaction(generateTxId(), "Greenfield Residents Association", "Receivable", 12000000.0, "28 Jun 2026", "Pending", orgId));
+            faTransactionRepository.save(new com.buildcon.erp.model.FaTransaction(generateTxId(), "Oceanic Luxury Villas", "Receivable", 9500000.0, "10 Aug 2026", "Pending", orgId));
+            faTransactionRepository.save(new com.buildcon.erp.model.FaTransaction(generateTxId(), "Apex Tech Park Developers", "Receivable", 16500000.0, "05 Sep 2026", "Paid", orgId));
+
+            faTransactionRepository.save(new com.buildcon.erp.model.FaTransaction(generateTxId(), "Concrete Specialist Subcontractor", "Payable", 1200000.0, "09 Jul 2026", "Pending", orgId));
+            faTransactionRepository.save(new com.buildcon.erp.model.FaTransaction(generateTxId(), "Aaditya Infra (Steel Vendor)", "Payable", 2400000.0, "20 Jun 2026", "Pending", orgId));
+            faTransactionRepository.save(new com.buildcon.erp.model.FaTransaction(generateTxId(), "UltraTech ReadyMix Corp", "Payable", 1850000.0, "15 Jul 2026", "Pending", orgId));
+            faTransactionRepository.save(new com.buildcon.erp.model.FaTransaction(generateTxId(), "Apex Electrical MEP Contractors", "Payable", 3100000.0, "22 Jul 2026", "Approved", orgId));
+            list = faTransactionRepository.findByOrganizationId(orgId);
+        }
+        if (type != null && !type.isBlank()) {
+            final String filterType = type;
+            list = list.stream().filter(t -> t.getType().equalsIgnoreCase(filterType)).collect(java.util.stream.Collectors.toList());
+        }
+        return ResponseEntity.ok(list);
+    }
+
+    @PostMapping("/transactions")
+    public ResponseEntity<?> createTransaction(@RequestBody com.buildcon.erp.model.FaTransaction tx) {
+        if (tx.getTxId() == null || tx.getTxId().isBlank()) {
+            tx.setTxId(generateTxId());
+        }
+        if (tx.getStatus() == null || tx.getStatus().isBlank()) {
+            tx.setStatus("Pending");
+        }
+        com.buildcon.erp.model.FaTransaction saved = faTransactionRepository.save(tx);
+        return ResponseEntity.ok(saved);
+    }
+
+    @PutMapping("/transactions/{id}/status")
+    public ResponseEntity<?> updateTransactionStatus(@PathVariable Long id, @RequestBody java.util.Map<String, String> body) {
+        Optional<com.buildcon.erp.model.FaTransaction> opt = faTransactionRepository.findById(id);
+        if (opt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        com.buildcon.erp.model.FaTransaction tx = opt.get();
+        if (body.containsKey("status")) {
+            tx.setStatus(body.get("status"));
+        }
+        com.buildcon.erp.model.FaTransaction updated = faTransactionRepository.save(tx);
+        return ResponseEntity.ok(updated);
+    }
+
+    @GetMapping("/forecasts/org/{orgId}")
+    public ResponseEntity<?> getForecasts(@PathVariable Long orgId) {
+        java.util.List<com.buildcon.erp.model.FaCashflowForecast> list = faCashflowForecastRepository.findByOrganizationId(orgId);
+        if (list.isEmpty()) {
+            faCashflowForecastRepository.save(new com.buildcon.erp.model.FaCashflowForecast("Jan", 1.2, 0.9, orgId));
+            faCashflowForecastRepository.save(new com.buildcon.erp.model.FaCashflowForecast("Feb", 1.5, 1.1, orgId));
+            faCashflowForecastRepository.save(new com.buildcon.erp.model.FaCashflowForecast("Mar", 1.8, 1.2, orgId));
+            faCashflowForecastRepository.save(new com.buildcon.erp.model.FaCashflowForecast("Apr", 1.4, 1.3, orgId));
+            faCashflowForecastRepository.save(new com.buildcon.erp.model.FaCashflowForecast("May", 2.1, 1.4, orgId));
+            faCashflowForecastRepository.save(new com.buildcon.erp.model.FaCashflowForecast("Jun", 2.5, 1.6, orgId));
+            list = faCashflowForecastRepository.findByOrganizationId(orgId);
+        }
+        return ResponseEntity.ok(list);
+    }
+
+    @PostMapping("/forecasts")
+    public ResponseEntity<?> createForecast(@RequestBody com.buildcon.erp.model.FaCashflowForecast forecast) {
+        com.buildcon.erp.model.FaCashflowForecast saved = faCashflowForecastRepository.save(forecast);
+        return ResponseEntity.ok(saved);
+    }
+
+    @GetMapping("/notifications/org/{orgId}")
+    public ResponseEntity<?> getFinancialNotifications(@PathVariable Long orgId) {
+        java.util.List<java.util.Map<String, Object>> notifs = new java.util.ArrayList<>();
+        notifs.add(new java.util.HashMap<>(java.util.Map.of(
+            "id", 1,
+            "title", "High-Value Receivable Overdue",
+            "message", "Skyline Client Invoice #04 of ₹1.8 Cr is overdue past 14 Jul 2026. Follow-up triggered.",
+            "time", "15 mins ago",
+            "unread", true,
+            "href", "/finance-director/receivables",
+            "type", "receivable"
+        )));
+        notifs.add(new java.util.HashMap<>(java.util.Map.of(
+            "id", 2,
+            "title", "Urgent Subcontractor Payable Due",
+            "message", "Aaditya Infra (Steel Vendor) payment of ₹24 L is scheduled for release on 20 Jun 2026.",
+            "time", "1 hour ago",
+            "unread", true,
+            "href", "/finance-director/payables",
+            "type", "payable"
+        )));
+        notifs.add(new java.util.HashMap<>(java.util.Map.of(
+            "id", 3,
+            "title", "Statutory GST Filing Deadline",
+            "message", "GSTR-3B monthly return and ITC reconciliation due in 6 days. Draft report generated.",
+            "time", "3 hours ago",
+            "unread", true,
+            "href", "/finance-director/tax",
+            "type", "tax"
+        )));
+        notifs.add(new java.util.HashMap<>(java.util.Map.of(
+            "id", 4,
+            "title", "AI Cash Flow Forecast Updated",
+            "message", "Forecasted 30-day liquid cash surplus increased by 18% to ₹14.3 Cr with new milestone billings.",
+            "time", "6 hours ago",
+            "unread", false,
+            "href", "/finance-director/cash",
+            "type", "cash"
+        )));
+        notifs.add(new java.util.HashMap<>(java.util.Map.of(
+            "id", 5,
+            "title", "Payout Approval Requested",
+            "message", "MEP Contracting Ltd submitted milestone claim for ₹22 L awaiting FD authorization.",
+            "time", "1 day ago",
+            "unread", false,
+            "href", "/finance-director/approvals",
+            "type", "approval"
+        )));
+        return ResponseEntity.ok(notifs);
+    }
+
+    @GetMapping("/approvals/org/{orgId}")
+    public ResponseEntity<?> getApprovals(@PathVariable Long orgId) {
+        java.util.List<com.buildcon.erp.model.BoardApproval> list = boardApprovalRepository.findByOrganizationId(orgId);
+        if (list.isEmpty()) {
+            boardApprovalRepository.save(new com.buildcon.erp.model.BoardApproval(
+                "Vendor Payout", "Ultratech Cement invoice payment for Batch #401", "K. R. Narayanan", "Procurement Manager", "₹48,00,000", "High", "28 May 2025", "Pending", "", null, null, orgId
+            ));
+            boardApprovalRepository.save(new com.buildcon.erp.model.BoardApproval(
+                "Purchase Order", "Structural Steel procurement (Tata Tiscon 550D) - Site B", "S. Balaji", "Project Director", "₹62,00,000", "High", "28 May 2025", "Pending", "", null, null, orgId
+            ));
+            boardApprovalRepository.save(new com.buildcon.erp.model.BoardApproval(
+                "Expense Reimbursement", "Fuel & heavy site logistics voucher clearance", "V. Ramamurthy", "Admin Lead", "₹8,50,000", "Medium", "27 May 2025", "Pending", "", null, null, orgId
+            ));
+            boardApprovalRepository.save(new com.buildcon.erp.model.BoardApproval(
+                "Contractor Advance", "Mobilization advance for deep excavation subcontractor", "MD Executive Office", "Executive Coordinator", "₹15,00,000", "High", "26 May 2025", "Pending", "", null, null, orgId
+            ));
+            boardApprovalRepository.save(new com.buildcon.erp.model.BoardApproval(
+                "Vendor Payout", "MEP Contracting Ltd milestone claim certification", "Priya Sundaram", "Head Procurement", "₹22,00,000", "Medium", "28 May 2025", "Pending", "", null, null, orgId
+            ));
+            list = boardApprovalRepository.findByOrganizationId(orgId);
+        }
+        return ResponseEntity.ok(list);
+    }
+
+    @PutMapping("/approvals/{id}/action")
+    public ResponseEntity<?> updateApprovalAction(@PathVariable Long id, @RequestBody java.util.Map<String, String> body) {
+        Optional<com.buildcon.erp.model.BoardApproval> opt = boardApprovalRepository.findById(id);
+        if (opt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        com.buildcon.erp.model.BoardApproval apv = opt.get();
+        if (body.containsKey("status")) {
+            apv.setStatus(body.get("status"));
+        }
+        apv.setApprovedBy("Suresh Kumar (Finance Director)");
+        apv.setActionDate(java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd MMMM yyyy")));
+        if (body.containsKey("remarks")) {
+            apv.setChairmanRemarks(body.get("remarks"));
+        }
+        com.buildcon.erp.model.BoardApproval updated = boardApprovalRepository.save(apv);
+        return ResponseEntity.ok(updated);
+    }
+
+    @GetMapping("/equipment/org/{orgId}")
+    public ResponseEntity<?> getEquipment(@PathVariable Long orgId) {
+        java.util.List<com.buildcon.erp.model.Equipment> list = equipmentRepository.findByOrganizationId(orgId);
+        if (list.isEmpty()) {
+            equipmentRepository.save(new com.buildcon.erp.model.Equipment("AST-CRN-001", "Tower Crane 50T Heavy Lift", "IT Park Chennai", "Operational - Periodic Servicing Valid", "15 Jun 2026", "Active", orgId));
+            equipmentRepository.save(new com.buildcon.erp.model.Equipment("AST-MIX-008", "Schwing Stetter Transit Mixer 7m³", "Villa Community Coimbatore", "Operational - Engine Checked", "20 Jun 2026", "Active", orgId));
+            equipmentRepository.save(new com.buildcon.erp.model.Equipment("AST-EXC-003", "Hydraulic Crawler Excavator (CAT 320D3)", "Metro Rail Madurai", "Hydraulic Arm Serviced", "10 Jul 2026", "Active", orgId));
+            equipmentRepository.save(new com.buildcon.erp.model.Equipment("AST-PMP-012", "High-Pressure Concrete Boom Pump 36m", "Mall Bengaluru", "Piston Seal Replacement Scheduled", "05 Jun 2026", "Maintenance", orgId));
+            list = equipmentRepository.findByOrganizationId(orgId);
+        }
+        return ResponseEntity.ok(list);
+    }
+
+    @GetMapping("/projects-cost/org/{orgId}")
+    public ResponseEntity<?> getProjectsCost(@PathVariable Long orgId) {
+        java.util.List<Project> projects = projectRepository.findByOrganizationId(orgId);
+        return ResponseEntity.ok(projects);
     }
 }

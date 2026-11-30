@@ -49,6 +49,9 @@ export default function MarketingAnalytics() {
     }
   };
 
+  const [selectedCampaign, setSelectedCampaign] = useState<any | null>(null);
+  const [activeKpiAudit, setActiveKpiAudit] = useState<string | null>(null);
+
   useEffect(() => {
     fetchData();
   }, [orgId]);
@@ -71,28 +74,59 @@ export default function MarketingAnalytics() {
         </button>
       </div>
 
-      {/* KPI Cards */}
+      {/* KPI Cards — Clickable to open Audit */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4">
-          <div className="text-xs text-slate-400">Total Spend (YTD)</div>
+        <div 
+          onClick={() => setActiveKpiAudit("Total Spend (YTD)")}
+          className="bg-[#111C30] hover:bg-[#14233e] border border-slate-800 hover:border-blue-500/40 rounded-xl p-4 cursor-pointer transition group shadow-md"
+        >
+          <div className="flex justify-between items-center text-xs text-slate-400 group-hover:text-blue-300">
+            <span>Total Spend (YTD)</span>
+            <span className="text-[10px] text-blue-400 opacity-0 group-hover:opacity-100 transition">Audit →</span>
+          </div>
           <div className="text-2xl font-bold text-white mt-1">{kpi.totalSpend}</div>
+          <p className="text-[10px] text-slate-500 mt-1">Multi-channel allocation</p>
         </div>
-        <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4">
-          <div className="text-xs text-slate-400">Total Leads</div>
+
+        <div 
+          onClick={() => setActiveKpiAudit("Total Leads")}
+          className="bg-[#111C30] hover:bg-[#14233e] border border-slate-800 hover:border-blue-500/40 rounded-xl p-4 cursor-pointer transition group shadow-md"
+        >
+          <div className="flex justify-between items-center text-xs text-slate-400 group-hover:text-blue-300">
+            <span>Total Leads</span>
+            <span className="text-[10px] text-blue-400 opacity-0 group-hover:opacity-100 transition">Audit →</span>
+          </div>
           <div className="text-2xl font-bold text-blue-400 mt-1">{kpi.totalLeads}</div>
+          <p className="text-[10px] text-slate-500 mt-1">Direct inquiries generated</p>
         </div>
-        <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4">
-          <div className="text-xs text-slate-400">Cost Per Lead (Avg)</div>
+
+        <div 
+          onClick={() => setActiveKpiAudit("Cost Per Lead")}
+          className="bg-[#111C30] hover:bg-[#14233e] border border-slate-800 hover:border-emerald-500/40 rounded-xl p-4 cursor-pointer transition group shadow-md"
+        >
+          <div className="flex justify-between items-center text-xs text-slate-400 group-hover:text-emerald-300">
+            <span>Cost Per Lead (Avg)</span>
+            <span className="text-[10px] text-emerald-400 opacity-0 group-hover:opacity-100 transition">Audit →</span>
+          </div>
           <div className="text-2xl font-bold text-emerald-400 mt-1">{kpi.cpl}</div>
+          <p className="text-[10px] text-slate-500 mt-1">Optimal blended CAC</p>
         </div>
-        <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4">
-          <div className="text-xs text-slate-400">Conversion Rate</div>
+
+        <div 
+          onClick={() => setActiveKpiAudit("Conversion Rate")}
+          className="bg-[#111C30] hover:bg-[#14233e] border border-slate-800 hover:border-violet-500/40 rounded-xl p-4 cursor-pointer transition group shadow-md"
+        >
+          <div className="flex justify-between items-center text-xs text-slate-400 group-hover:text-violet-300">
+            <span>Conversion Rate</span>
+            <span className="text-[10px] text-violet-400 opacity-0 group-hover:opacity-100 transition">Audit →</span>
+          </div>
           <div className="text-2xl font-bold text-violet-400 mt-1">{kpi.convRate}</div>
+          <p className="text-[10px] text-slate-500 mt-1">Lead to proposal conversion</p>
         </div>
       </div>
 
       {/* Channel Spend Allocation Pie */}
-      <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5">
+      <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5 shadow-lg">
         <h3 className="text-sm font-semibold text-slate-200 mb-4">Spend by Channel Allocation</h3>
         <div className="flex items-center justify-around h-48">
           <div className="h-32 w-32">
@@ -117,9 +151,12 @@ export default function MarketingAnalytics() {
         </div>
       </div>
 
-      {/* Campaign Details Table */}
-      <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5">
-        <h3 className="text-sm font-semibold text-slate-200 mb-4">Active Campaigns Registry ({campaignsData.length})</h3>
+      {/* Campaign Details Table — Clickable rows */}
+      <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5 shadow-lg">
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-sm font-semibold text-slate-200">Active Campaigns Registry ({campaignsData.length})</h3>
+          <span className="text-[11px] text-slate-500 font-mono">Click campaign row to inspect complete ROI dossier</span>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left text-slate-350">
             <thead className="bg-[#0E1726]/85 text-slate-400 uppercase tracking-wider text-[10px]">
@@ -130,25 +167,149 @@ export default function MarketingAnalytics() {
                 <th className="p-3 font-semibold text-center">Leads</th>
                 <th className="p-3 font-semibold text-center">CPL</th>
                 <th className="p-3 font-semibold text-center">Conv %</th>
-                <th className="p-3 font-semibold rounded-r-lg text-right">ROI</th>
+                <th className="p-3 font-semibold text-right">ROI</th>
+                <th className="p-3 font-semibold rounded-r-lg text-center">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800">
               {campaignsData.map((c, idx) => (
-                <tr key={idx} className="hover:bg-slate-850/40">
-                  <td className="p-3 font-semibold text-white">{c.name}</td>
+                <tr 
+                  key={idx} 
+                  onClick={() => setSelectedCampaign(c)}
+                  className="hover:bg-slate-850/60 cursor-pointer transition"
+                >
+                  <td className="p-3 font-bold text-white hover:text-cyan-300 transition-colors">{c.name}</td>
                   <td className="p-3 text-slate-400">{c.channel}</td>
-                  <td className="p-3 text-right font-mono text-white">{c.spend}</td>
+                  <td className="p-3 text-right font-mono text-white font-bold">{c.spend}</td>
                   <td className="p-3 text-center text-blue-400 font-bold">{c.leads}</td>
                   <td className="p-3 text-center text-slate-300 font-mono">{c.cpl}</td>
                   <td className="p-3 text-center text-emerald-400 font-bold">{c.conv}</td>
                   <td className="p-3 text-right font-bold text-violet-400">{c.roi}</td>
+                  <td className="p-3 text-center">
+                    <span className="text-[10px] text-blue-400 hover:underline font-bold">Dossier →</span>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* CAMPAIGN DOSSIER MODAL */}
+      {selectedCampaign && (
+        <div 
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
+          onClick={() => setSelectedCampaign(null)}
+        >
+          <div 
+            className="bg-[#0B132B] border border-cyan-500/30 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-slate-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <Megaphone className="w-5 h-5 text-cyan-400" />
+                <div>
+                  <h3 className="text-base font-bold text-white">{selectedCampaign.name}</h3>
+                  <span className="text-xs text-cyan-400 font-mono">{selectedCampaign.channel} Channel</span>
+                </div>
+              </div>
+              <button onClick={() => setSelectedCampaign(null)} className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+                <RefreshCw className="w-4 h-4 hidden" />
+                ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Spend</span>
+                <span className="text-white font-mono font-bold text-sm">{selectedCampaign.spend}</span>
+              </div>
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Leads</span>
+                <span className="text-blue-400 font-mono font-bold text-sm">{selectedCampaign.leads} Inquiries</span>
+              </div>
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">CPL</span>
+                <span className="text-emerald-400 font-mono font-bold text-sm">{selectedCampaign.cpl}</span>
+              </div>
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Conversion</span>
+                <span className="text-yellow-400 font-mono font-bold text-sm">{selectedCampaign.conv}</span>
+              </div>
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">ROI</span>
+                <span className="text-violet-400 font-mono font-bold text-sm">{selectedCampaign.roi}</span>
+              </div>
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Status</span>
+                <span className="text-emerald-400 font-bold">Active</span>
+              </div>
+            </div>
+
+            <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs space-y-1">
+              <span className="text-slate-500 block text-[10px] uppercase font-bold">Audience & Targeting Dossier</span>
+              <p className="text-slate-300">
+                Turnkey commercial developments, high-rise residential projects, and corporate industrial park inquiries across Chennai, Bangalore, and Coimbatore.
+              </p>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button
+                onClick={() => setSelectedCampaign(null)}
+                className="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Close Dossier
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* KPI AUDIT MODAL */}
+      {activeKpiAudit && (
+        <div 
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
+          onClick={() => setActiveKpiAudit(null)}
+        >
+          <div 
+            className="bg-[#0B132B] border border-blue-500/30 rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl text-slate-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <Target className="w-5 h-5 text-blue-400" />
+                <h3 className="text-base font-bold text-white">{activeKpiAudit} Audit Telemetry</h3>
+              </div>
+              <button onClick={() => setActiveKpiAudit(null)} className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+                ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">YTD Budget</span>
+                <span className="text-white font-mono font-bold text-sm">{kpi.totalSpend}</span>
+              </div>
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Conversion Rate</span>
+                <span className="text-emerald-400 font-mono font-bold text-sm">{kpi.convRate}</span>
+              </div>
+            </div>
+
+            <div className="space-y-2 max-h-56 overflow-y-auto">
+              {campaignsData.map((c, i) => (
+                <div key={i} className="p-2.5 rounded-lg bg-slate-900 border border-slate-800 flex justify-between items-center text-xs">
+                  <div>
+                    <span className="font-bold text-white">{c.name}</span>
+                    <span className="text-slate-500 ml-2 font-mono">({c.channel})</span>
+                  </div>
+                  <div className="font-mono text-emerald-400 font-bold">{c.roi} ROI</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <AIAssistantBar suggestions={["Optimizing Google Ads CPA", "Lead conversion rate tips", "Review campaigns ROI"]} />
     </div>

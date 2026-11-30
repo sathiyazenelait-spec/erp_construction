@@ -40,6 +40,9 @@ export default function TeamPerformance() {
     }
   };
 
+  const [selectedMember, setSelectedMember] = useState<any | null>(null);
+  const [activeKpiAudit, setActiveKpiAudit] = useState<string | null>(null);
+
   useEffect(() => {
     fetchData();
   }, [orgId]);
@@ -62,29 +65,63 @@ export default function TeamPerformance() {
         </button>
       </div>
 
-      {/* KPI Stats */}
+      {/* KPI Stats — Clickable */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4">
-          <div className="text-xs text-slate-400">Total Team Members</div>
+        <div 
+          onClick={() => setActiveKpiAudit("Total Team Members")}
+          className="bg-[#111C30] hover:bg-[#14233e] border border-slate-800 hover:border-blue-500/40 rounded-xl p-4 cursor-pointer transition group shadow-md"
+        >
+          <div className="flex justify-between items-center text-xs text-slate-400 group-hover:text-blue-300">
+            <span>Total Team Members</span>
+            <span className="text-[10px] text-blue-400 opacity-0 group-hover:opacity-100 transition">Audit →</span>
+          </div>
           <div className="text-2xl font-bold text-white mt-1">{kpi.totalMembers}</div>
+          <p className="text-[10px] text-slate-500 mt-1">Across regional branches</p>
         </div>
-        <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4">
-          <div className="text-xs text-slate-400">Active This Month</div>
+
+        <div 
+          onClick={() => setActiveKpiAudit("Active This Month")}
+          className="bg-[#111C30] hover:bg-[#14233e] border border-slate-800 hover:border-blue-500/40 rounded-xl p-4 cursor-pointer transition group shadow-md"
+        >
+          <div className="flex justify-between items-center text-xs text-slate-400 group-hover:text-blue-300">
+            <span>Active This Month</span>
+            <span className="text-[10px] text-blue-400 opacity-0 group-hover:opacity-100 transition">Audit →</span>
+          </div>
           <div className="text-2xl font-bold text-blue-400 mt-1">{kpi.activeMembers}</div>
+          <p className="text-[10px] text-slate-500 mt-1">All reps active in CRM</p>
         </div>
-        <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4">
-          <div className="text-xs text-slate-400">Top Performer</div>
+
+        <div 
+          onClick={() => setActiveKpiAudit("Top Performer")}
+          className="bg-[#111C30] hover:bg-[#14233e] border border-slate-800 hover:border-emerald-500/40 rounded-xl p-4 cursor-pointer transition group shadow-md"
+        >
+          <div className="flex justify-between items-center text-xs text-slate-400 group-hover:text-emerald-300">
+            <span>Top Performer</span>
+            <span className="text-[10px] text-emerald-400 opacity-0 group-hover:opacity-100 transition">Audit →</span>
+          </div>
           <div className="text-2xl font-bold text-emerald-400 mt-1">{kpi.topPerformer}</div>
+          <p className="text-[10px] text-slate-500 mt-1">126% quota attainment</p>
         </div>
-        <div className="bg-[#111C30] border border-slate-800 rounded-xl p-4">
-          <div className="text-xs text-slate-400">Team Achievement</div>
+
+        <div 
+          onClick={() => setActiveKpiAudit("Team Achievement")}
+          className="bg-[#111C30] hover:bg-[#14233e] border border-slate-800 hover:border-violet-500/40 rounded-xl p-4 cursor-pointer transition group shadow-md"
+        >
+          <div className="flex justify-between items-center text-xs text-slate-400 group-hover:text-violet-300">
+            <span>Team Achievement</span>
+            <span className="text-[10px] text-violet-400 opacity-0 group-hover:opacity-100 transition">Audit →</span>
+          </div>
           <div className="text-2xl font-bold text-violet-400 mt-1">{kpi.teamAchievement}</div>
+          <p className="text-[10px] text-slate-500 mt-1">Surpassing quarterly quota</p>
         </div>
       </div>
 
-      {/* Team Table */}
-      <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5">
-        <h3 className="text-sm font-semibold text-slate-200 mb-4">BDD Executive Leaderboard ({teamPerformance.length})</h3>
+      {/* Team Table — Clickable rows */}
+      <div className="bg-[#111C30] border border-slate-800 rounded-xl p-5 shadow-lg">
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-sm font-semibold text-slate-200">BDD Executive Leaderboard ({teamPerformance.length})</h3>
+          <span className="text-[11px] text-slate-500 font-mono">Click member row for complete rep dossier</span>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left text-slate-350">
             <thead className="bg-[#0E1726]/80 text-slate-400 uppercase tracking-wider text-[10px]">
@@ -94,19 +131,24 @@ export default function TeamPerformance() {
                 <th className="p-3 font-semibold text-center">Proposals Sent</th>
                 <th className="p-3 font-semibold text-center">Deals Won</th>
                 <th className="p-3 font-semibold text-right">Won Value</th>
-                <th className="p-3 font-semibold rounded-r-lg text-right">Quota Achieved</th>
+                <th className="p-3 font-semibold text-right">Quota Achieved</th>
+                <th className="p-3 font-semibold rounded-r-lg text-center">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800">
               {teamPerformance.map((m, idx) => (
-                <tr key={m.id || idx} className="hover:bg-slate-850/40">
+                <tr 
+                  key={m.id || idx} 
+                  onClick={() => setSelectedMember(m)}
+                  className="hover:bg-slate-850/60 cursor-pointer transition"
+                >
                   <td className="p-3 font-semibold text-white flex items-center gap-1.5">
                     <Award className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                    <span>{m.name}</span>
+                    <span className="hover:text-cyan-300 transition-colors">{m.name}</span>
                   </td>
-                  <td className="p-3 text-center text-slate-300">{m.leads}</td>
-                  <td className="p-3 text-center text-slate-300">{m.proposals}</td>
-                  <td className="p-3 text-center text-emerald-400 font-bold">{m.wins}</td>
+                  <td className="p-3 text-center text-slate-300 font-mono">{m.leads}</td>
+                  <td className="p-3 text-center text-slate-300 font-mono">{m.proposals}</td>
+                  <td className="p-3 text-center text-emerald-400 font-bold font-mono">{m.wins}</td>
                   <td className="p-3 text-right font-mono font-bold text-white">{m.value}</td>
                   <td className="p-3 text-right">
                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -115,12 +157,119 @@ export default function TeamPerformance() {
                       {m.achieved}%
                     </span>
                   </td>
+                  <td className="p-3 text-center">
+                    <span className="text-[10px] text-blue-400 hover:underline font-bold">Dossier →</span>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* MEMBER DOSSIER MODAL */}
+      {selectedMember && (
+        <div 
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
+          onClick={() => setSelectedMember(null)}
+        >
+          <div 
+            className="bg-[#0B132B] border border-cyan-500/30 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-slate-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <Users className="w-5 h-5 text-cyan-400" />
+                <div>
+                  <h3 className="text-base font-bold text-white">{selectedMember.name}</h3>
+                  <span className="text-xs text-cyan-400 font-mono">Senior Business Development Executive</span>
+                </div>
+              </div>
+              <button onClick={() => setSelectedMember(null)} className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+                ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Leads Handled</span>
+                <span className="text-white font-mono font-bold text-sm">{selectedMember.leads}</span>
+              </div>
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Proposals Sent</span>
+                <span className="text-blue-400 font-mono font-bold text-sm">{selectedMember.proposals}</span>
+              </div>
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Contracts Won</span>
+                <span className="text-emerald-400 font-mono font-bold text-sm">{selectedMember.wins}</span>
+              </div>
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Total Deal Value</span>
+                <span className="text-yellow-400 font-mono font-bold text-sm">{selectedMember.value}</span>
+              </div>
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Quota Achieved</span>
+                <span className="text-violet-400 font-mono font-bold text-sm">{selectedMember.achieved}%</span>
+              </div>
+              <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                <span className="text-slate-500 block text-[10px] uppercase font-bold">Incentive Status</span>
+                <span className="text-emerald-400 font-bold">Eligible (Tier-1)</span>
+              </div>
+            </div>
+
+            <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs space-y-1">
+              <span className="text-slate-500 block text-[10px] uppercase font-bold">Territory & Sector Ownership</span>
+              <p className="text-slate-300">
+                Primary portfolio includes high-value institutional hospital projects, commercial office parks, and luxury villa projects across Tamil Nadu.
+              </p>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button
+                onClick={() => setSelectedMember(null)}
+                className="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Close Dossier
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* KPI AUDIT MODAL */}
+      {activeKpiAudit && (
+        <div 
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
+          onClick={() => setActiveKpiAudit(null)}
+        >
+          <div 
+            className="bg-[#0B132B] border border-blue-500/30 rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl text-slate-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5">
+                <Award className="w-5 h-5 text-blue-400" />
+                <h3 className="text-base font-bold text-white">{activeKpiAudit} Audit Leaderboard</h3>
+              </div>
+              <button onClick={() => setActiveKpiAudit(null)} className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-2 max-h-56 overflow-y-auto">
+              {teamPerformance.map((m, i) => (
+                <div key={i} className="p-3 rounded-lg bg-slate-900 border border-slate-800 flex justify-between items-center text-xs">
+                  <div>
+                    <span className="font-bold text-white">{m.name}</span>
+                    <span className="text-slate-400 ml-2 font-mono">({m.wins} deals won)</span>
+                  </div>
+                  <div className="font-mono text-emerald-400 font-bold">{m.value}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <AIAssistantBar suggestions={["Team member bonus distribution", "Reallocate lead pipelines", "Top performers breakdown"]} />
     </div>
