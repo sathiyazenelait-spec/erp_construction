@@ -35,7 +35,7 @@ export default function AiHrAssistantPage() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isTyping]);
 
-  const handleSend = (text: string) => {
+  const handleSend = async (text: string) => {
     if (!text.trim()) return;
     
     const timeString = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -49,28 +49,34 @@ export default function AiHrAssistantPage() {
     setInput("");
     setIsTyping(true);
 
-    // Simulate response
-    setTimeout(() => {
-      let replyText = "";
-      if (text.toLowerCase().includes("safety warning") || text.toLowerCase().includes("posh")) {
-        replyText = `**MEMORANDUM OF COMPLIANCE WARNING**\n\n**To:** All Construction Site Subcontractors & Supervisors\n**Subject:** Mandatory POSH & Anti-Harassment Compliance Training Refresher\n\n**Notice:** Please find attached the drafted safety and workplace decorum circular. It specifies that all contract labour supervisors must undergo the 2-hour POSH compliance training before 25th June 2025. Please review and click 'Generate PDF Circular' to print or email to supervisors.`;
-      } else if (text.toLowerCase().includes("recruitment") || text.toLowerCase().includes("supervisor")) {
-        replyText = `**Supervisor Recruitment Pipeline (June 2025):**\n\n* **Open Vacancies:** 6 (Site B: 4, Site C: 2)\n* **Applications Screened:** 24\n* **Scheduled Interviews:** 8 (Ongoing this week)\n* **Selected / Pending Offer Letter:** 2 candidates (Rahul Dev, M. G. Swaminathan)\n\nWould you like me to draft offer letters for the selected supervisor candidates?`;
-      } else if (text.toLowerCase().includes("compliance")) {
-        replyText = `**Current Compliance Alerts (Action Required):**\n\n1. **AUD-104 (Contractor Wage & PF Compliance Audit):** Score of 89.2% requires a corrective action report submitted to the Labour Commissioner within 10 days regarding Site C contractor provident fund registration.\n2. **Statutory Filing due on 20th June 2025:** Minimum Wages Compliance Declaration draft ready for review.`;
-      } else if (text.toLowerCase().includes("leave")) {
-        replyText = `There are currently **14 pending leave requests** requiring your approval:\n\n* **Casual / Sick Leave:** 8 applications (Labour workforce at site A)\n* **Earned Leave:** 4 applications (Engineers / Project staff)\n* **Maternity / Paternity Leave:** 2 applications (Office staff)\n\nYou can view and approve these requests in the [Leave Management](/hr-manager/leave) console.`;
-      } else {
-        replyText = `I have received your request regarding: "${text}". I can fetch live data on workforce distribution, generate employment agreement templates, track PF filings, or calculate attendance discrepancies. Let me know which task you would like to initiate!`;
-      }
-
+    try {
+      const sessionStr = typeof window !== "undefined" ? localStorage.getItem("buildcon_session") : null;
+      const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+      const orgId = sessionStr ? (JSON.parse(sessionStr).organizationId || 1) : 1;
+      const res = await fetch("http://localhost:8081/api/hr-manager/ai-chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ message: text, organizationId: String(orgId) })
+      });
+      const data = res.ok ? await res.json() : null;
+      const replyText = data?.response || "Unable to reach HR MySQL AI service.";
       setMessages(prev => [...prev, {
         sender: "assistant",
         text: replyText,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       }]);
+    } catch {
+      setMessages(prev => [...prev, {
+        sender: "assistant",
+        text: "Error connecting to Spring Boot HR AI service.",
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }]);
+    } finally {
       setIsTyping(false);
-    }, 1200);
+    }
   };
 
   return (

@@ -447,7 +447,7 @@ export default function DelayManagement() {
           </div>
           <div className="grid grid-cols-3 gap-1 text-center text-xs">
             {delayRiskChartData.map((item, idx) => (
-              <div key={idx} className="bg-slate-900/60 p-1.5 rounded-lg border border-slate-800/80">
+              <div key={idx} className="dark-delay-risk-box bg-slate-900/60 p-1.5 rounded-lg border border-slate-800/80">
                 <div className="text-[10px] text-slate-400">{item.name}</div>
                 <div className="font-bold font-mono text-sm mt-0.5" style={{ color: item.color }}>
                   {item.value}
@@ -494,7 +494,7 @@ export default function DelayManagement() {
             </div>
           </div>
 
-          <div className="p-3 bg-slate-900/50 rounded-xl border border-slate-800/80 flex items-center justify-between text-xs">
+          <div className="dark-delay-risk-box p-3 bg-slate-900/50 rounded-xl border border-slate-800/80 flex items-center justify-between text-xs">
             <span className="text-slate-350">
               AI Recommendation: Approve secondary vendor air-freight PO and deploy 8 additional finish carpenters to save 9 days.
             </span>

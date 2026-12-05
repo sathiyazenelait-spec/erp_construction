@@ -51,6 +51,7 @@ public class ComplianceService {
     }
 
     public void seedComplianceData(Long orgId) {
+        if (orgId == null || orgId != 1L) return;
         if (complianceRecordRepository.findByOrganizationIdOrderByExpiryDateAsc(orgId).isEmpty()) {
             LocalDate today = LocalDate.now();
             complianceRecordRepository.save(new ComplianceRecord(

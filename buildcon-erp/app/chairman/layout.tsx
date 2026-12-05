@@ -11,6 +11,7 @@ import {
   ShieldAlert, RefreshCw
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
+import { TimeGreeting } from "@/components/TimeGreeting";
 
 export interface NavItem {
   href: string;
@@ -38,44 +39,17 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
   const [showFilter, setShowFilter] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showQuickAction, setShowQuickAction] = useState(false);
-  const [notifications, setNotifications] = useState([
-    {
-      id: "notif-1",
-      title: "New 3D Architectural Model Received",
-      desc: "7-Floor Ultra-Luxury Sky-Mansion Tower (₹ 2.15 Cr) awaiting Chairman sign-off.",
-      time: "Just now",
-      type: "3d",
-      href: "/chairman/approvals",
-      unread: true
-    },
-    {
-      id: "notif-2",
-      title: "High-Priority Procurement Order (PO)",
-      desc: "Steel Procurement - Commercial Complex Tower B (₹ 75.0 Lakhs).",
-      time: "2 hours ago",
-      type: "po",
-      href: "/chairman/approvals",
-      unread: true
-    },
-    {
-      id: "notif-3",
-      title: "Capital Expenditure (CapEx) Request",
-      desc: "Tower Crane High-Rise CAPEX - Skyline IT Park (₹ 1.2 Cr).",
-      time: "4 hours ago",
-      type: "capex",
-      href: "/chairman/approvals",
-      unread: true
-    },
-    {
-      id: "notif-4",
-      title: "Site Workforce Shortage Alert",
-      desc: "Labour strength 40 below requirement at Commercial Complex.",
-      time: "Today",
-      type: "workforce",
-      href: "/chairman/workforce",
-      unread: true
-    }
-  ]);
+  const [notifications, setNotifications] = useState<
+    Array<{
+      id: string;
+      title: string;
+      desc: string;
+      time: string;
+      type: string;
+      href: string;
+      unread: boolean;
+    }>
+  >([]);
   const [filterState, setFilterState] = useState({
     status: "All",
     priority: "All",
@@ -100,11 +74,14 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
       })
         .then((res) => res.json())
         .then((d) => {
-          const userProfileName = (d.profileName && d.profileName !== "Chairman User" && d.profileName !== "Chairman")
-            ? d.profileName 
-            : (s?.name || d.profileName || "Chairman");
+          const userProfileName =
+            s?.email ||
+            s?.name ||
+            (d.profileName && d.profileName !== "Chairman User" && d.profileName !== "Chairman"
+              ? d.profileName
+              : "Chairman");
           setProfileName(userProfileName);
-          const initials = userProfileName.split(" ").map((n: string) => n[0]).join("").toUpperCase().substring(0, 2);
+          const initials = userProfileName.split(/[\s@]+/).filter(Boolean).map((n: string) => n[0]).join("").toUpperCase().substring(0, 2);
           setAvatarInitials(d.avatarInitials || initials || "CH");
           setSidebarMenus(d.sidebar_menus || "");
           if (d.header_date) {
@@ -357,9 +334,9 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
           <header className="bg-[#0E1726]/50 backdrop-blur-md border-b border-slate-800 px-6 py-4 flex items-center gap-4">
             <div className="flex-1">
               <h1 className="text-lg font-bold text-white flex items-center gap-2">
-                Good Morning, {profileName} <span className="animate-pulse">👋</span>
+                <TimeGreeting />, {profileName} <span className="animate-pulse">👋</span>
               </h1>
-              <p className="text-xs text-slate-400">Here's what's happening with BuildCon Constructions today.</p>
+              <p className="text-xs text-slate-400">Here&apos;s what&apos;s happening with {brandName} today.</p>
             </div>
             <div className="flex items-center gap-2 relative">
               <div className="bg-[#111A2E] border border-slate-800 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 flex items-center gap-2">

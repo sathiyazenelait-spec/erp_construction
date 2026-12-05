@@ -640,4 +640,28 @@ public class HRManagerController {
         hrManagerRepository.save(hr);
         return ResponseEntity.ok(Map.of("message", "Settings updated successfully"));
     }
+
+    @PostMapping("/ai-chat")
+    public ResponseEntity<?> aiChat(@RequestBody Map<String, String> payload) {
+        String msg = payload.getOrDefault("message", "");
+        Long orgId = 1L;
+        try {
+            if (payload.containsKey("organizationId") && !payload.get("organizationId").isBlank()) {
+                orgId = Long.parseLong(payload.get("organizationId"));
+            }
+        } catch (NumberFormatException ignored) {}
+
+        int pendingLeaves = (int) leaveRequestRepository.findByOrganizationId(orgId).stream()
+                .filter(l -> "Pending".equalsIgnoreCase(l.getStatus())).count();
+        String lower = msg.toLowerCase();
+        String reply;
+        if (lower.contains("leave")) {
+            reply = "Live MySQL Leave Ledger for Org #" + orgId + ": Currently " + pendingLeaves + " pending leave application(s) awaiting HR approval.";
+        } else if (lower.contains("safety") || lower.contains("posh")) {
+            reply = "POSH & Safety Compliance Circular generated for Org #" + orgId + ". All active site supervisors and contractors must complete compliance verification.";
+        } else {
+            reply = "HR Copilot (MySQL Live, Org #" + orgId + "): " + pendingLeaves + " pending leaves tracked. Ask me about recruitment, leave summary, compliance audits, or payroll cycles.";
+        }
+        return ResponseEntity.ok(Map.of("response", reply));
+    }
 }

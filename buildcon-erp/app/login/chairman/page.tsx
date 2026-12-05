@@ -3,8 +3,9 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Crown, Building2, ArrowLeft } from "lucide-react";
-import { login, homeForRole } from "@/lib/auth";
+import { login, homeForRole, getLastAuthError } from "@/lib/auth";
 import ForgotPasswordModal from "@/components/ForgotPasswordModal";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 export default function ChairmanLogin() {
   const router = useRouter();
@@ -25,13 +26,13 @@ export default function ChairmanLogin() {
     e.preventDefault();
     setErr("");
     const s = await login(email, password, ["chairman"]);
-    if (!s) { setErr("Invalid chairman credentials or role mismatch."); return; }
+    if (!s) { setErr(getLastAuthError() || "Invalid chairman credentials or role mismatch."); return; }
     router.push(homeForRole(s.role));
   }
 
   return (
     <main className="min-h-screen grid lg:grid-cols-2">
-      <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-slate-900 via-slate-800 to-yellow-900 text-white p-12">
+      <div id="login-brand-panel" className="login-brand-panel hidden lg:flex flex-col justify-between bg-gradient-to-br from-slate-900 via-slate-800 to-yellow-900 text-white p-12">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-yellow-400 to-orange-500 grid place-items-center"><Building2 className="text-slate-900"/></div>
           <div>
@@ -53,10 +54,11 @@ export default function ChairmanLogin() {
 
       <div className="flex items-center justify-center p-8">
         <div className="w-full max-w-sm">
-          <div className="mb-4">
+          <div className="mb-4 flex items-center justify-between gap-2">
             <Link href="/" className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-white transition-colors">
               <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
             </Link>
+            <LanguageSwitcher variant="compact" />
           </div>
           <form onSubmit={submit}>
             <h1 className="text-2xl font-bold mb-1">Chairman Sign in</h1>

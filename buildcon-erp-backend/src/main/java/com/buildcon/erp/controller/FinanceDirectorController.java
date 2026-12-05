@@ -52,6 +52,12 @@ public class FinanceDirectorController {
     @Autowired
     private com.buildcon.erp.repository.EquipmentRepository equipmentRepository;
 
+    @Autowired
+    private com.buildcon.erp.repository.AuditLogRepository auditLogRepository;
+
+    @Autowired
+    private com.buildcon.erp.service.OrgRoleRecordService orgRoleRecordService;
+
     private synchronized String generateTxId() {
         long count = faTransactionRepository.count();
         return String.format("TX-%04d", count + 1);
@@ -453,5 +459,197 @@ public class FinanceDirectorController {
     public ResponseEntity<?> getProjectsCost(@PathVariable Long orgId) {
         java.util.List<Project> projects = projectRepository.findByOrganizationId(orgId);
         return ResponseEntity.ok(projects);
+    }
+
+    @GetMapping("/budget/org/{orgId}")
+    public ResponseEntity<?> getBudgets(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName) {
+        java.util.List<Project> projects = projectRepository.findByOrganizationId(orgId);
+        java.util.List<java.util.Map<String, Object>> list = orgRoleRecordService.getListByProject(
+                orgId, "FINANCE_DIRECTOR", "BUDGET", null, projectName, () -> {
+                    java.util.List<java.util.Map<String, Object>> seed = new java.util.ArrayList<>();
+                    int idx = 1;
+                    for (Project p : projects) {
+                        double allocCr = p.getBudget() != null ? (p.getBudget() / 10000000.0) : 10.0;
+                        int pct = p.getActualProgress() != null ? p.getActualProgress() : 65;
+                        double consumedCr = Math.round((allocCr * pct / 100.0) * 100.0) / 100.0;
+                        java.util.Map<String, Object> m = new java.util.HashMap<>();
+                        m.put("id", "BDG-" + String.format("%03d", idx++));
+                        m.put("projectId", p.getId());
+                        m.put("project", p.getName());
+                        m.put("dept", p.getName() + " Cost Center");
+                        m.put("costCode", "CC-PRJ-" + p.getId());
+                        m.put("allocatedCr", Math.round(allocCr * 100.0) / 100.0);
+                        m.put("consumedCr", consumedCr);
+                        m.put("consumedPercent", pct);
+                        m.put("currentBurn", "₹" + Math.max(10, pct / 2) + " L / wk");
+                        m.put("status", pct >= 92 ? "Critical" : (pct >= 80 ? "Nearing Limit" : "Healthy"));
+                        m.put("manager", p.getArchitectName() != null ? p.getArchitectName() : "Project Director");
+                        m.put("lastUpdated", java.time.LocalDate.now().toString());
+                        seed.add(m);
+                    }
+                    return seed;
+                });
+        return ResponseEntity.ok(java.util.Map.of("budgets", list, "projects", projects));
+    }
+
+    @PostMapping("/budget/org/{orgId}")
+    public ResponseEntity<?> createBudget(@PathVariable Long orgId, @RequestBody java.util.Map<String, Object> payload) {
+        String id = "BDG-" + (System.currentTimeMillis() % 10000);
+        payload.put("id", id);
+        payload.putIfAbsent("lastUpdated", java.time.LocalDate.now().toString());
+        String pName = payload.get("project") != null ? String.valueOf(payload.get("project")) : null;
+        orgRoleRecordService.addListItem(orgId, null, pName, "FINANCE_DIRECTOR", "BUDGET", id, payload);
+        return ResponseEntity.ok(payload);
+    }
+
+    private java.util.Map<String, Object> buildRecord(Object... kv) {
+        java.util.Map<String, Object> m = new java.util.HashMap<>();
+        for (int i = 0; i < kv.length; i += 2) {
+            m.put(String.valueOf(kv[i]), kv[i + 1]);
+        }
+        return m;
+    }
+
+    @GetMapping("/tax/org/{orgId}")
+    public ResponseEntity<?> getTaxRecords(@PathVariable Long orgId) {
+        java.util.List<java.util.Map<String, Object>> list = orgRoleRecordService.getOrSeedList(
+                orgId, "FINANCE_DIRECTOR", "TAX", () -> {
+                    java.util.List<java.util.Map<String, Object>> seed = new java.util.ArrayList<>();
+                    seed.add(buildRecord(
+                        "id", "TAX-GST-01", "head", "GST Monthly Return (GSTR-3B)", "section", "CGST / SGST Sec 39",
+                        "period", "Current Cycle", "dueDate", "20 Next Month", "amountPaid", "₹68,50,000",
+                        "amountNumeric", 6850000, "status", "Filed", "arnChallan", "ARN-332605889102",
+                        "signatory", "Finance Director", "bankRef", "HDFC-CMS-990182", "filingDate", java.time.LocalDate.now().toString()
+                    ));
+                    seed.add(buildRecord(
+                        "id", "TAX-TDS-01", "head", "TDS Contractors & Subcontractors", "section", "IT Act Sec 194C",
+                        "period", "Current Quarter", "dueDate", "07 Next Month", "amountPaid", "₹1,82,00,000",
+                        "amountNumeric", 18200000, "status", "Filed", "arnChallan", "CIN-00281-2026-990",
+                        "signatory", "Finance Director", "bankRef", "SBI-CORP-488219", "filingDate", java.time.LocalDate.now().toString()
+                    ));
+                    seed.add(buildRecord(
+                        "id", "TAX-ADV-01", "head", "Advance Income Tax Installment", "section", "IT Act Sec 208",
+                        "period", "Current FY", "dueDate", "15 Next Quarter", "amountPaid", "₹2,40,00,000",
+                        "amountNumeric", 24000000, "status", "Pending Payment", "arnChallan", "CHL-ITD-DRAFT-240",
+                        "signatory", "Finance Director", "bankRef", "Scheduled RTGS", "filingDate", "Pending"
+                    ));
+                    return seed;
+                });
+        return ResponseEntity.ok(list);
+    }
+
+    @PostMapping("/tax/org/{orgId}")
+    public ResponseEntity<?> createTaxRecord(@PathVariable Long orgId, @RequestBody java.util.Map<String, Object> payload) {
+        String id = "TAX-" + (System.currentTimeMillis() % 10000);
+        payload.put("id", id);
+        orgRoleRecordService.addListItem(orgId, null, null, "FINANCE_DIRECTOR", "TAX", id, payload);
+        return ResponseEntity.ok(payload);
+    }
+
+    @PutMapping("/tax/{id}/status")
+    public ResponseEntity<?> updateTaxStatus(@PathVariable String id, @RequestBody java.util.Map<String, Object> payload, @RequestParam(defaultValue = "1") Long orgId) {
+        java.util.List<java.util.Map<String, Object>> list = orgRoleRecordService.getOrSeedList(orgId, "FINANCE_DIRECTOR", "TAX", null);
+        for (java.util.Map<String, Object> rec : list) {
+            if (id.equals(String.valueOf(rec.get("id")))) {
+                rec.putAll(payload);
+                orgRoleRecordService.saveMap(orgId, null, null, "FINANCE_DIRECTOR", "TAX", id, rec);
+                return ResponseEntity.ok(rec);
+            }
+        }
+        return ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/audit/org/{orgId}")
+    public ResponseEntity<?> getAuditLogs(@PathVariable Long orgId) {
+        java.util.List<java.util.Map<String, Object>> list = orgRoleRecordService.getOrSeedList(
+                orgId, "FINANCE_DIRECTOR", "AUDIT", () -> {
+                    java.util.List<java.util.Map<String, Object>> seed = new java.util.ArrayList<>();
+                    seed.add(buildRecord(
+                        "id", "AUD-2026-01", "auditType", "Annual Statutory Financial Audit", "auditorFirm", "S.R. Batliboi & Associates LLP",
+                        "leadPartner", "K. R. Venkatraman (FCA)", "period", "Current FY", "dateConducted", java.time.LocalDate.now().toString(),
+                        "findings", "Clean Unqualified Opinion verified against general ledger.", "caroScope", "All 21 Clauses of CARO 2020 verified",
+                        "status", "Completed", "opinion", "Unqualified (Clean Opinion)", "riskRating", "Low", "certificateRef", "CERT-STAT-992"
+                    ));
+                    seed.add(buildRecord(
+                        "id", "AUD-2026-02", "auditType", "GST & Input Tax Credit Comprehensive Audit", "auditorFirm", "R. Ramanathan & Co",
+                        "leadPartner", "R. Ramanathan (FCA)", "period", "Current Quarter", "dateConducted", java.time.LocalDate.now().toString(),
+                        "findings", "GSTR-2B to GSTR-3B matching completed with MySQL invoices.", "caroScope", "Clause (vii) Statutory Dues",
+                        "status", "Completed", "opinion", "Fully Reconciled", "riskRating", "Low", "certificateRef", "CERT-GST-401"
+                    ));
+                    return seed;
+                });
+        java.util.List<com.buildcon.erp.model.AuditLog> systemAudits = auditLogRepository.findByOrganizationIdOrderByTimestampDesc(orgId);
+        return ResponseEntity.ok(java.util.Map.of("audits", list, "systemTrailCount", systemAudits.size(), "systemTrail", systemAudits));
+    }
+
+    @PostMapping("/audit/org/{orgId}")
+    public ResponseEntity<?> createAuditLog(@PathVariable Long orgId, @RequestBody java.util.Map<String, Object> payload) {
+        String id = "AUD-" + (System.currentTimeMillis() % 10000);
+        payload.put("id", id);
+        orgRoleRecordService.addListItem(orgId, null, null, "FINANCE_DIRECTOR", "AUDIT", id, payload);
+        return ResponseEntity.ok(payload);
+    }
+
+    @GetMapping("/investments/org/{orgId}")
+    public ResponseEntity<?> getInvestments(@PathVariable Long orgId) {
+        java.util.List<java.util.Map<String, Object>> list = orgRoleRecordService.getOrSeedList(
+                orgId, "FINANCE_DIRECTOR", "INVESTMENTS", () -> {
+                    java.util.List<java.util.Map<String, Object>> seed = new java.util.ArrayList<>();
+                    seed.add(buildRecord(
+                        "id", "INV-001", "instrument", "SBI 180-Day Corporate Term Deposit", "category", "Fixed Deposits",
+                        "financialInstitution", "State Bank of India", "folioNumber", "SBI-FD-8891024",
+                        "principalAmountCr", 5.0, "annualizedYield", 7.5, "maturityDate", "20 Jun 2027",
+                        "daysToMaturity", 180, "accruedInterestLakhs", 18.5, "status", "Active", "liquidityTier", "Fixed Maturity"
+                    ));
+                    seed.add(buildRecord(
+                        "id", "INV-002", "instrument", "HDFC Liquid Fund - Direct Growth", "category", "Liquid Funds",
+                        "financialInstitution", "HDFC Mutual Fund", "folioNumber", "HDFC-LF-441029",
+                        "principalAmountCr", 4.5, "annualizedYield", 7.2, "maturityDate", "Open Ended",
+                        "daysToMaturity", 365, "accruedInterestLakhs", 14.2, "status", "Active", "liquidityTier", "T+1 Redemption"
+                    ));
+                    return seed;
+                });
+        return ResponseEntity.ok(list);
+    }
+
+    @PostMapping("/investments/org/{orgId}")
+    public ResponseEntity<?> createInvestment(@PathVariable Long orgId, @RequestBody java.util.Map<String, Object> payload) {
+        String id = "INV-" + (System.currentTimeMillis() % 10000);
+        payload.put("id", id);
+        orgRoleRecordService.addListItem(orgId, null, null, "FINANCE_DIRECTOR", "INVESTMENTS", id, payload);
+        return ResponseEntity.ok(payload);
+    }
+
+    @GetMapping("/reports/org/{orgId}")
+    public ResponseEntity<?> getReports(@PathVariable Long orgId) {
+        java.util.List<java.util.Map<String, Object>> list = orgRoleRecordService.getOrSeedList(
+                orgId, "FINANCE_DIRECTOR", "REPORTS", () -> {
+                    java.util.List<java.util.Map<String, Object>> seed = new java.util.ArrayList<>();
+                    seed.add(buildRecord(
+                        "id", "REP-01", "refCode", "REP-PL-CURRENT", "title", "Audited Statement of Profit & Loss (P&L)",
+                        "category", "Quarterly", "period", "Current FY", "generatedDate", java.time.LocalDate.now().toString(),
+                        "signatory", "Finance Director", "format", "PDF", "fileSize", "4.2 MB",
+                        "status", "Certified & Filed", "hash", "SHA256-MYSQL-LIVE-PL", "authority", "MCA / ROC"
+                    ));
+                    seed.add(buildRecord(
+                        "id", "REP-02", "refCode", "REP-CF-CURRENT", "title", "Operating & Capital Cash Flow Statement",
+                        "category", "Monthly", "period", "Current Month", "generatedDate", java.time.LocalDate.now().toString(),
+                        "signatory", "Finance Director", "format", "Excel", "fileSize", "2.1 MB",
+                        "status", "Audited", "hash", "SHA256-MYSQL-LIVE-CF", "authority", "Board Committee"
+                    ));
+                    return seed;
+                });
+        return ResponseEntity.ok(list);
+    }
+
+    @PostMapping("/reports/org/{orgId}")
+    public ResponseEntity<?> createReport(@PathVariable Long orgId, @RequestBody java.util.Map<String, Object> payload) {
+        String id = "REP-" + (System.currentTimeMillis() % 10000);
+        payload.put("id", id);
+        payload.putIfAbsent("generatedDate", java.time.LocalDate.now().toString());
+        orgRoleRecordService.addListItem(orgId, null, null, "FINANCE_DIRECTOR", "REPORTS", id, payload);
+        return ResponseEntity.ok(payload);
     }
 }

@@ -53,6 +53,7 @@ public class NotificationGatewayService {
     }
 
     public void seedNotificationData(Long orgId) {
+        if (orgId == null || orgId != 1L) return;
         if (notificationLogRepository.findByOrganizationIdOrderBySentAtDesc(orgId).isEmpty()) {
             LocalDateTime now = LocalDateTime.now();
 

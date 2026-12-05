@@ -4,7 +4,7 @@ import AuthGuard from "@/components/AuthGuard";
 import { usePathname, useRouter } from "next/navigation";
 import LinkComponent from "next/link";
 import {
-  LayoutDashboard, Building2, CreditCard, Box, Activity, Cpu, LogOut, Calendar, Bell, ShieldCheck, KeyRound
+  LayoutDashboard, Building2, CreditCard, Box, Activity, Cpu, LogOut, Calendar, Bell, KeyRound
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
 
@@ -20,6 +20,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
   const router = useRouter();
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
+  const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
     const s = getSession();
@@ -27,6 +28,9 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
       setName(s.name);
       setRole(s.role);
     }
+    setNow(new Date());
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
   }, []);
 
   const nav: NavItem[] = [
@@ -54,11 +58,13 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
         <aside className="w-64 shrink-0 bg-[#0c1220] border-r border-slate-800/80 flex flex-col justify-between">
           <div>
             <div className="p-5 border-b border-slate-800/80 flex items-center gap-3">
-              <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 grid place-items-center shadow-lg shadow-emerald-500/20">
-                <ShieldCheck className="h-5 w-5 text-slate-950 font-bold" />
-              </div>
+              <img
+                src="/logo.jpeg"
+                alt="Zenelait Infotech logo"
+                className="h-9 w-9 rounded-lg object-cover border border-white/10 shadow-lg shadow-emerald-500/20"
+              />
               <div>
-                <div className="font-bold text-white tracking-wide">BuildCon Admin</div>
+                <div className="font-bold text-white tracking-wide">Zenelait Admin</div>
                 <div className="text-[10px] text-emerald-400 font-semibold tracking-widest uppercase">System Console</div>
               </div>
             </div>
@@ -118,7 +124,9 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
             <div className="flex items-center gap-2">
               <div className="bg-[#0e1628] border border-slate-800 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 flex items-center gap-2">
                 <Calendar className="h-3.5 w-3.5 text-emerald-400" />
-                Wednesday, 28 May 2025
+                {now
+                  ? `${now.toLocaleDateString("en-IN", { weekday: "long", day: "2-digit", month: "short", year: "numeric" })} • ${now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true })}`
+                  : "Loading..."}
               </div>
               <button className="relative p-2 rounded-lg bg-[#0e1628] border border-slate-800 text-slate-300 hover:bg-slate-800">
                 <Bell className="h-4 w-4" />

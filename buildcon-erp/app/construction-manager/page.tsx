@@ -249,7 +249,7 @@ export default function ConstructionManagerDashboard() {
   return (
     <div className="space-y-6">
       {/* Welcome Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-[#111C30] to-[#0d1526] p-5 rounded-2xl border border-slate-800">
+      <div className="dark-welcome-banner flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-[#111C30] to-[#0d1526] p-5 rounded-2xl border border-slate-800">
         <div>
           <h2 className="text-xl font-bold text-white tracking-wide font-sans flex items-center gap-2">
             CONSTRUCTION MANAGER DASHBOARD

@@ -206,8 +206,8 @@ body.light-theme {
 
 .light-theme main p, 
 .light-theme header p,
-.light-theme main span:not(.text-transparent):not([class*="text-[#"]):not([class*="text-emerald"]):not([class*="text-blue"]):not([class*="text-red"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-orange"]):not([class*="text-yellow"]),
-.light-theme header span:not(.text-transparent):not([class*="text-[#"]):not([class*="text-emerald"]):not([class*="text-blue"]):not([class*="text-red"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-orange"]):not([class*="text-yellow"]),
+.light-theme main span:where(:not(.text-transparent):not([class*="text-[#"]):not([class*="text-emerald"]):not([class*="text-blue"]):not([class*="text-red"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-orange"]):not([class*="text-yellow"]):not([class*="recharts-tooltip"])),
+.light-theme header span:where(:not(.text-transparent):not([class*="text-[#"]):not([class*="text-emerald"]):not([class*="text-blue"]):not([class*="text-red"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-orange"]):not([class*="text-yellow"])),
 .light-theme main .text-slate-400,
 .light-theme header .text-slate-400,
 .light-theme main .text-slate-500,
@@ -278,7 +278,7 @@ body.light-theme {
   pointer-events: none;
 }
 
-.light-theme section > div {
+.light-theme section > * {
   position: relative;
   z-index: 2;
 }
@@ -617,16 +617,25 @@ body.light-theme {
   color: #000000 !important;
 }
 
-/* Sidebar active link layout */
+/* Sidebar active/selected link & button layout (covers both <Link> and <button> staff sidebars) */
 .light-theme aside a.active,
 .light-theme aside Link.active,
-.light-theme aside .bg-gradient-to-r {
+.light-theme aside button.active,
+.light-theme aside .bg-gradient-to-r,
+.light-theme aside nav a[class*="bg-"],
+.light-theme aside nav button[class*="bg-"] {
   background: #f1f5f9 !important;
+  background-color: #f1f5f9 !important;
   color: #000000 !important;
 }
 
 .light-theme aside a.active *,
-.light-theme aside .bg-gradient-to-r * {
+.light-theme aside button.active *,
+.light-theme aside .bg-gradient-to-r *,
+.light-theme aside nav a,
+.light-theme aside nav a *:not([class*="bg-red-"]),
+.light-theme aside nav button,
+.light-theme aside nav button *:not([class*="bg-red-"]) {
   color: #000000 !important;
 }
 
@@ -647,4 +656,398 @@ body.light-theme {
 .light-theme aside [class*="rounded-full"][class*="bg-emerald"] {
   color: #047857 !important;
   border-color: rgba(4, 120, 87, 0.3) !important;
+}
+
+/* ==========================================
+   PUBLIC PAGE & UNIVERSAL LIGHT THEME DARK FONTS
+   ========================================== */
+main.light-theme,
+.light-theme nav,
+.light-theme section,
+.light-theme footer {
+  color: #0f172a;
+}
+
+main.light-theme nav {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+main.light-theme section[class*="bg-slate-950"],
+.light-theme section[class*="bg-slate-950"] {
+  background-color: #f1f5f9 !important;
+}
+
+main.light-theme h1,
+main.light-theme h2,
+main.light-theme h3,
+main.light-theme h4,
+main.light-theme h5,
+main.light-theme h6,
+main.light-theme .text-white:not(button):not([class*="bg-gradient"]):not(svg),
+main.light-theme .text-slate-100,
+main.light-theme .text-slate-200,
+main.light-theme .text-slate-300,
+main.light-theme .text-gray-100,
+main.light-theme .text-gray-200,
+main.light-theme .text-gray-300 {
+  color: #000000 !important;
+}
+
+main.light-theme p,
+main.light-theme li,
+main.light-theme .text-slate-400,
+main.light-theme .text-slate-500,
+main.light-theme .text-gray-400,
+main.light-theme .text-gray-500 {
+  color: #1e293b !important;
+}
+
+main.light-theme a:not([class*="bg-gradient"]):not([class*="text-[#"]):not([class*="text-sky"]):not([class*="text-amber"]):not([class*="text-cyan"]):not([class*="text-violet"]):not([class*="text-emerald"]) {
+  color: #0f172a !important;
+}
+
+/* Keep white text inside solid/gradient action buttons and icon badges in light theme (never override bg-clip-text spans or card links) */
+.light-theme button[class*="bg-gradient-to-r"],
+.light-theme button[class*="bg-gradient-to-r"] *,
+.light-theme div[class*="bg-gradient-to-br"] svg,
+.light-theme button[class*="bg-blue-600"],
+.light-theme button[class*="bg-emerald-600"],
+.light-theme button[class*="bg-red-600"] {
+  color: #ffffff !important;
+}
+
+/* Inverted footer bottom bar in light theme: dark background, pure white text */
+.light-theme #footer-contrast-bar {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+  color: #ffffff !important;
+}
+
+.light-theme #footer-contrast-bar span,
+.light-theme #footer-contrast-bar a,
+.light-theme #footer-contrast-bar a *,
+.light-theme #footer-contrast-bar p {
+  color: #ffffff !important;
+}
+
+/* Darken pale neon / pastel accent text in light theme so all cards & badges have crisp contrast */
+.light-theme .text-yellow-300,
+.light-theme .text-yellow-400,
+.light-theme .text-amber-300,
+.light-theme .text-amber-400 {
+  color: #b45309 !important;
+}
+
+.light-theme .text-emerald-300,
+.light-theme .text-emerald-400,
+.light-theme .text-teal-300,
+.light-theme .text-teal-400 {
+  color: #047857 !important;
+}
+
+.light-theme .text-cyan-300,
+.light-theme .text-cyan-400,
+.light-theme .text-\[\#00E5FF\] {
+  color: #0369a1 !important;
+}
+
+.light-theme .text-blue-300,
+.light-theme .text-blue-400,
+.light-theme .text-sky-300,
+.light-theme .text-sky-400 {
+  color: #1d4ed8 !important;
+}
+
+.light-theme .text-pink-300,
+.light-theme .text-pink-400 {
+  color: #be185d !important;
+}
+
+.light-theme button.text-slate-300,
+.light-theme a.text-slate-300 {
+  color: #0f172a !important;
+}
+
+/* ==========================================
+   LIGHT THEME: ADDITIONAL DARK SURFACES -> CLEAN LIGHT CARDS
+   ========================================== */
+.light-theme main .bg-\[\#0b1221\],
+.light-theme main .bg-\[\#0B1221\],
+.light-theme main .bg-\[\#0a1428\],
+.light-theme main .bg-\[\#0A1428\],
+.light-theme main .bg-\[\#091224\],
+.light-theme main .bg-\[\#091022\],
+.light-theme main .bg-slate-950,
+.light-theme main .bg-slate-950\/50,
+.light-theme main .bg-slate-950\/60,
+.light-theme main .bg-slate-950\/80,
+.light-theme main .bg-slate-900\/80,
+.light-theme main .bg-slate-900\/90,
+.light-theme main .bg-slate-800\/50,
+.light-theme main .bg-slate-800\/60,
+.light-theme main .bg-slate-800\/80 {
+  background-color: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.1) !important;
+}
+
+/* Recharts dark hover tooltips keep pure white text */
+html body.light-theme main .recharts-tooltip-wrapper,
+html body.light-theme main .recharts-tooltip-wrapper *,
+html body.light-theme main .recharts-default-tooltip,
+html body.light-theme main .recharts-default-tooltip p,
+html body.light-theme main .recharts-default-tooltip li,
+html body.light-theme main .recharts-default-tooltip span,
+.light-theme .recharts-tooltip-wrapper,
+.light-theme .recharts-tooltip-wrapper * {
+  color: #ffffff !important;
+}
+
+/* Solid colored buttons in light theme keep crisp white text */
+.light-theme main button.bg-emerald-500,
+.light-theme main button.bg-emerald-600,
+.light-theme main button.bg-red-500,
+.light-theme main button.bg-red-600,
+.light-theme main button.bg-rose-600,
+.light-theme main button.bg-blue-500,
+.light-theme main button.bg-blue-600,
+.light-theme main button.bg-indigo-600 {
+  color: #ffffff !important;
+}
+
+.light-theme main button.bg-emerald-500 *,
+.light-theme main button.bg-emerald-600 *,
+.light-theme main button.bg-red-500 *,
+.light-theme main button.bg-red-600 *,
+.light-theme main button.bg-rose-600 *,
+.light-theme main button.bg-blue-500 *,
+.light-theme main button.bg-blue-600 *,
+.light-theme main button.bg-indigo-600 * {
+  color: #ffffff !important;
+}
+
+/* ==========================================
+   LIGHT THEME: LANGUAGE SWITCHER (ENGLISH / TAMIL) BLACK TEXT
+   ========================================== */
+.light-theme .lang-switcher-root > button {
+  background-color: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+  color: #000000 !important;
+}
+
+.light-theme .lang-switcher-root > button span,
+.light-theme .lang-switcher-root > button svg {
+  color: #000000 !important;
+}
+
+.light-theme .lang-switcher-root > div {
+  background-color: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.15) !important;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14) !important;
+}
+
+.light-theme .lang-switcher-root > div > div,
+.light-theme .lang-switcher-root > div button,
+.light-theme .lang-switcher-root > div button span {
+  color: #000000 !important;
+}
+
+.light-theme .lang-switcher-root > div button:hover {
+  background-color: #f1f5f9 !important;
+}
+
+/* ==========================================
+   LIGHT THEME: AI BUSINESS ASSISTANT BAR (WHITE THEME)
+   ========================================== */
+.light-theme .ai-assistant-bar {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+  color: #0f172a !important;
+}
+
+.light-theme .ai-assistant-bar span {
+  color: #0f172a !important;
+}
+
+.light-theme .ai-assistant-bar input {
+  background-color: #f8fafc !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  color: #0f172a !important;
+}
+
+.light-theme .ai-assistant-bar button:not(.bg-blue-600) {
+  background-color: #f1f5f9 !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  color: #0f172a !important;
+}
+
+.light-theme .ai-assistant-bar button:not(.bg-blue-600):hover {
+  background-color: #e2e8f0 !important;
+}
+
+/* Dark Mini Tab Switcher (3D Models Pending / Approved / Rejected): keep dark bg + pure white font */
+.light-theme #tab-switcher-dark,
+.light-theme .tab-switcher-dark {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+}
+
+.light-theme #tab-switcher-dark button,
+.light-theme #tab-switcher-dark button span,
+.light-theme #tab-switcher-dark button svg,
+.light-theme .tab-switcher-dark button,
+.light-theme .tab-switcher-dark button span,
+.light-theme .tab-switcher-dark button svg {
+  color: #ffffff !important;
+}
+
+/* ==========================================
+   TAMIL TYPOGRAPHY: COMPACT FIT SO CARDS DON'T OVERSIZE
+   ========================================== */
+html[lang="ta"] main div[class*="rounded-xl"],
+html[lang="ta"] main div[class*="rounded-2xl"],
+html[lang="ta"] main .card {
+  overflow-wrap: anywhere;
+}
+
+html[lang="ta"] main .text-2xl {
+  font-size: 1.25rem;
+  line-height: 1.65rem;
+}
+
+html[lang="ta"] main .text-xl {
+  font-size: 1.05rem;
+  line-height: 1.45rem;
+}
+
+html[lang="ta"] main .text-sm {
+  font-size: 0.78rem;
+  line-height: 1.2rem;
+}
+
+html[lang="ta"] main .text-xs {
+  font-size: 0.68rem;
+  line-height: 1.02rem;
+}
+
+/* Login page dark branding sidebar: always keep dark background + white/light text in light theme */
+html body.light-theme main #login-brand-panel,
+html body.light-theme main .login-brand-panel {
+  background: linear-gradient(135deg, #020617 0%, #0f172a 55%, #1e293b 100%) !important;
+  border-color: #1e293b !important;
+}
+
+html body.light-theme main #login-brand-panel div[class*="bg-[#"] {
+  background-color: rgba(15, 23, 42, 0.85) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+html body.light-theme main #login-brand-panel,
+html body.light-theme main #login-brand-panel * {
+  color: #ffffff !important;
+}
+
+html body.light-theme main #login-brand-panel .text-slate-300,
+html body.light-theme main #login-brand-panel .text-slate-400,
+html body.light-theme main #login-brand-panel .text-slate-500 {
+  color: #e2e8f0 !important;
+}
+
+html body.light-theme main #login-brand-panel .text-yellow-400 {
+  color: #facc15 !important;
+}
+
+html body.light-theme main #login-brand-panel .text-emerald-400 {
+  color: #34d399 !important;
+}
+
+html body.light-theme main #login-brand-panel .text-slate-900,
+html body.light-theme main #login-brand-panel .text-slate-950 {
+  color: #0f172a !important;
+}
+
+/* Header & toolbar dark buttons (Bell, Refresh, Filter, etc.) -> clean white button + dark icon/text in light theme */
+.light-theme header button[class*="bg-[#111"],
+.light-theme header button[class*="bg-[#0"],
+.light-theme header button.bg-slate-800,
+.light-theme header button.bg-slate-900,
+.light-theme header button.bg-slate-950,
+.light-theme main button[class*="bg-[#111"],
+.light-theme main button[class*="bg-[#0"]:not([class*="bg-[#FF"]),
+.light-theme main button.bg-slate-800,
+.light-theme main button.bg-slate-900,
+.light-theme main button.bg-slate-950 {
+  background-color: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  color: #0f172a !important;
+}
+
+.light-theme header button[class*="bg-[#111"] svg,
+.light-theme header button[class*="bg-[#0"] svg,
+.light-theme header button.bg-slate-800 svg,
+.light-theme header button.bg-slate-900 svg,
+.light-theme main button[class*="bg-[#111"] svg,
+.light-theme main button[class*="bg-[#0"]:not([class*="bg-[#FF"]) svg,
+.light-theme main button.bg-slate-800 svg,
+.light-theme main button.bg-slate-900 svg {
+  color: #0f172a !important;
+}
+
+/* Keep #tab-switcher-dark buttons dark with pure white text even after button.bg-slate-900 rules */
+.light-theme #tab-switcher-dark button,
+.light-theme #tab-switcher-dark button span,
+.light-theme #tab-switcher-dark button svg {
+  background-color: transparent !important;
+  color: #ffffff !important;
+}
+.light-theme #tab-switcher-dark button[class*="bg-cyan"] {
+  background-color: #0891b2 !important;
+}
+.light-theme #tab-switcher-dark button[class*="bg-emerald"] {
+  background-color: #059669 !important;
+}
+.light-theme #tab-switcher-dark button[class*="bg-rose"] {
+  background-color: #e11d48 !important;
+}
+
+/* Table action pills & Inspect Dossier badges in light theme: crisp black text */
+html body.light-theme main td span[class*="bg-blue"],
+html body.light-theme main td span[class*="text-blue"],
+html body.light-theme main td a[class*="bg-blue"],
+html body.light-theme main td button[class*="bg-blue-500/"] {
+  color: #000000 !important;
+  border-color: rgba(37, 99, 235, 0.35) !important;
+}
+
+/* Dark inline callout boxes (e.g. Project Manager Risk Center Site Status box) keep crisp white/light text in light theme */
+html body.light-theme main p[class*="bg-[#0"],
+html body.light-theme main p[class*="bg-[#0"] *,
+html body.light-theme main p[class*="bg-[#1"],
+html body.light-theme main p[class*="bg-[#1"] *,
+html body.light-theme main p[class*="bg-slate-9"],
+html body.light-theme main p[class*="bg-slate-9"] *,
+html body.light-theme main p[class*="bg-slate-8"],
+html body.light-theme main p[class*="bg-slate-8"] * {
+  color: #f8fafc !important;
+}
+
+/* Dark gradient welcome banners (e.g. Construction Manager): keep white/amber text in light theme */
+html body.light-theme main .dark-welcome-banner,
+html body.light-theme main .dark-welcome-banner h2,
+html body.light-theme main .dark-welcome-banner p,
+html body.light-theme main .dark-welcome-banner span:not([class*="text-amber"]),
+html body.light-theme main .dark-welcome-banner strong:not([class*="text-amber"]) {
+  color: #ffffff !important;
+}
+
+html body.light-theme main .dark-welcome-banner [class*="text-amber"] {
+  color: #fbbf24 !important;
+}
+
+/* Construction Manager Delay Risk Overview & AI Recommendation dark boxes */
+html body.light-theme main .dark-delay-risk-box > div,
+html body.light-theme main .dark-delay-risk-box > span,
+html body.light-theme main .dark-delay-risk-box p {
+  color: #ffffff !important;
 }

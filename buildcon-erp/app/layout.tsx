@@ -1,18 +1,26 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import ClientResponsiveHelper from "@/components/ClientResponsiveHelper";
+import { LanguageProvider } from "@/lib/i18n";
 
 export const metadata: Metadata = {
-  title: "BuildCon ERP",
+  title: "ZENELAIT ERP",
   description: "Construction ERP + AI Platform",
+  icons: {
+    icon: "/logo.jpeg",
+    shortcut: "/logo.jpeg",
+    apple: "/logo.jpeg",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        {children}
-        <ClientResponsiveHelper />
+        <LanguageProvider>
+          {children}
+          <ClientResponsiveHelper />
+        </LanguageProvider>
       </body>
     </html>
   );

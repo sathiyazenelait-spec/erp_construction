@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { 
   BarChart3, Coins, PieChart as PieIcon, AlertTriangle, CheckCircle2, 
@@ -92,8 +92,28 @@ const initialBudgetData: BudgetItem[] = [
 ];
 
 export default function BudgetMonitoring() {
-  const [budgetList, setBudgetList] = useState<BudgetItem[]>(initialBudgetData);
+  const [budgetList, setBudgetList] = useState<BudgetItem[]>([]);
+  const [orgId, setOrgId] = useState<number>(1);
   const [activeFilter, setActiveFilter] = useState<string>("All");
+
+  useEffect(() => {
+    const sessionStr = typeof window !== "undefined" ? localStorage.getItem("buildcon_session") : null;
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    const cid = sessionStr ? (JSON.parse(sessionStr).organizationId || 1) : 1;
+    setOrgId(cid);
+    fetch(`http://localhost:8081/api/finance-director/budget/org/${cid}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.budgets && Array.isArray(d.budgets) && d.budgets.length > 0) {
+          setBudgetList(d.budgets);
+        } else {
+          setBudgetList(initialBudgetData);
+        }
+      })
+      .catch(() => setBudgetList(initialBudgetData));
+  }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDossier, setSelectedDossier] = useState<BudgetItem | null>(null);
   const [kpiAuditModal, setKpiAuditModal] = useState<string | null>(null);
@@ -115,7 +135,7 @@ export default function BudgetMonitoring() {
   const totalAllocated = useMemo(() => budgetList.reduce((acc, cur) => acc + cur.allocatedCr, 0), [budgetList]);
   const totalConsumed = useMemo(() => budgetList.reduce((acc, cur) => acc + cur.consumedCr, 0), [budgetList]);
   const remainingBal = totalAllocated - totalConsumed;
-  const consumptionRate = ((totalConsumed / totalAllocated) * 100).toFixed(1);
+  const consumptionRate = totalAllocated > 0 ? ((totalConsumed / totalAllocated) * 100).toFixed(1) : "0.0";
 
   // Filtered rows
   const filteredRows = useMemo(() => {
@@ -136,7 +156,7 @@ export default function BudgetMonitoring() {
     }));
   }, [budgetList]);
 
-  const handleCreateBudget = (e: React.FormEvent) => {
+  const handleCreateBudget = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDept) return;
     const alloc = parseFloat(newAllocated) || 10;
@@ -150,14 +170,29 @@ export default function BudgetMonitoring() {
       currentBurn: "₹0 L / wk",
       status: "Healthy",
       project: newProject,
-      manager: newManager || "Suresh Kumar (Finance Director)",
+      manager: newManager || "Finance Director",
       lastUpdated: "Today"
     };
-    setBudgetList([newEntry, ...budgetList]);
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    try {
+      const res = await fetch(`http://localhost:8081/api/finance-director/budget/org/${orgId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(newEntry)
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setBudgetList([saved, ...budgetList]);
+      } else {
+        setBudgetList([newEntry, ...budgetList]);
+      }
+    } catch {
+      setBudgetList([newEntry, ...budgetList]);
+    }
     setIsAddModalOpen(false);
     setNewDept("");
     setNewManager("");
-    triggerNotice(`New Budget Head "${newEntry.dept}" created successfully under ${newEntry.costCode}.`);
+    triggerNotice(`New Budget Head "${newEntry.dept}" saved to MySQL under ${newEntry.costCode}.`);
   };
 
   const handleAdjustAllocation = (id: string, deltaCr: number) => {

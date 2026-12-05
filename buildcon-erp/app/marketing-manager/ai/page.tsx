@@ -26,7 +26,7 @@ export default function AIMarketingAssistant() {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const handleSend = (textToSend?: string) => {
+  const handleSend = async (textToSend?: string) => {
     const text = textToSend || input;
     if (!text.trim()) return;
 
@@ -34,20 +34,26 @@ export default function AIMarketingAssistant() {
     setMessages((prev) => [...prev, userMsg]);
     if (!textToSend) setInput("");
 
-    setTimeout(() => {
-      const lower = text.toLowerCase().trim();
-      let replyText = "I will scan Google analytics and Meta logs. Can you specify if you need the stats for Facebook or Instagram?";
-      
-      for (const key of Object.keys(autoReplies)) {
-        if (lower.includes(key) || key.includes(lower)) {
-          replyText = autoReplies[key];
-          break;
-        }
-      }
-
+    try {
+      const sessionStr = typeof window !== "undefined" ? localStorage.getItem("buildcon_session") : null;
+      const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+      const orgId = sessionStr ? (JSON.parse(sessionStr).organizationId || 1) : 1;
+      const res = await fetch("http://localhost:8081/api/marketing-manager/ai-chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ message: text, organizationId: String(orgId) })
+      });
+      const data = res.ok ? await res.json() : null;
+      const replyText = data?.response || "Unable to connect to Marketing Manager AI backend.";
       const aiMsg: Message = { sender: "ai", text: replyText, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
       setMessages((prev) => [...prev, aiMsg]);
-    }, 800);
+    } catch {
+      const aiMsg: Message = { sender: "ai", text: "Error connecting to Spring Boot Marketing AI service.", time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+      setMessages((prev) => [...prev, aiMsg]);
+    }
   };
 
   return (

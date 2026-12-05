@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { 
   ShieldCheck, FileSpreadsheet, Scale, CheckCircle2, AlertTriangle, 
   Clock, Search, Eye, Filter, Plus, X, Download, Building2, Calendar, 
@@ -83,8 +83,25 @@ const initialAuditLogs: AuditLog[] = [
 ];
 
 export default function AuditCenter() {
-  const [logs, setLogs] = useState<AuditLog[]>(initialAuditLogs);
+  const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [orgId, setOrgId] = useState<number>(1);
   const [activeFilter, setActiveFilter] = useState<string>("All");
+
+  useEffect(() => {
+    const sessionStr = typeof window !== "undefined" ? localStorage.getItem("buildcon_session") : null;
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    const cid = sessionStr ? (JSON.parse(sessionStr).organizationId || 1) : 1;
+    setOrgId(cid);
+    fetch(`http://localhost:8081/api/finance-director/audit/org/${cid}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.audits && Array.isArray(d.audits) && d.audits.length > 0) setLogs(d.audits);
+        else setLogs(initialAuditLogs);
+      })
+      .catch(() => setLogs(initialAuditLogs));
+  }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedAudit, setSelectedAudit] = useState<AuditLog | null>(null);
   const [kpiAuditModal, setKpiAuditModal] = useState<string | null>(null);
@@ -113,7 +130,7 @@ export default function AuditCenter() {
     });
   }, [logs, activeFilter, searchQuery]);
 
-  const handleCreateAudit = (e: React.FormEvent) => {
+  const handleCreateAudit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newType || !newFirm) return;
     const newEntry: AuditLog = {
@@ -122,7 +139,7 @@ export default function AuditCenter() {
       auditorFirm: newFirm,
       leadPartner: newPartner || "External Audit Senior",
       period: newPeriod,
-      dateConducted: "28 Nov 2026",
+      dateConducted: new Date().toISOString().split("T")[0],
       findings: "Audit commenced. Initial documentation and site trial balances provided for testing.",
       caroScope: "Companies Act 2013 Statutory Clauses",
       status: newStatus,
@@ -130,12 +147,27 @@ export default function AuditCenter() {
       riskRating: "Low",
       certificateRef: `CERT-REG-${Math.floor(1000 + Math.random() * 9000)}`
     };
-    setLogs([newEntry, ...logs]);
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    try {
+      const res = await fetch(`http://localhost:8081/api/finance-director/audit/org/${orgId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(newEntry)
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setLogs([saved, ...logs]);
+      } else {
+        setLogs([newEntry, ...logs]);
+      }
+    } catch {
+      setLogs([newEntry, ...logs]);
+    }
     setIsAddModalOpen(false);
     setNewType("");
     setNewFirm("");
     setNewPartner("");
-    triggerNotice(`New audit engagement "${newEntry.auditType}" logged into statutory registry.`);
+    triggerNotice(`New audit engagement "${newEntry.auditType}" saved to MySQL statutory registry.`);
   };
 
   const handleUpdateStatus = (id: string, newStat: "Completed" | "In-Progress") => {

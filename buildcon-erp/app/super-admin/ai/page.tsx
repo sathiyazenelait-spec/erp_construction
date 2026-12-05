@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from "recharts";
 import { Cpu, Settings, Save, Check, Sparkles, Database, ShieldAlert, Key } from "lucide-react";
 
@@ -19,10 +19,36 @@ export default function ConfigureAI() {
   const [apiKey, setApiKey] = useState("••••••••••••••••••••••••••••••••");
   const [saved, setSaved] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    fetch("http://localhost:8081/api/super-admin/ai-config", {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) {
+          if (d.primaryModel) setModel(d.primaryModel);
+          if (typeof d.temperature === "number") setTemperature(d.temperature);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    try {
+      await fetch("http://localhost:8081/api/super-admin/ai-config", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ primaryModel: model, temperature })
+      });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch {}
   };
 
   return (

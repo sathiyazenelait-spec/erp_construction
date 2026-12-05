@@ -19,7 +19,9 @@ public class AuditLogController {
 
     @GetMapping("/org/{orgId}")
     public ResponseEntity<List<AuditLog>> getLogs(@PathVariable Long orgId) {
-        auditLogService.seedInitialLogs(orgId);
+        if (orgId != null && orgId == 1L) {
+            auditLogService.seedInitialLogs(orgId);
+        }
         List<AuditLog> logs = auditLogService.getLogsByOrg(orgId);
         return ResponseEntity.ok(logs);
     }

@@ -56,6 +56,7 @@ public class StoreManagerServiceImpl implements StoreManagerService {
 
     @Override
     public void seedStoreData(Long organizationId) {
+        if (organizationId == null || organizationId != 1L) return;
         List<StoreItem> items = itemRepository.findByOrganizationId(organizationId);
         if (items.isEmpty()) {
             itemRepository.save(new StoreItem("MAT-101", "OPC 53 Grade Cement (UltraTech)", "Cement", "Bags (50kg)", 1450.0, 300.0, "Warehouse 1 - Bay A12", 420.0, organizationId));

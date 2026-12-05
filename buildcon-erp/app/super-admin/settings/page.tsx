@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Settings, Save, Check, ShieldCheck, Database, Calendar, Volume2 } from "lucide-react";
 
 export default function GlobalSettings() {
@@ -8,10 +8,41 @@ export default function GlobalSettings() {
   const [sessionTimeout, setSessionTimeout] = useState(30);
   const [saved, setSaved] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    fetch("http://localhost:8081/api/super-admin/settings", {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) {
+          if (typeof d.maintenanceMode === "boolean") setMaintenance(d.maintenanceMode);
+          if (d.backupInterval) setBackupInterval(d.backupInterval);
+          if (typeof d.jwtExpirationHours === "number") setSessionTimeout(d.jwtExpirationHours * 60);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    try {
+      await fetch("http://localhost:8081/api/super-admin/settings", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          maintenanceMode: maintenance,
+          backupInterval,
+          jwtExpirationHours: Math.max(1, Math.round(sessionTimeout / 60))
+        })
+      });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch {}
   };
 
   return (

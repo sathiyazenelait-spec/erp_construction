@@ -18,7 +18,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 @CrossOrigin(origins = "*", maxAge = 3600)
@@ -41,8 +40,10 @@ public class BusinessDirectorController {
     @Autowired
     private ProjectRepository projectRepository;
 
+    @Autowired
+    private com.buildcon.erp.service.OrgRoleRecordService orgRoleRecordService;
+
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    private static final Map<Long, Map<String, Object>> ORG_BD_DATA = new ConcurrentHashMap<>();
 
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@RequestBody GenericSignupRequest request) {
@@ -54,16 +55,29 @@ public class BusinessDirectorController {
         return java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd MMMM yyyy, EEEE"));
     }
 
-    private synchronized Map<String, Object> getOrCreateOrgData(Long orgId) {
-        if (!ORG_BD_DATA.containsKey(orgId)) {
-            Map<String, Object> initial = generateDefaultSeedData(orgId);
-            ORG_BD_DATA.put(orgId, initial);
-        }
-        return ORG_BD_DATA.get(orgId);
+    private Map<String, Object> getSection(Long orgId, String sectionKey) {
+        return orgRoleRecordService.getOrSeedMap(
+            orgId,
+            "BUSINESS_DIRECTOR",
+            sectionKey,
+            "MAIN",
+            () -> {
+                Map<String, Object> fullSeed = generateDefaultSeedData(orgId);
+                Object section = fullSeed.get(sectionKey);
+                if (section instanceof Map) {
+                    return new HashMap<>((Map<String, Object>) section);
+                }
+                return new HashMap<>();
+            }
+        );
+    }
+
+    private void saveSection(Long orgId, String sectionKey, Map<String, Object> data) {
+        orgRoleRecordService.saveMap(orgId, null, null, "BUSINESS_DIRECTOR", sectionKey, "MAIN", data);
     }
 
     private Map<String, Object> generateDefaultSeedData(Long orgId) {
-        Map<String, Object> data = new ConcurrentHashMap<>();
+        Map<String, Object> data = new HashMap<>();
 
         // 1. Competitors
         List<Map<String, Object>> marketShare = new ArrayList<>(List.of(
@@ -79,13 +93,13 @@ public class BusinessDirectorController {
             new HashMap<>(Map.of("name", "Competitor B", "rate", 42)),
             new HashMap<>(Map.of("name", "Competitor C", "rate", 38))
         ));
-        Map<String, Object> compMap = new ConcurrentHashMap<>();
+        Map<String, Object> compMap = new HashMap<>();
         compMap.put("marketShare", marketShare);
         compMap.put("winRates", winRates);
         data.put("competitors", compMap);
 
         // 2. CRM
-        Map<String, Object> crmMap = new ConcurrentHashMap<>();
+        Map<String, Object> crmMap = new HashMap<>();
         crmMap.put("kpi", new HashMap<>(Map.of(
             "totalClients", 320,
             "activeAccounts", 180,
@@ -110,14 +124,14 @@ public class BusinessDirectorController {
             new HashMap<>(Map.of("id", 4, "name", "Priya Iyer", "source", "Website", "phone", "+91 65432 10987", "location", "Bangalore", "budget", "₹2.0 Cr - 3.0 Cr", "status", "New")),
             new HashMap<>(Map.of("id", 5, "name", "Arun Prakash", "source", "Social Media", "phone", "+91 95432 10987", "location", "Trichy", "budget", "₹50 Lakhs - 80 Lakhs", "status", "Working"))
         ));
-        Map<String, Object> leadsMap = new ConcurrentHashMap<>();
+        Map<String, Object> leadsMap = new HashMap<>();
         leadsMap.put("leads", leads);
         leadsMap.put("totalCount", 1250);
         leadsMap.put("qualifiedCount", 520);
         data.put("leads", leadsMap);
 
         // 4. Marketing
-        Map<String, Object> mktMap = new ConcurrentHashMap<>();
+        Map<String, Object> mktMap = new HashMap<>();
         mktMap.put("kpi", new HashMap<>(Map.of(
             "totalSpend", "₹ 24.5 L",
             "totalLeads", "1,250",
@@ -142,7 +156,7 @@ public class BusinessDirectorController {
         data.put("marketing", mktMap);
 
         // 5. Opportunities
-        Map<String, Object> oppMap = new ConcurrentHashMap<>();
+        Map<String, Object> oppMap = new HashMap<>();
         oppMap.put("kpi", new HashMap<>(Map.of(
             "pipelineValue", "₹ 55.0 Cr",
             "weightedValue", "₹ 35.8 Cr",
@@ -158,7 +172,7 @@ public class BusinessDirectorController {
         data.put("opportunities", oppMap);
 
         // 6. Pipeline
-        Map<String, Object> pipeMap = new ConcurrentHashMap<>();
+        Map<String, Object> pipeMap = new HashMap<>();
         pipeMap.put("kpi", new HashMap<>(Map.of(
             "totalPipeline", "₹ 68.5 Cr",
             "weightedValue", "₹ 28.4 Cr",
@@ -181,7 +195,7 @@ public class BusinessDirectorController {
         data.put("pipeline", pipeMap);
 
         // 7. Proposals
-        Map<String, Object> propMap = new ConcurrentHashMap<>();
+        Map<String, Object> propMap = new HashMap<>();
         propMap.put("kpi", new HashMap<>(Map.of(
             "sent", 180,
             "underReview", 60,
@@ -207,12 +221,12 @@ public class BusinessDirectorController {
             new HashMap<>(Map.of("id", 3, "name", "Marketing Spend & Leads Analysis - Q1 2025", "type", "PDF", "size", "5.4 MB", "date", "20 May 2025")),
             new HashMap<>(Map.of("id", 4, "name", "Signed Contracts Ledger - Q1 2025", "type", "PDF", "size", "4.1 MB", "date", "15 May 2025"))
         ));
-        Map<String, Object> repMap = new ConcurrentHashMap<>();
+        Map<String, Object> repMap = new HashMap<>();
         repMap.put("reports", reports);
         data.put("reports", repMap);
 
         // 9. Targets
-        Map<String, Object> tgtMap = new ConcurrentHashMap<>();
+        Map<String, Object> tgtMap = new HashMap<>();
         tgtMap.put("kpi", new HashMap<>(Map.of(
             "targetRevenue", "₹ 15.0 Cr",
             "achievedRevenue", "₹ 12.4 Cr (83%)",
@@ -229,7 +243,7 @@ public class BusinessDirectorController {
         data.put("targets", tgtMap);
 
         // 10. Team
-        Map<String, Object> teamMap = new ConcurrentHashMap<>();
+        Map<String, Object> teamMap = new HashMap<>();
         teamMap.put("kpi", new HashMap<>(Map.of(
             "totalMembers", "15 Members",
             "activeMembers", "15 Members",
@@ -247,7 +261,7 @@ public class BusinessDirectorController {
         data.put("team", teamMap);
 
         // 11. Tenders
-        Map<String, Object> tenderMap = new ConcurrentHashMap<>();
+        Map<String, Object> tenderMap = new HashMap<>();
         tenderMap.put("kpi", new HashMap<>(Map.of(
             "totalTenders", 35,
             "participated", "22 Bids",
@@ -269,14 +283,18 @@ public class BusinessDirectorController {
     }
 
     // ==========================================
-    // 1. SEED / RESET ENDPOINT
+    // 1. SEED / RESET ENDPOINT (MySQL Persisted)
     // ==========================================
     @PostMapping("/seed/org/{orgId}")
     public ResponseEntity<?> seedOrganizationBD(@PathVariable Long orgId) {
         Map<String, Object> fresh = generateDefaultSeedData(orgId);
-        ORG_BD_DATA.put(orgId, fresh);
+        for (Map.Entry<String, Object> e : fresh.entrySet()) {
+            if (e.getValue() instanceof Map) {
+                saveSection(orgId, e.getKey(), (Map<String, Object>) e.getValue());
+            }
+        }
         seedBDData(orgId);
-        return ResponseEntity.ok(Map.of("message", "Business Director data successfully seeded for Organization " + orgId, "status", "SUCCESS"));
+        return ResponseEntity.ok(Map.of("message", "Business Director data successfully seeded to MySQL for Organization " + orgId, "status", "SUCCESS"));
     }
 
     // ==========================================
@@ -284,14 +302,12 @@ public class BusinessDirectorController {
     // ==========================================
     @GetMapping("/competitors/org/{orgId}")
     public ResponseEntity<?> getCompetitors(@PathVariable Long orgId) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        return ResponseEntity.ok(orgData.get("competitors"));
+        return ResponseEntity.ok(getSection(orgId, "competitors"));
     }
 
     @PostMapping("/competitors/org/{orgId}")
     public ResponseEntity<?> updateCompetitors(@PathVariable Long orgId, @RequestBody Map<String, Object> payload) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        orgData.put("competitors", payload);
+        saveSection(orgId, "competitors", payload);
         return ResponseEntity.ok(payload);
     }
 
@@ -300,24 +316,23 @@ public class BusinessDirectorController {
     // ==========================================
     @GetMapping("/crm/org/{orgId}")
     public ResponseEntity<?> getCRM(@PathVariable Long orgId) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        return ResponseEntity.ok(orgData.get("crm"));
+        return ResponseEntity.ok(getSection(orgId, "crm"));
     }
 
     @PostMapping("/crm/org/{orgId}")
     public ResponseEntity<?> updateCRM(@PathVariable Long orgId, @RequestBody Map<String, Object> payload) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        orgData.put("crm", payload);
+        saveSection(orgId, "crm", payload);
         return ResponseEntity.ok(payload);
     }
 
     @PostMapping("/crm/org/{orgId}/add-client")
     public ResponseEntity<?> addCRMClient(@PathVariable Long orgId, @RequestBody Map<String, Object> client) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        Map<String, Object> crm = (Map<String, Object>) orgData.get("crm");
-        List<Map<String, Object>> list = (List<Map<String, Object>>) crm.get("clients");
+        Map<String, Object> crm = getSection(orgId, "crm");
+        List<Map<String, Object>> list = crm.get("clients") instanceof List ? new ArrayList<>((List<Map<String, Object>>) crm.get("clients")) : new ArrayList<>();
         client.put("id", list.size() + 1);
         list.add(0, client);
+        crm.put("clients", list);
+        saveSection(orgId, "crm", crm);
         return ResponseEntity.ok(client);
     }
 
@@ -326,24 +341,24 @@ public class BusinessDirectorController {
     // ==========================================
     @GetMapping("/leads/org/{orgId}")
     public ResponseEntity<?> getLeads(@PathVariable Long orgId) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        return ResponseEntity.ok(orgData.get("leads"));
+        return ResponseEntity.ok(getSection(orgId, "leads"));
     }
 
     @PostMapping("/leads/org/{orgId}")
     public ResponseEntity<?> updateLeads(@PathVariable Long orgId, @RequestBody Map<String, Object> payload) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        orgData.put("leads", payload);
+        saveSection(orgId, "leads", payload);
         return ResponseEntity.ok(payload);
     }
 
     @PostMapping("/leads/org/{orgId}/add")
     public ResponseEntity<?> addLead(@PathVariable Long orgId, @RequestBody Map<String, Object> lead) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        Map<String, Object> leadsMap = (Map<String, Object>) orgData.get("leads");
-        List<Map<String, Object>> list = (List<Map<String, Object>>) leadsMap.get("leads");
+        Map<String, Object> leadsMap = getSection(orgId, "leads");
+        List<Map<String, Object>> list = leadsMap.get("leads") instanceof List ? new ArrayList<>((List<Map<String, Object>>) leadsMap.get("leads")) : new ArrayList<>();
         lead.put("id", list.size() + 1);
         list.add(0, lead);
+        leadsMap.put("leads", list);
+        leadsMap.put("totalCount", list.size());
+        saveSection(orgId, "leads", leadsMap);
         return ResponseEntity.ok(lead);
     }
 
@@ -352,14 +367,12 @@ public class BusinessDirectorController {
     // ==========================================
     @GetMapping("/marketing/org/{orgId}")
     public ResponseEntity<?> getMarketing(@PathVariable Long orgId) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        return ResponseEntity.ok(orgData.get("marketing"));
+        return ResponseEntity.ok(getSection(orgId, "marketing"));
     }
 
     @PostMapping("/marketing/org/{orgId}")
     public ResponseEntity<?> updateMarketing(@PathVariable Long orgId, @RequestBody Map<String, Object> payload) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        orgData.put("marketing", payload);
+        saveSection(orgId, "marketing", payload);
         return ResponseEntity.ok(payload);
     }
 
@@ -368,24 +381,23 @@ public class BusinessDirectorController {
     // ==========================================
     @GetMapping("/opportunities/org/{orgId}")
     public ResponseEntity<?> getOpportunities(@PathVariable Long orgId) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        return ResponseEntity.ok(orgData.get("opportunities"));
+        return ResponseEntity.ok(getSection(orgId, "opportunities"));
     }
 
     @PostMapping("/opportunities/org/{orgId}")
     public ResponseEntity<?> updateOpportunities(@PathVariable Long orgId, @RequestBody Map<String, Object> payload) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        orgData.put("opportunities", payload);
+        saveSection(orgId, "opportunities", payload);
         return ResponseEntity.ok(payload);
     }
 
     @PostMapping("/opportunities/org/{orgId}/add")
     public ResponseEntity<?> addOpportunity(@PathVariable Long orgId, @RequestBody Map<String, Object> opp) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        Map<String, Object> oppMap = (Map<String, Object>) orgData.get("opportunities");
-        List<Map<String, Object>> list = (List<Map<String, Object>>) oppMap.get("opportunities");
+        Map<String, Object> oppMap = getSection(orgId, "opportunities");
+        List<Map<String, Object>> list = oppMap.get("opportunities") instanceof List ? new ArrayList<>((List<Map<String, Object>>) oppMap.get("opportunities")) : new ArrayList<>();
         opp.put("id", list.size() + 1);
         list.add(0, opp);
+        oppMap.put("opportunities", list);
+        saveSection(orgId, "opportunities", oppMap);
         return ResponseEntity.ok(opp);
     }
 
@@ -394,14 +406,12 @@ public class BusinessDirectorController {
     // ==========================================
     @GetMapping("/pipeline/org/{orgId}")
     public ResponseEntity<?> getPipeline(@PathVariable Long orgId) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        return ResponseEntity.ok(orgData.get("pipeline"));
+        return ResponseEntity.ok(getSection(orgId, "pipeline"));
     }
 
     @PostMapping("/pipeline/org/{orgId}")
     public ResponseEntity<?> updatePipeline(@PathVariable Long orgId, @RequestBody Map<String, Object> payload) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        orgData.put("pipeline", payload);
+        saveSection(orgId, "pipeline", payload);
         return ResponseEntity.ok(payload);
     }
 
@@ -410,24 +420,23 @@ public class BusinessDirectorController {
     // ==========================================
     @GetMapping("/proposals/org/{orgId}")
     public ResponseEntity<?> getProposals(@PathVariable Long orgId) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        return ResponseEntity.ok(orgData.get("proposals"));
+        return ResponseEntity.ok(getSection(orgId, "proposals"));
     }
 
     @PostMapping("/proposals/org/{orgId}")
     public ResponseEntity<?> updateProposals(@PathVariable Long orgId, @RequestBody Map<String, Object> payload) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        orgData.put("proposals", payload);
+        saveSection(orgId, "proposals", payload);
         return ResponseEntity.ok(payload);
     }
 
     @PostMapping("/proposals/org/{orgId}/add")
     public ResponseEntity<?> addProposal(@PathVariable Long orgId, @RequestBody Map<String, Object> prop) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        Map<String, Object> propMap = (Map<String, Object>) orgData.get("proposals");
-        List<Map<String, Object>> list = (List<Map<String, Object>>) propMap.get("proposals");
+        Map<String, Object> propMap = getSection(orgId, "proposals");
+        List<Map<String, Object>> list = propMap.get("proposals") instanceof List ? new ArrayList<>((List<Map<String, Object>>) propMap.get("proposals")) : new ArrayList<>();
         prop.put("id", "prop-" + (list.size() + 1));
         list.add(0, prop);
+        propMap.put("proposals", list);
+        saveSection(orgId, "proposals", propMap);
         return ResponseEntity.ok(prop);
     }
 
@@ -436,14 +445,12 @@ public class BusinessDirectorController {
     // ==========================================
     @GetMapping("/reports/org/{orgId}")
     public ResponseEntity<?> getReports(@PathVariable Long orgId) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        return ResponseEntity.ok(orgData.get("reports"));
+        return ResponseEntity.ok(getSection(orgId, "reports"));
     }
 
     @PostMapping("/reports/org/{orgId}")
     public ResponseEntity<?> updateReports(@PathVariable Long orgId, @RequestBody Map<String, Object> payload) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        orgData.put("reports", payload);
+        saveSection(orgId, "reports", payload);
         return ResponseEntity.ok(payload);
     }
 
@@ -452,14 +459,12 @@ public class BusinessDirectorController {
     // ==========================================
     @GetMapping("/targets/org/{orgId}")
     public ResponseEntity<?> getTargets(@PathVariable Long orgId) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        return ResponseEntity.ok(orgData.get("targets"));
+        return ResponseEntity.ok(getSection(orgId, "targets"));
     }
 
     @PostMapping("/targets/org/{orgId}")
     public ResponseEntity<?> updateTargets(@PathVariable Long orgId, @RequestBody Map<String, Object> payload) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        orgData.put("targets", payload);
+        saveSection(orgId, "targets", payload);
         return ResponseEntity.ok(payload);
     }
 
@@ -468,14 +473,12 @@ public class BusinessDirectorController {
     // ==========================================
     @GetMapping("/team/org/{orgId}")
     public ResponseEntity<?> getTeam(@PathVariable Long orgId) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        return ResponseEntity.ok(orgData.get("team"));
+        return ResponseEntity.ok(getSection(orgId, "team"));
     }
 
     @PostMapping("/team/org/{orgId}")
     public ResponseEntity<?> updateTeam(@PathVariable Long orgId, @RequestBody Map<String, Object> payload) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        orgData.put("team", payload);
+        saveSection(orgId, "team", payload);
         return ResponseEntity.ok(payload);
     }
 
@@ -484,24 +487,23 @@ public class BusinessDirectorController {
     // ==========================================
     @GetMapping("/tenders/org/{orgId}")
     public ResponseEntity<?> getTenders(@PathVariable Long orgId) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        return ResponseEntity.ok(orgData.get("tenders"));
+        return ResponseEntity.ok(getSection(orgId, "tenders"));
     }
 
     @PostMapping("/tenders/org/{orgId}")
     public ResponseEntity<?> updateTenders(@PathVariable Long orgId, @RequestBody Map<String, Object> payload) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        orgData.put("tenders", payload);
+        saveSection(orgId, "tenders", payload);
         return ResponseEntity.ok(payload);
     }
 
     @PostMapping("/tenders/org/{orgId}/add")
     public ResponseEntity<?> addTender(@PathVariable Long orgId, @RequestBody Map<String, Object> tender) {
-        Map<String, Object> orgData = getOrCreateOrgData(orgId);
-        Map<String, Object> tenderMap = (Map<String, Object>) orgData.get("tenders");
-        List<Map<String, Object>> list = (List<Map<String, Object>>) tenderMap.get("tenders");
+        Map<String, Object> tenderMap = getSection(orgId, "tenders");
+        List<Map<String, Object>> list = tenderMap.get("tenders") instanceof List ? new ArrayList<>((List<Map<String, Object>>) tenderMap.get("tenders")) : new ArrayList<>();
         tender.put("id", list.size() + 1);
         list.add(0, tender);
+        tenderMap.put("tenders", list);
+        saveSection(orgId, "tenders", tenderMap);
         return ResponseEntity.ok(tender);
     }
 

@@ -94,14 +94,10 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         final String cleanUser = username != null ? username.trim() : "";
         final String cleanLower = cleanUser.toLowerCase();
 
-        // 1. Legacy/Admin check
-        var legacyUser = userRepository.findByUsername(cleanUser).or(() -> userRepository.findByEmail(cleanUser));
-        if (legacyUser.isPresent()) {
-            return UserDetailsImpl.build(legacyUser.get());
-        }
-
-        // 2. Chairman check
-        var chairman = chairmanRepository.findByUsername(cleanUser).or(() -> chairmanRepository.findByEmail(cleanUser));
+        // 1. Chairman check (prefer email lookup when input contains '@')
+        var chairman = cleanUser.contains("@")
+                ? chairmanRepository.findByEmail(cleanUser).or(() -> chairmanRepository.findByUsername(cleanUser))
+                : chairmanRepository.findByUsername(cleanUser).or(() -> chairmanRepository.findByEmail(cleanUser));
         if (chairman.isPresent()) {
             var c = chairman.get();
             return new UserDetailsImpl(c.getId(), c.getUsername(), c.getEmail(), c.getPassword(), c.getOrganizationId(),
@@ -299,6 +295,12 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             var v = vs.get();
             return new UserDetailsImpl(v.getId(), v.getUsername(), v.getEmail(), v.getPassword(), v.getOrganizationId(),
                 List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(v.getRoleName())));
+        }
+
+        // 26. Legacy/Generic Users table fallback
+        var legacyUser = userRepository.findByUsername(cleanUser).or(() -> userRepository.findByEmail(cleanUser));
+        if (legacyUser.isPresent()) {
+            return UserDetailsImpl.build(legacyUser.get());
         }
 
         throw new UsernameNotFoundException("User Not Found with username: " + username);

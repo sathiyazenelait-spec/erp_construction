@@ -5,19 +5,38 @@ export type Role = "chairman" | "md" | "project-director" | "business-director" 
 export interface Session { email: string; role: Role; name: string; organizationId?: number; userId?: number; trialExpired?: boolean; }
 
 const KEY = "buildcon_session";
+let lastAuthError = "";
+
+export function getLastAuthError(): string {
+  return lastAuthError;
+}
 
 export async function login(email: string, password: string, allowedRoles: Role[]): Promise<Session | null> {
+  lastAuthError = "";
   try {
     const cleanEmail = (email || "").trim();
     const cleanPassword = (password || "").trim();
     if (!cleanEmail || !cleanPassword) return null;
+
+    const isSuperAdminOnly = allowedRoles.length > 0 && allowedRoles.every((r) => r === "super-admin" || r === "admin");
+    const rawOrgId = typeof window !== "undefined" ? localStorage.getItem("selected_login_org_id") : null;
+    const selectedOrgId = !isSuperAdminOnly && rawOrgId && !Number.isNaN(Number(rawOrgId)) ? Number(rawOrgId) : undefined;
+
+    if (!isSuperAdminOnly && !selectedOrgId) {
+      lastAuthError = "Please select and unlock an organization on the home page first.";
+      return null;
+    }
 
     let res: Response | null = null;
     try {
       res = await fetch("http://localhost:8081/api/auth/signin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: cleanEmail, password: cleanPassword })
+        body: JSON.stringify({
+          username: cleanEmail,
+          password: cleanPassword,
+          ...(selectedOrgId ? { organizationId: selectedOrgId } : {})
+        })
       });
 
       // If unauthorized, attempt standard alias password pairing automatically
@@ -36,9 +55,13 @@ export async function login(email: string, password: string, allowedRoles: Role[
           const resAlt = await fetch("http://localhost:8081/api/auth/signin", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username: cleanEmail, password: altPassword })
+            body: JSON.stringify({
+              username: cleanEmail,
+              password: altPassword,
+              ...(selectedOrgId ? { organizationId: selectedOrgId } : {})
+            })
           });
-          if (resAlt.ok) {
+          if (resAlt.ok || resAlt.status === 403) {
             res = resAlt;
           }
         }
@@ -47,7 +70,11 @@ export async function login(email: string, password: string, allowedRoles: Role[
       res = await fetch("http://localhost:8081/api/auth/signin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: cleanEmail, password: cleanPassword })
+        body: JSON.stringify({
+          username: cleanEmail,
+          password: cleanPassword,
+          ...(selectedOrgId ? { organizationId: selectedOrgId } : {})
+        })
       });
     }
     
@@ -60,6 +87,12 @@ export async function login(email: string, password: string, allowedRoles: Role[
       for (const r of backendRoles) {
         const cleaned = r.replace("ROLE_", "").toLowerCase().replace(/_/g, "-");
         matchedRole = cleaned as Role;
+      }
+
+      // Defense-in-depth: block cross-organization users on the client as well
+      if (!isSuperAdminOnly && selectedOrgId && Number(data.organizationId) !== selectedOrgId) {
+        lastAuthError = "Access denied. Your account does not belong to the selected organization.";
+        return null;
       }
       
       if (matchedRole && allowedRoles.includes(matchedRole)) {
@@ -74,6 +107,11 @@ export async function login(email: string, password: string, allowedRoles: Role[
         localStorage.setItem(KEY, JSON.stringify(s));
         localStorage.setItem("buildcon_token", data.token); // Use token property from backend
         return s;
+      }
+    } else if (res && !res.ok) {
+      const errData = await res.json().catch(() => null);
+      if (errData?.message) {
+        lastAuthError = String(errData.message).replace(/^Error:\s*/i, "");
       }
     }
   } catch (e) {

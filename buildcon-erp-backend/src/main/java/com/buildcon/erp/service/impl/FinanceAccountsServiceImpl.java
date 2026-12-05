@@ -67,6 +67,7 @@ public class FinanceAccountsServiceImpl implements FinanceAccountsService {
     @Override
     @Transactional
     public void seedFinanceData(Long orgId) {
+        if (orgId == null || orgId != 1L) return;
         faTransactionRepository.save(new FaTransaction(generateTxId(0), "Skyline Client (Invoice #04)", "Receivable", 18000000.0, LocalDate.now().plusDays(6).format(DateTimeFormatter.ofPattern("dd MMM yyyy")), "Pending", orgId));
         faTransactionRepository.save(new FaTransaction(generateTxId(1), "Concrete Specialist Subcontractor", "Payable", 1200000.0, LocalDate.now().plusDays(1).format(DateTimeFormatter.ofPattern("dd MMM yyyy")), "Pending", orgId));
         faTransactionRepository.save(new FaTransaction(generateTxId(2), "UltraTech Cement Ltd", "Payable", 850000.0, LocalDate.now().minusDays(14).format(DateTimeFormatter.ofPattern("dd MMM yyyy")), "Paid", orgId));

@@ -22,6 +22,9 @@ public class DrawingController {
     @Autowired
     private AiPredictionService aiPredictionService;
 
+    @Autowired
+    private com.buildcon.erp.service.OrgRoleRecordService orgRoleRecordService;
+
     @GetMapping("/org/{orgId}")
     public ResponseEntity<List<DrawingRecord>> getDrawings(@PathVariable Long orgId) {
         return ResponseEntity.ok(drawingService.getDrawings(orgId));
@@ -86,12 +89,8 @@ public class DrawingController {
     }
 
     // =========================================================================
-    // SECURE SHARE TOKENS, LINK EXPIRY, REVOKE ACCESS & ACCESS TRACKING APIS
+    // SECURE SHARE TOKENS, LINK EXPIRY, REVOKE ACCESS & ACCESS TRACKING (MySQL)
     // =========================================================================
-
-    private static final java.util.concurrent.ConcurrentHashMap<String, Map<String, Object>> SHARE_TOKENS = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.concurrent.ConcurrentHashMap<Long, List<Map<String, Object>>> ACCESS_LOGS = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.concurrent.ConcurrentHashMap<Long, Map<String, Object>> REVOKED_DRAWINGS = new java.util.concurrent.ConcurrentHashMap<>();
 
     @PostMapping("/share/create")
     public ResponseEntity<?> createShareToken(@RequestBody Map<String, Object> body) {
@@ -100,13 +99,15 @@ public class DrawingController {
         int expiryHours = body.containsKey("expiryHours") ? Integer.parseInt(body.get("expiryHours").toString()) : 24;
         Long expiresAt = expiryHours > 0 ? (now + (long) expiryHours * 3600 * 1000) : null;
 
+        Long orgId = body.containsKey("organizationId") ? Long.parseLong(body.get("organizationId").toString()) : 1L;
         Long drawingId = body.containsKey("drawingId") ? Long.parseLong(body.get("drawingId").toString()) : null;
         String modelTitle = body.getOrDefault("modelTitle", "3D Building Massing & Blueprint Model").toString();
         String orgName = body.getOrDefault("organizationName", "BuildWell Constructions Ltd").toString();
         String role = body.getOrDefault("createdByRole", "Site Engineering & CAD Team").toString();
 
-        Map<String, Object> tokenRecord = new java.util.concurrent.ConcurrentHashMap<>();
+        Map<String, Object> tokenRecord = new java.util.HashMap<>();
         tokenRecord.put("token", token);
+        tokenRecord.put("organizationId", orgId);
         tokenRecord.put("drawingId", drawingId != null ? drawingId : 0L);
         tokenRecord.put("modelTitle", modelTitle);
         tokenRecord.put("organizationName", orgName);
@@ -123,7 +124,7 @@ public class DrawingController {
             tokenRecord.put("aiAnalysisJson", body.get("aiAnalysisJson").toString());
         }
 
-        SHARE_TOKENS.put(token, tokenRecord);
+        orgRoleRecordService.saveMap(orgId, drawingId, modelTitle, "DRAWINGS", "SHARE_TOKEN", token, tokenRecord);
 
         Map<String, Object> response = new java.util.HashMap<>();
         response.put("success", true);
@@ -145,21 +146,23 @@ public class DrawingController {
         String clientIp = request != null ? request.getRemoteAddr() : "127.0.0.1";
         String userAgent = request != null ? request.getHeader("User-Agent") : "Browser";
 
-        // Check if drawing has been revoked by Chairman
-        if (drawingId != null && REVOKED_DRAWINGS.containsKey(drawingId)) {
-            Map<String, Object> revokeInfo = REVOKED_DRAWINGS.get(drawingId);
-            Map<String, Object> error = new java.util.HashMap<>();
-            error.put("valid", false);
-            error.put("status", "REVOKED");
-            error.put("revocationReason", revokeInfo.getOrDefault("reason", "Access terminated by Executive Chairman Directive"));
-            error.put("revokedBy", revokeInfo.getOrDefault("revokedBy", "Chairman (Executive Board)"));
-            error.put("revokedAt", revokeInfo.getOrDefault("revokedAt", java.time.LocalDateTime.now().toString()));
-            error.put("message", "Access to this 3D building structural model was officially terminated by Chairman order.");
-            return ResponseEntity.status(403).body(error);
+        // Check if drawing has been revoked in MySQL
+        if (drawingId != null) {
+            var revOpt = orgRoleRecordService.findByRoleModuleAndKey("DRAWINGS", "REVOKED_DRAWING", String.valueOf(drawingId));
+            if (revOpt.isPresent()) {
+                Map<String, Object> revokeInfo = orgRoleRecordService.parsePayload(revOpt.get());
+                Map<String, Object> error = new java.util.HashMap<>();
+                error.put("valid", false);
+                error.put("status", "REVOKED");
+                error.put("revocationReason", revokeInfo.getOrDefault("reason", "Access terminated by Executive Chairman Directive"));
+                error.put("revokedBy", revokeInfo.getOrDefault("revokedBy", "Chairman (Executive Board)"));
+                error.put("revokedAt", revokeInfo.getOrDefault("revokedAt", java.time.LocalDateTime.now().toString()));
+                error.put("message", "Access to this 3D building structural model was officially terminated by Chairman order.");
+                return ResponseEntity.status(403).body(error);
+            }
         }
 
         if (token == null || token.isBlank()) {
-            // Check direct drawing ID access
             if (drawingId != null) {
                 return drawingService.getDrawingById(drawingId)
                         .map(d -> ResponseEntity.ok(Map.of("valid", true, "drawing", d, "status", "ACTIVE")))
@@ -168,12 +171,19 @@ public class DrawingController {
             return ResponseEntity.badRequest().body(Map.of("valid", false, "message", "Share token or Drawing ID required"));
         }
 
-        Map<String, Object> tokenRecord = SHARE_TOKENS.get(token);
-        if (tokenRecord == null) {
+        var tokOpt = orgRoleRecordService.findByRoleModuleAndKey("DRAWINGS", "SHARE_TOKEN", token);
+        if (tokOpt.isEmpty()) {
             return ResponseEntity.status(404).body(Map.of("valid", false, "status", "INVALID_TOKEN", "message", "Invalid or unknown share link token"));
         }
+        Map<String, Object> tokenRecord = orgRoleRecordService.parsePayload(tokOpt.get());
 
-        // Check if token explicitly revoked
+        // Check if parent drawing revoked or token explicitly revoked
+        Long did = Long.parseLong(tokenRecord.getOrDefault("drawingId", "0").toString());
+        Long orgId = Long.parseLong(tokenRecord.getOrDefault("organizationId", "1").toString());
+        if (did > 0 && orgRoleRecordService.findByRoleModuleAndKey("DRAWINGS", "REVOKED_DRAWING", String.valueOf(did)).isPresent()) {
+            tokenRecord.put("isRevoked", true);
+        }
+
         if (Boolean.TRUE.equals(tokenRecord.get("isRevoked"))) {
             return ResponseEntity.status(403).body(Map.of(
                     "valid", false,
@@ -184,7 +194,6 @@ public class DrawingController {
             ));
         }
 
-        // Check expiry
         long now = System.currentTimeMillis();
         long expiresAt = Long.parseLong(tokenRecord.getOrDefault("expiresAt", "-1").toString());
         if (expiresAt > 0 && now > expiresAt) {
@@ -196,20 +205,19 @@ public class DrawingController {
             ));
         }
 
-        // Increment access count & log access
         int currentCount = Integer.parseInt(tokenRecord.getOrDefault("accessCount", "0").toString()) + 1;
         tokenRecord.put("accessCount", currentCount);
         tokenRecord.put("lastAccessedAt", java.time.LocalDateTime.now().toString());
+        orgRoleRecordService.saveMap(orgId, did, String.valueOf(tokenRecord.getOrDefault("modelTitle", "")), "DRAWINGS", "SHARE_TOKEN", token, tokenRecord);
 
-        Long did = Long.parseLong(tokenRecord.getOrDefault("drawingId", "0").toString());
         Map<String, Object> logEntry = new java.util.HashMap<>();
         logEntry.put("timestamp", java.time.LocalDateTime.now().toString());
         logEntry.put("clientIp", clientIp);
         logEntry.put("userAgent", userAgent != null && userAgent.length() > 60 ? userAgent.substring(0, 60) + "..." : userAgent);
         logEntry.put("token", token);
         logEntry.put("accessNumber", currentCount);
-
-        ACCESS_LOGS.computeIfAbsent(did, k -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(logEntry);
+        logEntry.put("drawingId", did);
+        orgRoleRecordService.addListItem(orgId, did, null, "DRAWINGS", "ACCESS_LOG_" + did, "LOG-" + System.currentTimeMillis(), logEntry);
 
         Map<String, Object> response = new java.util.HashMap<>();
         response.put("valid", true);
@@ -217,7 +225,6 @@ public class DrawingController {
         response.put("tokenRecord", tokenRecord);
         response.put("accessCount", currentCount);
         response.put("expiresAtFormatted", tokenRecord.get("expiresAtFormatted"));
-
         if (tokenRecord.containsKey("aiAnalysisJson")) {
             response.put("aiAnalysisJson", tokenRecord.get("aiAnalysisJson"));
         }
@@ -245,26 +252,19 @@ public class DrawingController {
         revokeRecord.put("revokedAt", timestamp);
         revokeRecord.put("status", "REVOKED");
 
-        REVOKED_DRAWINGS.put(id, revokeRecord);
-
-        // Also invalidate any active share tokens associated with this drawing
-        SHARE_TOKENS.values().forEach(t -> {
-            Long tid = Long.parseLong(t.getOrDefault("drawingId", "0").toString());
-            if (tid.equals(id)) {
-                t.put("isRevoked", true);
-                t.put("revokedBy", revokedBy);
-                t.put("revokeReason", reason);
-            }
-        });
-
-        // Also update DrawingRecord status if exists
+        Long orgId = 1L;
         try {
-            drawingService.getDrawingById(id).ifPresent(d -> {
+            var dwgOpt = drawingService.getDrawingById(id);
+            if (dwgOpt.isPresent()) {
+                var d = dwgOpt.get();
+                if (d.getOrganizationId() != null) orgId = d.getOrganizationId();
                 d.setStatus("REVOKED");
                 d.setRevisionNotes("REVOKED BY CHAIRMAN: " + reason);
                 drawingService.saveDrawing(d);
-            });
+            }
         } catch (Exception ignored) {}
+
+        orgRoleRecordService.saveMap(orgId, id, null, "DRAWINGS", "REVOKED_DRAWING", String.valueOf(id), revokeRecord);
 
         return ResponseEntity.ok(Map.of(
                 "success", true,
@@ -277,10 +277,11 @@ public class DrawingController {
     }
 
     @GetMapping("/{id}/access-tracking")
-    public ResponseEntity<?> getAccessTracking(@PathVariable Long id) {
-        List<Map<String, Object>> logs = ACCESS_LOGS.getOrDefault(id, List.of());
-        boolean isRevoked = REVOKED_DRAWINGS.containsKey(id);
-        Map<String, Object> revokeInfo = isRevoked ? REVOKED_DRAWINGS.get(id) : null;
+    public ResponseEntity<?> getAccessTracking(@PathVariable Long id, @RequestParam(defaultValue = "1") Long orgId) {
+        List<Map<String, Object>> logs = orgRoleRecordService.getOrSeedList(orgId, "DRAWINGS", "ACCESS_LOG_" + id, null);
+        var revOpt = orgRoleRecordService.findByRoleModuleAndKey("DRAWINGS", "REVOKED_DRAWING", String.valueOf(id));
+        boolean isRevoked = revOpt.isPresent();
+        Map<String, Object> revokeInfo = isRevoked ? orgRoleRecordService.parsePayload(revOpt.get()) : null;
 
         Map<String, Object> result = new java.util.HashMap<>();
         result.put("drawingId", id);

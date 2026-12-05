@@ -59,6 +59,7 @@ public class QaQcEngineerServiceImpl implements QaQcEngineerService {
 
     @Override
     public void seedQaQcData(Long organizationId) {
+        if (organizationId == null || organizationId != 1L) return;
         List<QaQcInspection> inspections = inspectionRepository.findByOrganizationId(organizationId);
         if (inspections.isEmpty()) {
             inspectionRepository.save(new QaQcInspection("INSP-101", "Pre-Pour Concrete Check: Basement Slab 2", "Pre-Pour Concrete", "Basement B2, Grid C4-E8", "Arun Kumar", "PASSED", LocalDate.now().minusDays(2), "Cover blocks verified at 50mm. Rebar reinforcement binds double checked.", organizationId));

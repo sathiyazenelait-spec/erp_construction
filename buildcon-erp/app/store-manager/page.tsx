@@ -265,11 +265,10 @@ export default function StoreManagerDashboard() {
                 <button
                   key={tab.name}
                   onClick={() => setActiveTab(tab.name)}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all ${
-                    isActive
-                      ? "bg-amber-500/10 text-amber-400 border border-amber-500/30 shadow-sm"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
-                  }`}
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all ${isActive
+                    ? "bg-amber-500/10 text-amber-400 border border-amber-500/30 shadow-sm"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
+                    }`}
                 >
                   <Icon className={`h-4 w-4 ${isActive ? "text-amber-400" : "text-slate-400"}`} />
                   {tab.name}
@@ -501,10 +500,9 @@ export default function StoreManagerDashboard() {
                       <div key={idx} className="p-3 bg-[#0c1427] border border-blue-900/30 rounded-lg space-y-1.5">
                         <div className="flex items-center justify-between">
                           <span className="font-mono text-xs font-bold text-blue-400">{stn.stnNumber}</span>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            stn.status === "RECEIVED" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" :
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${stn.status === "RECEIVED" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" :
                             "bg-blue-500/10 text-blue-400 border border-blue-500/30"
-                          }`}>
+                            }`}>
                             {stn.status}
                           </span>
                         </div>
@@ -650,10 +648,9 @@ export default function StoreManagerDashboard() {
                       <span className="font-mono text-xs font-bold text-blue-400 bg-blue-950/40 px-2 py-0.5 rounded border border-blue-800">
                         {stn.stnNumber}
                       </span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                        stn.status === "RECEIVED" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30" :
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${stn.status === "RECEIVED" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30" :
                         "bg-blue-500/10 text-blue-400 border-blue-500/30"
-                      }`}>
+                        }`}>
                         {stn.status}
                       </span>
                     </div>
@@ -732,11 +729,10 @@ export default function StoreManagerDashboard() {
                     className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"}`}
                   >
                     <div
-                      className={`max-w-[80%] rounded-xl px-4 py-2.5 text-xs leading-relaxed ${
-                        msg.sender === "user"
-                          ? "bg-amber-600 text-white rounded-br-none shadow-md"
-                          : "bg-[#0c1427] text-slate-200 border border-slate-800 rounded-bl-none shadow-sm"
-                      }`}
+                      className={`max-w-[80%] rounded-xl px-4 py-2.5 text-xs leading-relaxed ${msg.sender === "user"
+                        ? "bg-amber-600 text-white rounded-br-none shadow-md"
+                        : "bg-[#0c1427] text-slate-200 border border-slate-800 rounded-bl-none shadow-sm"
+                        }`}
                     >
                       {msg.text}
                     </div>

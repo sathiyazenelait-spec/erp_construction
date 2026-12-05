@@ -15,7 +15,7 @@ export default function AIAssistantBar({ suggestions }: { suggestions: string[] 
   }
 
   return (
-    <div className="card p-3 flex items-center gap-3 bg-gradient-to-r from-slate-900 to-slate-800 text-white border-0">
+    <div className="ai-assistant-bar card p-3 flex items-center gap-3 bg-gradient-to-r from-slate-900 to-slate-800 text-white border-0">
       <div className="flex items-center gap-2 pl-2">
         <Sparkles className="h-5 w-5 text-blue-400" />
         <span className="text-sm font-medium">AI Business Assistant</span>

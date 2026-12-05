@@ -61,6 +61,7 @@ public class MeetingService {
     }
 
     public void seedMeetingData(Long orgId) {
+        if (orgId == null || orgId != 1L) return;
         if (meetingRecordRepository.findByOrganizationIdOrderByMeetingDateDesc(orgId).isEmpty()) {
             LocalDate today = LocalDate.now();
 

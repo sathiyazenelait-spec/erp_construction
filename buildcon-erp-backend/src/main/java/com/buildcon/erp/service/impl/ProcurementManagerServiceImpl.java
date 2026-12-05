@@ -82,6 +82,7 @@ public class ProcurementManagerServiceImpl implements ProcurementManagerService 
     @Override
     @Transactional
     public void seedProcurementData(Long orgId) {
+        if (orgId == null || orgId != 1L) return;
         // Seed Inventory
         pmInventoryItemRepository.save(new PmInventoryItem("OPC 53 Grade Cement", "Binders", 1200.0, 500.0, "Bags", "In Stock", orgId));
         pmInventoryItemRepository.save(new PmInventoryItem("TMT Steel Rebar (12mm)", "Structural", 4.2, 10.0, "Tons", "Low Stock", orgId));

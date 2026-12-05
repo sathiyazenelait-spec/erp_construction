@@ -3,8 +3,9 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Wrench, Building2, Megaphone, Users, User, ShieldAlert, ArrowLeft } from "lucide-react";
-import { login, homeForRole, Role } from "@/lib/auth";
+import { login, homeForRole, Role, getLastAuthError } from "@/lib/auth";
 import ForgotPasswordModal from "@/components/ForgotPasswordModal";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 interface RoleOption {
   value: Role;
@@ -90,7 +91,7 @@ export default function CentralizedManagerLogin() {
     setErr("");
     const allowedRoles = filteredOptions.map(o => o.value);
     const s = await login(email, password, allowedRoles);
-    if (!s) { setErr("Invalid staff credentials or role mismatch."); return; }
+    if (!s) { setErr(getLastAuthError() || "Invalid staff credentials or role mismatch."); return; }
     router.push(homeForRole(s.role));
   }
 
@@ -100,7 +101,7 @@ export default function CentralizedManagerLogin() {
   return (
     <main className="min-h-screen grid lg:grid-cols-2 bg-[#0A1120] text-slate-100">
       {/* BRANDING LEFT BAR */}
-      <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950/40 text-white p-12 border-r border-slate-800">
+      <div id="login-brand-panel" className="login-brand-panel hidden lg:flex flex-col justify-between bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950/40 text-white p-12 border-r border-slate-800">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-yellow-500 to-orange-600 grid place-items-center shadow-lg shadow-yellow-500/20">
             <Building2 className="text-slate-950 h-5 w-5 font-bold" />
@@ -144,10 +145,11 @@ export default function CentralizedManagerLogin() {
       {/* LOGIN VIEW RIGHT BAR */}
       <div className="flex items-center justify-center p-8 bg-[#0A1120]">
         <div className="w-full max-w-sm bg-[#0F182A] border border-slate-800 rounded-2xl p-8 shadow-xl shadow-black/30">
-          <div className="mb-4">
+          <div className="mb-4 flex items-center justify-between gap-2">
             <Link href="/" className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-white transition-colors">
               <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
             </Link>
+            <LanguageSwitcher variant="compact" />
           </div>
           <h1 className="text-xl font-bold mb-1 tracking-wide text-white">Teams & Staff Sign in</h1>
           <p className="text-xs text-slate-400 mb-6">

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { 
   Receipt, FileText, CheckCircle2, AlertCircle, Clock, Search, 
   Eye, Filter, Plus, X, Download, ShieldCheck, Building2, Calendar, 
@@ -97,8 +97,25 @@ const initialTaxRecords: TaxRecord[] = [
 ];
 
 export default function TaxCompliance() {
-  const [records, setRecords] = useState<TaxRecord[]>(initialTaxRecords);
+  const [records, setRecords] = useState<TaxRecord[]>([]);
+  const [orgId, setOrgId] = useState<number>(1);
   const [activeFilter, setActiveFilter] = useState<string>("All");
+
+  useEffect(() => {
+    const sessionStr = typeof window !== "undefined" ? localStorage.getItem("buildcon_session") : null;
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    const cid = sessionStr ? (JSON.parse(sessionStr).organizationId || 1) : 1;
+    setOrgId(cid);
+    fetch(`http://localhost:8081/api/finance-director/tax/org/${cid}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (Array.isArray(d) && d.length > 0) setRecords(d);
+        else setRecords(initialTaxRecords);
+      })
+      .catch(() => setRecords(initialTaxRecords));
+  }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRecord, setSelectedRecord] = useState<TaxRecord | null>(null);
   const [kpiAuditModal, setKpiAuditModal] = useState<string | null>(null);
@@ -128,14 +145,24 @@ export default function TaxCompliance() {
     });
   }, [records, activeFilter, searchQuery]);
 
-  const handleMarkPaid = (id: string) => {
+  const handleMarkPaid = async (id: string) => {
+    const challan = `ARN-VERIFIED-${Math.floor(100000 + Math.random() * 900000)}`;
+    const today = new Date().toISOString().split("T")[0];
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    try {
+      await fetch(`http://localhost:8081/api/finance-director/tax/${encodeURIComponent(id)}/status?orgId=${orgId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ status: "Filed", filingDate: today, arnChallan: challan, bankRef: "HDFC-RTGS-COMPLETED" })
+      });
+    } catch {}
     setRecords(prev => prev.map(rec => {
       if (rec.id === id) {
         return {
           ...rec,
           status: "Filed",
-          filingDate: "28 Nov 2026",
-          arnChallan: `ARN-VERIFIED-${Math.floor(100000 + Math.random() * 900000)}`,
+          filingDate: today,
+          arnChallan: challan,
           bankRef: "HDFC-RTGS-COMPLETED"
         };
       }
@@ -143,11 +170,11 @@ export default function TaxCompliance() {
     }));
     triggerNotice(`Payment for ${id} recorded and verified in MySQL.`);
     if (selectedRecord && selectedRecord.id === id) {
-      setSelectedRecord(prev => prev ? { ...prev, status: "Filed", filingDate: "28 Nov 2026" } : null);
+      setSelectedRecord(prev => prev ? { ...prev, status: "Filed", filingDate: today } : null);
     }
   };
 
-  const handleCreateTax = (e: React.FormEvent) => {
+  const handleCreateTax = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newHead || !newAmount) return;
     const numeric = parseFloat(newAmount.replace(/[^0-9.]/g, "")) || 0;
@@ -161,11 +188,26 @@ export default function TaxCompliance() {
       amountNumeric: numeric,
       status: "Pending Payment",
       arnChallan: `CHL-DRAFT-${Math.floor(1000 + Math.random() * 9000)}`,
-      signatory: "Suresh Kumar (Finance Director)",
+      signatory: "Finance Director",
       bankRef: "Pending Bank Transfer",
       filingDate: "Draft Generated"
     };
-    setRecords([newEntry, ...records]);
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    try {
+      const res = await fetch(`http://localhost:8081/api/finance-director/tax/org/${orgId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(newEntry)
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setRecords([saved, ...records]);
+      } else {
+        setRecords([newEntry, ...records]);
+      }
+    } catch {
+      setRecords([newEntry, ...records]);
+    }
     setIsAddModalOpen(false);
     setNewHead("");
     setNewAmount("");

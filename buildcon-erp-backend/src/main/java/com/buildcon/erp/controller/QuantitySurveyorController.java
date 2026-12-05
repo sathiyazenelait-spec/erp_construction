@@ -37,6 +37,9 @@ public class QuantitySurveyorController {
     @Autowired
     private ProjectRepository projectRepository;
 
+    @Autowired
+    private com.buildcon.erp.service.OrgRoleRecordService orgRoleRecordService;
+
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@RequestBody GenericSignupRequest request) {
         QuantitySurveyor res = service.register(request);
@@ -173,22 +176,52 @@ public class QuantitySurveyorController {
         response.put("vo_approved", String.valueOf(voApprovedCount));
         response.put("vo_total_value", String.format("₹%.2f Lakhs", voValue / 100000.0));
 
-        // Detailed Line Items for State Detailed View Dossier
-        java.util.List<java.util.Map<String, Object>> boqBreakdown = new java.util.ArrayList<>();
-        boqBreakdown.add(java.util.Map.of("itemCode", "BOQ-01", "description", "Substructure Excavation & Earthwork", "totalQty", earthworkM3 + " m³", "rate", "₹450/m³", "executedQty", (int)(earthworkM3 * 0.85) + " m³", "amount", String.format("₹%.2f L", (earthworkM3 * 450.0)/100000.0)));
-        boqBreakdown.add(java.util.Map.of("itemCode", "BOQ-02", "description", "Plain Cement Concrete (PCC 1:4:8)", "totalQty", (int)(concreteM3 * 0.25) + " m³", "rate", "₹5,200/m³", "executedQty", (int)(concreteM3 * 0.25) + " m³", "amount", String.format("₹%.2f L", ((concreteM3 * 0.25) * 5200.0)/100000.0)));
-        boqBreakdown.add(java.util.Map.of("itemCode", "BOQ-03", "description", "RCC M35 Columns, Beams & Slabs", "totalQty", concreteM3 + " m³", "rate", "₹8,400/m³", "executedQty", (int)(concreteM3 * 0.60) + " m³", "amount", String.format("₹%.2f L", (concreteM3 * 8400.0)/100000.0)));
-        boqBreakdown.add(java.util.Map.of("itemCode", "BOQ-04", "description", "AAC Block Masonry & Joint Mortar", "totalQty", brickworkSqFt + " Sq.Ft", "rate", "₹145/Sq.Ft", "executedQty", (int)(brickworkSqFt * 0.50) + " Sq.Ft", "amount", String.format("₹%.2f L", (brickworkSqFt * 145.0)/100000.0)));
-        boqBreakdown.add(java.util.Map.of("itemCode", "BOQ-05", "description", "Structural Steel & Fe550D Rebar", "totalQty", (int)(concreteM3 * 0.08) + " MT", "rate", "₹68,000/MT", "executedQty", (int)(concreteM3 * 0.05) + " MT", "amount", String.format("₹%.2f L", ((concreteM3 * 0.08) * 68000.0)/100000.0)));
+        String targetPName = targetProject != null ? targetProject.getName() : "All Projects";
+
+        // Detailed Line Items stored/loaded from MySQL (Org + Project wise)
+        java.util.List<java.util.Map<String, Object>> boqBreakdown = orgRoleRecordService.getListByProject(
+                orgId, "QUANTITY_SURVEYOR", "BOQ_ITEMS",
+                targetProject != null ? targetProject.getId() : null, targetPName, () -> {
+            java.util.List<java.util.Map<String, Object>> seed = new java.util.ArrayList<>();
+            seed.add(new java.util.HashMap<>(java.util.Map.of("id", "BOQ-01", "projectName", targetPName, "itemCode", "BOQ-01", "description", "Substructure Excavation & Earthwork", "totalQty", earthworkM3 + " m³", "rate", "₹450/m³", "executedQty", (int)(earthworkM3 * 0.85) + " m³", "amount", String.format("₹%.2f L", (earthworkM3 * 450.0)/100000.0))));
+            seed.add(new java.util.HashMap<>(java.util.Map.of("id", "BOQ-02", "projectName", targetPName, "itemCode", "BOQ-02", "description", "Plain Cement Concrete (PCC 1:4:8)", "totalQty", (int)(concreteM3 * 0.25) + " m³", "rate", "₹5,200/m³", "executedQty", (int)(concreteM3 * 0.25) + " m³", "amount", String.format("₹%.2f L", ((concreteM3 * 0.25) * 5200.0)/100000.0))));
+            seed.add(new java.util.HashMap<>(java.util.Map.of("id", "BOQ-03", "projectName", targetPName, "itemCode", "BOQ-03", "description", "RCC M35 Columns, Beams & Slabs", "totalQty", concreteM3 + " m³", "rate", "₹8,400/m³", "executedQty", (int)(concreteM3 * 0.60) + " m³", "amount", String.format("₹%.2f L", (concreteM3 * 8400.0)/100000.0))));
+            seed.add(new java.util.HashMap<>(java.util.Map.of("id", "BOQ-04", "projectName", targetPName, "itemCode", "BOQ-04", "description", "AAC Block Masonry & Joint Mortar", "totalQty", brickworkSqFt + " Sq.Ft", "rate", "₹145/Sq.Ft", "executedQty", (int)(brickworkSqFt * 0.50) + " Sq.Ft", "amount", String.format("₹%.2f L", (brickworkSqFt * 145.0)/100000.0))));
+            seed.add(new java.util.HashMap<>(java.util.Map.of("id", "BOQ-05", "projectName", targetPName, "itemCode", "BOQ-05", "description", "Structural Steel & Fe550D Rebar", "totalQty", (int)(concreteM3 * 0.08) + " MT", "rate", "₹68,000/MT", "executedQty", (int)(concreteM3 * 0.05) + " MT", "amount", String.format("₹%.2f L", ((concreteM3 * 0.08) * 68000.0)/100000.0))));
+            return seed;
+        });
         response.put("boqBreakdown", boqBreakdown);
 
-        java.util.List<java.util.Map<String, Object>> variationOrdersList = new java.util.ArrayList<>();
-        variationOrdersList.add(java.util.Map.of("voNumber", "VO-2026-001", "title", "Additional Pile Foundation depth due to soil stratum shift", "requestedBy", "Site Management", "status", "Approved", "costImpact", "₹6.80 Lakhs", "scheduleImpact", "+4 Days"));
-        variationOrdersList.add(java.util.Map.of("voNumber", "VO-2026-002", "title", "Switch to Low-E Double Glazed façade specification", "requestedBy", "Client Architect", "status", "Pending", "costImpact", "₹11.20 Lakhs", "scheduleImpact", "+7 Days"));
-        variationOrdersList.add(java.util.Map.of("voNumber", "VO-2026-003", "title", "Additional basement sumps & storm water discharge pumps", "requestedBy", "MEP Consultant", "status", "Under Review", "costImpact", "₹4.50 Lakhs", "scheduleImpact", "+2 Days"));
+        java.util.List<java.util.Map<String, Object>> variationOrdersList = orgRoleRecordService.getListByProject(
+                orgId, "QUANTITY_SURVEYOR", "VARIATION_ORDERS",
+                targetProject != null ? targetProject.getId() : null, targetPName, () -> {
+            java.util.List<java.util.Map<String, Object>> seed = new java.util.ArrayList<>();
+            seed.add(new java.util.HashMap<>(java.util.Map.of("id", "VO-01", "projectName", targetPName, "voNumber", "VO-2026-001", "title", "Additional Pile Foundation depth due to soil stratum shift", "requestedBy", "Site Management", "status", "Approved", "costImpact", "₹6.80 Lakhs", "scheduleImpact", "+4 Days")));
+            seed.add(new java.util.HashMap<>(java.util.Map.of("id", "VO-02", "projectName", targetPName, "voNumber", "VO-2026-002", "title", "Switch to Low-E Double Glazed façade specification", "requestedBy", "Client Architect", "status", "Pending", "costImpact", "₹11.20 Lakhs", "scheduleImpact", "+7 Days")));
+            seed.add(new java.util.HashMap<>(java.util.Map.of("id", "VO-03", "projectName", targetPName, "voNumber", "VO-2026-003", "title", "Additional basement sumps & storm water discharge pumps", "requestedBy", "MEP Consultant", "status", "Under Review", "costImpact", "₹4.50 Lakhs", "scheduleImpact", "+2 Days")));
+            return seed;
+        });
         response.put("variationOrdersList", variationOrdersList);
 
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/boq/org/{orgId}")
+    public ResponseEntity<?> addBoqItem(@PathVariable Long orgId, @RequestBody java.util.Map<String, Object> payload) {
+        String code = String.valueOf(payload.getOrDefault("itemCode", "BOQ-" + (System.currentTimeMillis() % 1000)));
+        payload.put("id", code);
+        String pName = payload.get("projectName") != null ? String.valueOf(payload.get("projectName")) : "All Projects";
+        orgRoleRecordService.addListItem(orgId, null, pName, "QUANTITY_SURVEYOR", "BOQ_ITEMS", code, payload);
+        return ResponseEntity.ok(payload);
+    }
+
+    @PostMapping("/variation/org/{orgId}")
+    public ResponseEntity<?> addVariationOrder(@PathVariable Long orgId, @RequestBody java.util.Map<String, Object> payload) {
+        String voNum = String.valueOf(payload.getOrDefault("voNumber", "VO-" + (System.currentTimeMillis() % 10000)));
+        payload.put("id", voNum);
+        String pName = payload.get("projectName") != null ? String.valueOf(payload.get("projectName")) : "All Projects";
+        orgRoleRecordService.addListItem(orgId, null, pName, "QUANTITY_SURVEYOR", "VARIATION_ORDERS", voNum, payload);
+        return ResponseEntity.ok(payload);
     }
 
     @PutMapping("/profile/update")

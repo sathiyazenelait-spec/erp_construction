@@ -602,7 +602,7 @@ export default function ApprovalCenter() {
           </div>
 
           {/* Mini Tab Switcher: Pending vs Approved Models vs Rejected */}
-          <div className="flex items-center bg-slate-100 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-800 p-1 rounded-xl gap-1 self-start sm:self-auto shadow-inner flex-wrap">
+          <div id="tab-switcher-dark" className="tab-switcher-dark flex items-center bg-slate-900 border border-slate-800 p-1 rounded-xl gap-1 self-start sm:self-auto shadow-inner flex-wrap">
             <button
               onClick={() => setActive3DTab("pending")}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${

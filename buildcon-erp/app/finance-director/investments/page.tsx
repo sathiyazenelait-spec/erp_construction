@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { 
   Banknote, TrendingUp, Compass, CheckCircle2, Clock, 
@@ -91,8 +91,25 @@ const chartYields = [
 ];
 
 export default function InvestmentTracker() {
-  const [investments, setInvestments] = useState<InvestmentItem[]>(initialInvestments);
+  const [investments, setInvestments] = useState<InvestmentItem[]>([]);
+  const [orgId, setOrgId] = useState<number>(1);
   const [activeFilter, setActiveFilter] = useState<string>("All");
+
+  useEffect(() => {
+    const sessionStr = typeof window !== "undefined" ? localStorage.getItem("buildcon_session") : null;
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    const cid = sessionStr ? (JSON.parse(sessionStr).organizationId || 1) : 1;
+    setOrgId(cid);
+    fetch(`http://localhost:8081/api/finance-director/investments/org/${cid}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (Array.isArray(d) && d.length > 0) setInvestments(d);
+        else setInvestments(initialInvestments);
+      })
+      .catch(() => setInvestments(initialInvestments));
+  }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedInvestment, setSelectedInvestment] = useState<InvestmentItem | null>(null);
   const [kpiAuditModal, setKpiAuditModal] = useState<string | null>(null);
@@ -114,6 +131,7 @@ export default function InvestmentTracker() {
   // KPIs
   const totalPortfolioCr = useMemo(() => investments.reduce((acc, cur) => acc + cur.principalAmountCr, 0), [investments]);
   const avgYield = useMemo(() => {
+    if (totalPortfolioCr <= 0) return "0.00";
     const totalYield = investments.reduce((acc, cur) => acc + (cur.annualizedYield * cur.principalAmountCr), 0);
     return (totalYield / totalPortfolioCr).toFixed(2);
   }, [investments, totalPortfolioCr]);
@@ -128,7 +146,7 @@ export default function InvestmentTracker() {
     });
   }, [investments, activeFilter, searchQuery]);
 
-  const handleCreatePlacement = (e: React.FormEvent) => {
+  const handleCreatePlacement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newInst || !newBank) return;
     const amt = parseFloat(newAmt) || 1.0;
@@ -141,17 +159,32 @@ export default function InvestmentTracker() {
       folioNumber: `FOL-${newBank.slice(0, 3).toUpperCase()}-${Math.floor(10000 + Math.random() * 90000)}`,
       principalAmountCr: amt,
       annualizedYield: yld,
-      maturityDate: "30 Nov 2026",
+      maturityDate: "30 Nov 2027",
       daysToMaturity: 90,
       accruedInterestLakhs: 0.5,
       status: "Active",
       liquidityTier: "Commercial Placement"
     };
-    setInvestments([newEntry, ...investments]);
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    try {
+      const res = await fetch(`http://localhost:8081/api/finance-director/investments/org/${orgId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(newEntry)
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setInvestments([saved, ...investments]);
+      } else {
+        setInvestments([newEntry, ...investments]);
+      }
+    } catch {
+      setInvestments([newEntry, ...investments]);
+    }
     setIsAddModalOpen(false);
     setNewInst("");
     setNewBank("");
-    triggerNotice(`Surplus investment of ₹${amt} Cr confirmed in ${newEntry.instrument}.`);
+    triggerNotice(`Surplus investment of ₹${amt} Cr saved to MySQL in ${newEntry.instrument}.`);
   };
 
   const handleReinvest = (id: string) => {

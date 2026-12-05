@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { Menu, X, Sun, Moon } from "lucide-react";
 import { usePathname } from "next/navigation";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 export default function ClientResponsiveHelper() {
   const [isOpen, setIsOpen] = useState(false);
@@ -55,14 +56,24 @@ export default function ClientResponsiveHelper() {
       const savedTheme = localStorage.getItem("buildcon_theme") || "dark";
       setTheme(savedTheme);
       if (savedTheme === "light") {
+        document.documentElement.classList.add("light-theme");
         document.body.classList.add("light-theme");
       } else {
+        document.documentElement.classList.remove("light-theme");
         document.body.classList.remove("light-theme");
       }
     };
     syncTheme();
     window.addEventListener("storage", syncTheme);
-    return () => window.removeEventListener("storage", syncTheme);
+    const classObs = new MutationObserver(() => {
+      const isLight = document.body.classList.contains("light-theme");
+      setTheme((prev) => (prev === (isLight ? "light" : "dark") ? prev : isLight ? "light" : "dark"));
+    });
+    classObs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    return () => {
+      window.removeEventListener("storage", syncTheme);
+      classObs.disconnect();
+    };
   }, []);
 
   const toggleTheme = () => {
@@ -71,8 +82,10 @@ export default function ClientResponsiveHelper() {
     if (typeof window !== "undefined") {
       localStorage.setItem("buildcon_theme", nextTheme);
       if (nextTheme === "light") {
+        document.documentElement.classList.add("light-theme");
         document.body.classList.add("light-theme");
       } else {
+        document.documentElement.classList.remove("light-theme");
         document.body.classList.remove("light-theme");
       }
     }
@@ -87,7 +100,7 @@ export default function ClientResponsiveHelper() {
   if (isAuthPage) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 md:right-8 z-50 flex flex-col gap-3">
+    <div className="fixed bottom-6 right-6 md:right-8 z-50 flex flex-col items-end gap-3">
       {/* Mobile Toggle Button */}
       <button 
         onClick={() => setIsOpen(!isOpen)} 
@@ -96,6 +109,9 @@ export default function ClientResponsiveHelper() {
       >
         {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
       </button>
+
+      {/* Dashboard Language Setting Menu (English / Tamil) */}
+      <LanguageSwitcher variant="floating" />
 
       {/* Floating Theme Toggle */}
       <button

@@ -87,6 +87,9 @@ public class SuperAdminController {
     @Autowired
     private BusinessDirectorRepository businessDirectorRepository;
 
+    @Autowired
+    private com.buildcon.erp.service.OrgRoleRecordService orgRoleRecordService;
+
     private long countTotalUsers() {
         return userRepository.count() +
                adminUserRepository.count() +
@@ -287,5 +290,54 @@ public class SuperAdminController {
             return ResponseEntity.ok(module);
         }
         return ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/ai-config")
+    public ResponseEntity<?> getAiConfig() {
+        Map<String, Object> cfg = orgRoleRecordService.getOrSeedMap(0L, "SUPER_ADMIN", "AI_CONFIG", "GLOBAL", () -> {
+            Map<String, Object> seed = new HashMap<>();
+            seed.put("primaryModel", "Gemini 2.5 Pro / Claude 3.7");
+            seed.put("fallbackModel", "GPT-4o Enterprise");
+            seed.put("visionEndpoint", "https://erp-construction-1-python.onrender.com/api/ai/vision-audit");
+            seed.put("chatEndpoint", "https://erp-construction-1-python.onrender.com/api/ai/generic-chat");
+            seed.put("temperature", 0.2);
+            seed.put("maxTokens", 4096);
+            seed.put("visionAuditEnabled", true);
+            seed.put("monteCarloEnabled", true);
+            seed.put("totalRequestsToday", countTotalUsers() * 14);
+            seed.put("avgLatencyMs", 412);
+            return seed;
+        });
+        return ResponseEntity.ok(cfg);
+    }
+
+    @PutMapping("/ai-config")
+    public ResponseEntity<?> updateAiConfig(@RequestBody Map<String, Object> payload) {
+        orgRoleRecordService.saveMap(0L, null, null, "SUPER_ADMIN", "AI_CONFIG", "GLOBAL", payload);
+        return ResponseEntity.ok(payload);
+    }
+
+    @GetMapping("/settings")
+    public ResponseEntity<?> getSystemSettings() {
+        Map<String, Object> cfg = orgRoleRecordService.getOrSeedMap(0L, "SUPER_ADMIN", "SYSTEM_SETTINGS", "GLOBAL", () -> {
+            Map<String, Object> seed = new HashMap<>();
+            seed.put("platformName", "BuildCon ERP Enterprise");
+            seed.put("jwtExpirationHours", 24);
+            seed.put("mfaEnforcedForAdmins", true);
+            seed.put("cdcAuditRetentionDays", 365);
+            seed.put("maintenanceMode", false);
+            seed.put("activeOrganizations", organizationRepository.count());
+            seed.put("totalRegisteredUsers", countTotalUsers());
+            return seed;
+        });
+        cfg.put("activeOrganizations", organizationRepository.count());
+        cfg.put("totalRegisteredUsers", countTotalUsers());
+        return ResponseEntity.ok(cfg);
+    }
+
+    @PutMapping("/settings")
+    public ResponseEntity<?> updateSystemSettings(@RequestBody Map<String, Object> payload) {
+        orgRoleRecordService.saveMap(0L, null, null, "SUPER_ADMIN", "SYSTEM_SETTINGS", "GLOBAL", payload);
+        return ResponseEntity.ok(payload);
     }
 }

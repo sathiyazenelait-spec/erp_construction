@@ -34,6 +34,9 @@ public class MarketingManagerController {
     @Autowired
     private ProjectRepository projectRepository;
 
+    @Autowired
+    private com.buildcon.erp.service.OrgRoleRecordService orgRoleRecordService;
+
     @PostMapping("/signup")
     public ResponseEntity<?> signup(@RequestBody GenericSignupRequest request) {
         MarketingManager res = service.register(request);
@@ -240,5 +243,27 @@ public class MarketingManagerController {
         }
 
         return ResponseEntity.ok(Map.of("response", botResponse));
+    }
+
+    @GetMapping("/settings/org/{orgId}")
+    public ResponseEntity<?> getSettings(@PathVariable Long orgId) {
+        Map<String, Object> cfg = orgRoleRecordService.getOrSeedMap(orgId, "MARKETING_MANAGER", "SETTINGS", "MAIN", () -> {
+            Map<String, Object> seed = new HashMap<>();
+            seed.put("monthlyBudgetCap", 850000);
+            seed.put("targetCplInr", 350);
+            seed.put("autoAssignLeads", true);
+            seed.put("googleAdsConnected", true);
+            seed.put("metaPixelId", "META-PX-" + orgId + "091");
+            seed.put("ga4MeasurementId", "G-BUILDCON" + orgId);
+            seed.put("webhookUrl", "http://localhost:8081/api/webhooks/leads");
+            return seed;
+        });
+        return ResponseEntity.ok(cfg);
+    }
+
+    @PutMapping("/settings/org/{orgId}")
+    public ResponseEntity<?> updateSettings(@PathVariable Long orgId, @RequestBody Map<String, Object> payload) {
+        orgRoleRecordService.saveMap(orgId, null, null, "MARKETING_MANAGER", "SETTINGS", "MAIN", payload);
+        return ResponseEntity.ok(payload);
     }
 }

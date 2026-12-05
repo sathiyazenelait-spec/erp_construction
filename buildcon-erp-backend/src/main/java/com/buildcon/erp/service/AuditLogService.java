@@ -35,6 +35,7 @@ public class AuditLogService {
     }
 
     public void seedInitialLogs(Long orgId) {
+        if (orgId == null || orgId != 1L) return;
         if (auditLogRepository.findByOrganizationIdOrderByTimestampDesc(orgId).isEmpty()) {
             LocalDateTime now = LocalDateTime.now();
             auditLogRepository.save(new AuditLog(now.minusHours(4), "APPROVE", "PurchaseOrder", "PO-102", "procurement", "ROLE_PROCUREMENT_MANAGER", "Approved TMT Rebar supply contract $3,000,000", "192.168.1.42", "SUCCESS", orgId));

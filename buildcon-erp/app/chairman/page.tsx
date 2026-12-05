@@ -32,19 +32,19 @@ export default function ChairmanDashboard() {
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
   const [stats, setStats] = useState({
-    totalProjects: 18,
-    activeProjects: 12,
-    delayedProjects: 4,
-    planningProjects: 2,
-    totalBudget: 125000000.0,
-    totalExpenses: 95000000.0,
-    staffCount: 1240,
-    labourCount: 15000,
-    orgName: "BuildWell Constructions Ltd",
+    totalProjects: 0,
+    activeProjects: 0,
+    delayedProjects: 0,
+    planningProjects: 0,
+    totalBudget: 0,
+    totalExpenses: 0,
+    staffCount: 0,
+    labourCount: 0,
+    orgName: "",
     subscriptionTier: "Enterprise",
-    equipmentOperationalPct: 94,
-    equipmentTotal: 32,
-    equipmentUnderService: 2
+    equipmentOperationalPct: 0,
+    equipmentTotal: 0,
+    equipmentUnderService: 0
   });
 
   const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
@@ -83,19 +83,19 @@ export default function ChairmanDashboard() {
         if (statsRes.ok) {
           const data = await statsRes.json();
           setStats({
-            totalProjects: data.totalProjects ?? 18,
-            activeProjects: data.activeProjects ?? 12,
-            delayedProjects: data.delayedProjects ?? 4,
-            planningProjects: data.planningProjects ?? 2,
-            totalBudget: data.totalBudget ?? 125000000.0,
-            totalExpenses: data.totalExpenses ?? 95000000.0,
-            staffCount: data.staffCount ?? 1240,
-            labourCount: data.labourCount ?? 15000,
-            orgName: data.orgName ?? "BuildWell Constructions Ltd",
+            totalProjects: data.totalProjects ?? 0,
+            activeProjects: data.activeProjects ?? 0,
+            delayedProjects: data.delayedProjects ?? 0,
+            planningProjects: data.planningProjects ?? 0,
+            totalBudget: data.totalBudget ?? 0,
+            totalExpenses: data.totalExpenses ?? 0,
+            staffCount: data.staffCount ?? 0,
+            labourCount: data.labourCount ?? 0,
+            orgName: data.orgName ?? "",
             subscriptionTier: data.subscriptionTier ?? "Enterprise",
-            equipmentOperationalPct: data.equipmentOperationalPct ?? 94,
-            equipmentTotal: data.equipmentTotal ?? 32,
-            equipmentUnderService: data.equipmentUnderService ?? 2
+            equipmentOperationalPct: data.equipmentOperationalPct ?? 0,
+            equipmentTotal: data.equipmentTotal ?? 0,
+            equipmentUnderService: data.equipmentUnderService ?? 0
           });
         }
       } catch (err) {
@@ -128,6 +128,11 @@ export default function ChairmanDashboard() {
     { name: "Delayed", value: stats.delayedProjects, color: "#F59E0B" },
     { name: "Critical", value: stats.planningProjects, color: "#EF4444" },
   ];
+
+  const chartTrendData =
+    stats.totalProjects === 0 && stats.totalBudget === 0
+      ? revenueTrend.map((pt) => ({ m: pt.m, r: 0, p: 0 }))
+      : revenueTrend;
 
   return (
     <div className="space-y-6">
@@ -263,7 +268,7 @@ export default function ChairmanDashboard() {
           </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={revenueTrend} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+              <AreaChart data={chartTrendData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.4} />
@@ -287,7 +292,7 @@ export default function ChairmanDashboard() {
           </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={revenueTrend} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+              <AreaChart data={chartTrendData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorProfit" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#10B981" stopOpacity={0.4} />

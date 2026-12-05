@@ -3,8 +3,9 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Users, Building2, ShieldAlert, ArrowLeft } from "lucide-react";
-import { login, homeForRole, Role } from "@/lib/auth";
+import { login, homeForRole, Role, getLastAuthError } from "@/lib/auth";
 import ForgotPasswordModal from "@/components/ForgotPasswordModal";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 const ALLOWED: Role[] = ["md", "project-director", "business-director", "finance-director"];
 
@@ -48,14 +49,14 @@ export default function DirectorLogin() {
     const cleanEmail = email.trim();
     const cleanPassword = password.trim();
     const s = await login(cleanEmail, cleanPassword, ALLOWED);
-    if (!s) { setErr("Invalid director credentials or role mismatch."); return; }
+    if (!s) { setErr(getLastAuthError() || "Invalid director credentials or role mismatch."); return; }
     router.push(homeForRole(s.role));
   }
 
   return (
     <main className="min-h-screen grid lg:grid-cols-2 bg-[#0A1120] text-slate-100">
       {/* BRANDING LEFT BAR */}
-      <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-slate-950 via-blue-950/80 to-slate-900 text-white p-12 border-r border-slate-800">
+      <div id="login-brand-panel" className="login-brand-panel hidden lg:flex flex-col justify-between bg-gradient-to-br from-slate-950 via-blue-950/80 to-slate-900 text-white p-12 border-r border-slate-800">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-yellow-500 to-orange-600 grid place-items-center shadow-lg shadow-yellow-500/20">
             <Building2 className="text-slate-950 h-5 w-5 font-bold" />
@@ -94,10 +95,11 @@ export default function DirectorLogin() {
       {/* LOGIN FORM RIGHT BAR */}
       <div className="flex items-center justify-center p-8 bg-[#0A1120]">
         <div className="w-full max-w-sm bg-[#0F182A] border border-slate-800 rounded-2xl p-8 shadow-xl shadow-black/30">
-          <div className="mb-4">
+          <div className="mb-4 flex items-center justify-between gap-2">
             <Link href="/" className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-white transition-colors">
               <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
             </Link>
+            <LanguageSwitcher variant="compact" />
           </div>
           <h1 className="text-xl font-bold mb-1 tracking-wide text-white">Director Sign in</h1>
           <p className="text-xs text-slate-400 mb-6">Select your executive seat and log into your board dashboard.</p>

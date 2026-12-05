@@ -1,6 +1,6 @@
 "use client";
-import React from "react";
-import { FileText, Download, BarChart2, Calendar, FileSpreadsheet, ShieldAlert, Sparkles, Plus } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { FileText, Download, Plus } from "lucide-react";
 import AIAssistantBar from "@/components/AIAssistantBar";
 
 const quickReports = [
@@ -12,27 +12,106 @@ const quickReports = [
   { title: "Safety Report", desc: "Compliance score, audits & incident log", format: "XLSX", color: "from-teal-500 to-teal-600" },
 ];
 
-const recentReports = [
-  { name: "Monthly Board Report - April 2025", date: "20 May 2025" },
-  { name: "Quarterly Financial Report - Q1 2025", date: "15 May 2025" },
-  { name: "Project Performance Report - April 2025", date: "10 May 2025" },
-  { name: "Cash Flow Statement - April 2025", date: "05 May 2025" },
-  { name: "Safety Compliance Report - April 2025", date: "02 May 2025" },
-];
-
 export default function BoardReports() {
+  const [recentReports, setRecentReports] = useState<any[]>([]);
+  const [projects, setProjects] = useState<any[]>([]);
+  const [selectedProject, setSelectedProject] = useState<string>("All Projects");
+  const [stats, setStats] = useState({
+    reportsGeneratedYtd: 0,
+    scheduledReports: 0,
+    adHocRequests: 0,
+    lastGeneratedDate: "Today"
+  });
+  const [orgId, setOrgId] = useState<number>(1);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const loadReports = async (proj = selectedProject) => {
+    const sessionStr = typeof window !== "undefined" ? localStorage.getItem("buildcon_session") : null;
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    const cid = sessionStr ? (JSON.parse(sessionStr).organizationId || 1) : 1;
+    setOrgId(cid);
+    const q = proj && proj !== "All Projects" ? `?projectName=${encodeURIComponent(proj)}` : "";
+    try {
+      const res = await fetch(`http://localhost:8081/api/chairman/board-reports/org/${cid}${q}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setRecentReports(d.recentReports || []);
+        setProjects(d.projects || []);
+        setStats({
+          reportsGeneratedYtd: d.reportsGeneratedYtd ?? 0,
+          scheduledReports: d.scheduledReports ?? 0,
+          adHocRequests: d.adHocRequests ?? 0,
+          lastGeneratedDate: d.lastGeneratedDate || "Today"
+        });
+      }
+    } catch (e) {
+      console.error("Failed to fetch board reports", e);
+    }
+  };
+
+  useEffect(() => {
+    loadReports(selectedProject);
+  }, [selectedProject]);
+
+  const handleRequestCustomReport = async (customTitle?: string) => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    const title = customTitle || `Custom Executive Board Brief - ${selectedProject}`;
+    try {
+      const res = await fetch(`http://localhost:8081/api/chairman/board-reports/org/${orgId}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          name: title,
+          projectName: selectedProject,
+          format: "PDF",
+          status: "Generated"
+        })
+      });
+      if (res.ok) {
+        setNotice(`Report "${title}" generated and saved in MySQL.`);
+        setTimeout(() => setNotice(null), 3000);
+        loadReports(selectedProject);
+      }
+    } catch {}
+  };
+
   return (
     <div className="space-y-6">
+      {notice && (
+        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-xl text-xs font-semibold">
+          {notice}
+        </div>
+      )}
       {/* Title */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
           <h2 className="text-xl font-bold text-white tracking-wide">09. BOARD REPORTS</h2>
-          <p className="text-xs text-slate-400">Access comprehensive board-level reporting</p>
+          <p className="text-xs text-slate-400">Live MySQL-backed board reporting by organization & project</p>
         </div>
-        <button className="bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-lg px-4 py-2 text-xs font-bold shadow-md shadow-blue-500/20 flex items-center gap-1.5 hover:brightness-110 transition-all">
-          <Plus className="h-4 w-4" />
-          Request Custom Report
-        </button>
+        <div className="flex items-center gap-2">
+          <select
+            value={selectedProject}
+            onChange={(e) => setSelectedProject(e.target.value)}
+            className="bg-[#111A2E] border border-slate-700 text-xs text-white rounded-lg px-3 py-2 outline-none"
+          >
+            <option value="All Projects">All Projects</option>
+            {projects.map((p: any) => (
+              <option key={p.id} value={p.name}>{p.name}</option>
+            ))}
+          </select>
+          <button
+            onClick={() => handleRequestCustomReport()}
+            className="bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-lg px-4 py-2 text-xs font-bold shadow-md shadow-blue-500/20 flex items-center gap-1.5 hover:brightness-110 transition-all"
+          >
+            <Plus className="h-4 w-4" />
+            Request Custom Report
+          </button>
+        </div>
       </div>
 
       {/* Grid: Quick Reports / Recent Reports */}
@@ -42,7 +121,11 @@ export default function BoardReports() {
           <h3 className="text-sm font-semibold text-slate-200 mb-4">Quick Reports</h3>
           <div className="grid md:grid-cols-2 gap-4">
             {quickReports.map((rep, idx) => (
-              <div key={idx} className="p-4 bg-[#0E1726]/60 border border-slate-800/80 rounded-lg flex justify-between items-start hover:border-slate-700 transition-all cursor-pointer group">
+              <div
+                key={idx}
+                onClick={() => handleRequestCustomReport(`${rep.title} (${selectedProject})`)}
+                className="p-4 bg-[#0E1726]/60 border border-slate-800/80 rounded-lg flex justify-between items-start hover:border-slate-700 transition-all cursor-pointer group"
+              >
                 <div className="space-y-1.5 flex-1 pr-3">
                   <div className="text-xs font-bold text-white group-hover:text-blue-400 transition-colors">{rep.title}</div>
                   <div className="text-[10px] text-slate-400 leading-relaxed">{rep.desc}</div>
@@ -59,8 +142,8 @@ export default function BoardReports() {
         {/* Recent Reports */}
         <div className="bg-[#111A2E] border border-slate-800 rounded-xl p-5">
           <div className="flex justify-between items-center mb-4">
-            <h3 className="text-sm font-semibold text-slate-200">Recent Reports</h3>
-            <button className="text-xs text-blue-400 hover:underline">View All</button>
+            <h3 className="text-sm font-semibold text-slate-200">Recent Reports (MySQL)</h3>
+            <button onClick={() => setSelectedProject("All Projects")} className="text-xs text-blue-400 hover:underline">View All</button>
           </div>
           <div className="space-y-3">
             {recentReports.map((rep, idx) => (
@@ -83,19 +166,19 @@ export default function BoardReports() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-[#111A2E] border border-slate-800 rounded-xl p-4">
           <div className="text-xs text-slate-400">Reports Generated (YTD)</div>
-          <div className="text-2xl font-bold text-white mt-1">45</div>
+          <div className="text-2xl font-bold text-white mt-1">{stats.reportsGeneratedYtd}</div>
         </div>
         <div className="bg-[#111A2E] border border-slate-800 rounded-xl p-4">
-          <div className="text-xs text-slate-400">Scheduled Reports</div>
-          <div className="text-2xl font-bold text-blue-400 mt-1">12</div>
+          <div className="text-xs text-slate-400">Project Dossiers</div>
+          <div className="text-2xl font-bold text-blue-400 mt-1">{stats.scheduledReports}</div>
         </div>
         <div className="bg-[#111A2E] border border-slate-800 rounded-xl p-4">
-          <div className="text-xs text-slate-400">Ad-hoc Reports Requests</div>
-          <div className="text-2xl font-bold text-emerald-400 mt-1">33</div>
+          <div className="text-xs text-slate-400">Board Approval Items</div>
+          <div className="text-2xl font-bold text-emerald-400 mt-1">{stats.adHocRequests}</div>
         </div>
         <div className="bg-[#111A2E] border border-slate-800 rounded-xl p-4">
           <div className="text-xs text-slate-400">Last Report Generated</div>
-          <div className="text-2xl font-bold text-white mt-1">28 May 2025</div>
+          <div className="text-2xl font-bold text-white mt-1">{stats.lastGeneratedDate}</div>
         </div>
       </div>
 

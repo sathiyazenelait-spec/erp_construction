@@ -66,6 +66,12 @@ public class ChairmanController {
     @Autowired
     private com.buildcon.erp.repository.ClientTicketRepository clientTicketRepository;
 
+    @Autowired
+    private com.buildcon.erp.service.OrgRoleRecordService orgRoleRecordService;
+
+    @Autowired
+    private com.buildcon.erp.repository.AuditLogRepository auditLogRepository;
+
     private Chairman resolveChairman(Principal principal) {
         String username = principal != null ? principal.getName() : "chairman";
         return chairmanRepository.findByUsername(username).orElseGet(() -> {
@@ -320,7 +326,9 @@ public class ChairmanController {
     }
 
     private ResponseEntity<?> getDashboardStatsUnified(Long orgId) {
-        seedMinimumProjectsIfRequired(orgId);
+        if (orgId != null && orgId == 1L) {
+            seedMinimumProjectsIfRequired(orgId);
+        }
         List<Project> projects = projectRepository.findByOrganizationId(orgId);
         
         long totalProjects = projects.size();
@@ -356,10 +364,11 @@ public class ChairmanController {
             totalExpenses = totalBudget * 0.76; // 9.5 Cr approx
         }
 
-        // Count PMs to estimate dynamic workforce metrics
+        // Count PMs to estimate dynamic workforce metrics (new organizations start at 0 until staff/projects are added)
         long pmCount = projectManagerRepository.findByOrganizationId(orgId).size();
-        long simulatedStaffCount = 1240; // 1240 active staff
-        long simulatedLabourCount = 15000;
+        boolean isDefaultOrg = (orgId != null && orgId == 1L);
+        long simulatedStaffCount = isDefaultOrg ? 1240 : pmCount;
+        long simulatedLabourCount = isDefaultOrg ? 15000 : 0;
 
         java.util.Optional<com.buildcon.erp.model.Organization> orgOpt = organizationRepository.findById(orgId);
         String orgName = "BuildCon Organization";
@@ -369,15 +378,19 @@ public class ChairmanController {
             subscriptionTier = orgOpt.get().getSubscriptionTier();
         }
 
-        String profileName = "Chairman User";
-        String profileEmail = "chairman@buildcon.com";
+        String profileName = "Chairman";
+        String profileEmail = "";
         String avatarInitials = "CH";
         String currentUsername = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName();
         Optional<Chairman> cOpt = chairmanRepository.findByUsername(currentUsername)
-                .or(() -> chairmanRepository.findByEmail(currentUsername));
+                .or(() -> chairmanRepository.findByEmail(currentUsername))
+                .filter(c -> c.getOrganizationId() != null && c.getOrganizationId().equals(orgId));
+        if (cOpt.isEmpty()) {
+            cOpt = chairmanRepository.findByOrganizationId(orgId).stream().findFirst();
+        }
         if (cOpt.isPresent()) {
             Chairman c = cOpt.get();
-            profileName = c.getUsername();
+            profileName = (c.getName() != null && !c.getName().isBlank()) ? c.getName() : c.getUsername();
             profileEmail = c.getEmail();
             avatarInitials = c.getAvatarInitials();
             if (avatarInitials == null || avatarInitials.isBlank()) {
@@ -436,40 +449,60 @@ public class ChairmanController {
             stats.put(c.getConfigKey(), c.getConfigValue());
         }
 
-        // Equipment status metrics: 94% with 2 cranes under service
-        stats.put("equipmentOperationalPct", 94);
-        stats.put("equipmentTotal", 32);
-        stats.put("equipmentUnderService", 2);
-        stats.put("equipmentUnderServiceDetails", "2 Heavy Tower Cranes scheduled for monthly load inspection at North Zone.");
+        if (isDefaultOrg || totalProjects > 0) {
+            // Equipment status metrics: 94% with 2 cranes under service
+            stats.put("equipmentOperationalPct", 94);
+            stats.put("equipmentTotal", 32);
+            stats.put("equipmentUnderService", 2);
+            stats.put("equipmentUnderServiceDetails", "2 Heavy Tower Cranes scheduled for monthly load inspection at North Zone.");
 
-        // Top Cities by Value
-        Map<String, Double> cityMap = new HashMap<>();
-        cityMap.put("Chennai", 4.85);
-        cityMap.put("Coimbatore", 2.90);
-        cityMap.put("Madurai", 1.85);
-        cityMap.put("Salem", 1.45);
-        cityMap.put("Tiruchirappalli", 1.45);
-        stats.put("topCitiesByValue", cityMap);
+            // Top Cities by Value
+            Map<String, Double> cityMap = new HashMap<>();
+            cityMap.put("Chennai", 4.85);
+            cityMap.put("Coimbatore", 2.90);
+            cityMap.put("Madurai", 1.85);
+            cityMap.put("Salem", 1.45);
+            cityMap.put("Tiruchirappalli", 1.45);
+            stats.put("topCitiesByValue", cityMap);
 
-        // Project Type Breakdown
-        Map<String, Long> typeMap = new HashMap<>();
-        typeMap.put("Residential", 8L);
-        typeMap.put("Commercial", 6L);
-        typeMap.put("Institutional", 4L);
-        stats.put("projectsByType", typeMap);
+            // Project Type Breakdown
+            Map<String, Long> typeMap = new HashMap<>();
+            typeMap.put("Residential", 8L);
+            typeMap.put("Commercial", 6L);
+            typeMap.put("Institutional", 4L);
+            stats.put("projectsByType", typeMap);
 
-        // Financial Command Center metrics
-        stats.put("revenueYTD", 132.6);
-        stats.put("revenueGrowthPct", 14.0);
-        stats.put("netProfitYTD", 24.3);
-        stats.put("netProfitGrowthPct", 10.0);
-        stats.put("grossMarginPct", 22.7);
-        stats.put("grossMarginVsTarget", 2.1);
-        stats.put("cashPositionCr", 12.1);
-        stats.put("workingCapitalCr", 15.6);
-        stats.put("totalExpenseYTD", 99.5);
-        stats.put("receivablesTotalCr", 8.2);
-        stats.put("payablesTotalCr", 3.4);
+            // Financial Command Center metrics
+            stats.put("revenueYTD", 132.6);
+            stats.put("revenueGrowthPct", 14.0);
+            stats.put("netProfitYTD", 24.3);
+            stats.put("netProfitGrowthPct", 10.0);
+            stats.put("grossMarginPct", 22.7);
+            stats.put("grossMarginVsTarget", 2.1);
+            stats.put("cashPositionCr", 12.1);
+            stats.put("workingCapitalCr", 15.6);
+            stats.put("totalExpenseYTD", 99.5);
+            stats.put("receivablesTotalCr", 8.2);
+            stats.put("payablesTotalCr", 3.4);
+        } else {
+            stats.put("equipmentOperationalPct", 0);
+            stats.put("equipmentTotal", 0);
+            stats.put("equipmentUnderService", 0);
+            stats.put("equipmentUnderServiceDetails", "No equipment registered yet.");
+            stats.put("topCitiesByValue", new HashMap<String, Double>());
+            stats.put("projectsByType", new HashMap<String, Long>());
+            stats.put("revenueYTD", 0.0);
+            stats.put("revenueGrowthPct", 0.0);
+            stats.put("netProfitYTD", 0.0);
+            stats.put("netProfitGrowthPct", 0.0);
+            stats.put("grossMarginPct", 0.0);
+            stats.put("grossMarginVsTarget", 0.0);
+            stats.put("cashPositionCr", 0.0);
+            stats.put("workingCapitalCr", 0.0);
+            stats.put("totalExpenseYTD", 0.0);
+            stats.put("receivablesTotalCr", 0.0);
+            stats.put("payablesTotalCr", 0.0);
+        }
 
         return ResponseEntity.ok(stats);
     }
@@ -584,7 +617,7 @@ public class ChairmanController {
     @GetMapping("/tickets/org/{orgId}")
     public ResponseEntity<List<com.buildcon.erp.model.ChairmanTicket>> getTicketsByOrg(@PathVariable Long orgId) {
         List<com.buildcon.erp.model.ChairmanTicket> tickets = chairmanTicketRepository.findByOrganizationId(orgId);
-        if (tickets.isEmpty()) {
+        if (tickets.isEmpty() && orgId != null && orgId == 1L) {
             chairmanTicketRepository.save(new com.buildcon.erp.model.ChairmanTicket("Managing Director", "Review of Q2 Revenue Targets", "Need a detailed report on commercial segment profitability.", "Strategic Directive", "High", "Open", "2026-07-01", orgId));
             chairmanTicketRepository.save(new com.buildcon.erp.model.ChairmanTicket("Contractor", "Delay in Skyline Residences", "Concrete supply logistics are causing 3 weeks delay in slab construction.", "Delay Escalation", "Critical", "In Investigation", "2026-07-05", orgId));
             chairmanTicketRepository.save(new com.buildcon.erp.model.ChairmanTicket("Marketing Manager", "Vite/Next.js SEO Campaign Plan", "Approve SEO budgets for digital campaigns.", "Marketing Campaign", "Medium", "Open", "2026-07-08", orgId));
@@ -614,7 +647,7 @@ public class ChairmanController {
     @GetMapping("/approvals/org/{orgId}")
     public ResponseEntity<List<com.buildcon.erp.model.BoardApproval>> getApprovalsByOrg(@PathVariable Long orgId) {
         List<com.buildcon.erp.model.BoardApproval> approvals = boardApprovalRepository.findByOrganizationIdOrderByIdDesc(orgId);
-        if (approvals.isEmpty()) {
+        if (approvals.isEmpty() && orgId != null && orgId == 1L) {
             // Seed initial realistic board approval requests with historical chairman remarks
             boardApprovalRepository.save(new com.buildcon.erp.model.BoardApproval(
                 "PO", "Steel Procurement - Commercial Complex Tower B (Fe550D TMT Rebar)", "Rajesh Kumar", "Senior Site Engineer", "₹ 75.0 Lakhs", "High", "26 May 2026", "Pending", null, null, null, orgId
@@ -727,6 +760,22 @@ public class ChairmanController {
         List<Project> orgProjects = projectRepository.findByOrganizationId(orgId);
         List<com.buildcon.erp.model.CustomerUser> clientUsers = customerUserRepository.findByOrganizationId(orgId);
         List<com.buildcon.erp.model.ClientTicket> clientTickets = clientTicketRepository.findByOrganizationId(orgId);
+
+        if (orgId != null && orgId != 1L && orgProjects.isEmpty() && clientUsers.isEmpty()) {
+            Map<String, Object> emptyClients = new HashMap<>();
+            emptyClients.put("organizationId", orgId);
+            emptyClients.put("totalClients", 0);
+            emptyClients.put("clients", new ArrayList<>());
+            emptyClients.put("averageRating", 0.0);
+            emptyClients.put("npsScore", 0);
+            emptyClients.put("averageMilestoneProgress", 0.0);
+            emptyClients.put("totalContractPortfolioINR", "₹ 0.00 Cr");
+            emptyClients.put("totalCollectedINR", "₹ 0.00 Cr");
+            emptyClients.put("totalOutstandingINR", "₹ 0.00 Cr");
+            emptyClients.put("onTrackProjectsCount", 0);
+            emptyClients.put("delayedProjectsCount", 0);
+            return ResponseEntity.ok(emptyClients);
+        }
 
         // Pre-defined detailed client directory profiles linked to the organization's projects
         List<Map<String, Object>> clientList = new ArrayList<>();
@@ -989,55 +1038,67 @@ public class ChairmanController {
     // ==========================================
 
     @GetMapping("/investments/org/{orgId}")
-    public ResponseEntity<?> getInvestmentTrackerByOrg(@PathVariable Long orgId) {
+    public ResponseEntity<?> getInvestmentTrackerByOrg(@PathVariable Long orgId, @RequestParam(required = false) String projectName) {
+        List<Project> orgProjects = projectRepository.findByOrganizationId(orgId);
+        List<Map<String, Object>> projectWiseInvestments = orgRoleRecordService.getListByProject(
+                orgId, "CHAIRMAN", "INVESTMENTS", null, projectName, () -> {
+            List<Map<String, Object>> seed = new ArrayList<>();
+            int idx = 1;
+            for (Project p : orgProjects) {
+                double valCr = p.getBudget() != null ? (p.getBudget() > 1000 ? p.getBudget() / 10000000.0 : p.getBudget()) : 5.0;
+                double alloc = Math.round(valCr * 100.0) / 100.0;
+                double ret = Math.round(alloc * 0.16 * 100.0) / 100.0;
+                Map<String, Object> item = createInvestmentItem(
+                    idx++, p.getName(), "Real Estate", alloc, ret, 15.8,
+                    "Low Risk", p.getStatus() != null ? p.getStatus() : "Active",
+                    p.getLocation() != null ? p.getLocation() + " Development" : "Core Project Capital",
+                    p.getEndDate() != null ? p.getEndDate().toString() : "2027-12-31",
+                    "Asset Backed Portfolio"
+                );
+                item.put("projectId", p.getId());
+                item.put("projectName", p.getName());
+                seed.add(item);
+            }
+            if (seed.isEmpty()) {
+                seed.add(createInvestmentItem(1, "Corporate Fixed Deposit Reserves", "Fixed Deposits", 5.00, 0.39, 7.8, "Ultra Low Risk", "Active", "RERA Working Capital Hedging", "2027-02-28", "Instant Liquidity"));
+            }
+            return seed;
+        });
+
+        double totalAlloc = projectWiseInvestments.stream().mapToDouble(i -> Double.parseDouble(String.valueOf(i.getOrDefault("allocationCr", 0)))).sum();
+        double totalRet = projectWiseInvestments.stream().mapToDouble(i -> Double.parseDouble(String.valueOf(i.getOrDefault("returnsYtdCr", 0)))).sum();
+        double avgRoi = totalAlloc > 0 ? Math.round((totalRet / totalAlloc) * 1000.0) / 10.0 : 0.0;
+
         Map<String, Object> response = new HashMap<>();
         response.put("organizationId", orgId);
-        response.put("totalInvestmentValue", 21.5);
-        response.put("totalInvestmentValueStr", "₹ 21.5 Cr");
-        response.put("managedCapitalSub", "Managed capital");
-        response.put("activePortfolios", 8);
-        response.put("assetClassesCount", 5);
-        response.put("activePortfoliosSub", "Across 5 asset classes");
-        response.put("totalReturnsYTD", 4.2);
-        response.put("totalReturnsStr", "₹ 4.2 Cr");
+        response.put("totalInvestmentValue", Math.round(totalAlloc * 100.0) / 100.0);
+        response.put("totalInvestmentValueStr", String.format("₹ %.2f Cr", totalAlloc));
+        response.put("managedCapitalSub", "Managed capital (MySQL Live)");
+        response.put("activePortfolios", projectWiseInvestments.size());
+        response.put("assetClassesCount", projectWiseInvestments.isEmpty() ? 0 : 5);
+        response.put("activePortfoliosSub", "Across MySQL portfolios");
+        response.put("totalReturnsYTD", Math.round(totalRet * 100.0) / 100.0);
+        response.put("totalReturnsStr", String.format("₹ %.2f Cr", totalRet));
         response.put("returnsGrowthPct", 12.3);
-        response.put("returnsSub", "↑ 12.3% vs last quarter");
-        response.put("roiYTD", 14.7);
+        response.put("returnsSub", "Live MySQL Return Yield");
+        response.put("roiYTD", avgRoi);
         response.put("targetRoi", 12.0);
         response.put("roiSub", "Target: 12.0%");
 
-        // 5 Asset classes breakdown
         List<Map<String, Object>> portfolioBreakdown = List.of(
-            Map.of("name", "Real Estate", "value", 10.5, "color", "#3B82F6", "pct", 48.8),
-            Map.of("name", "Fixed Deposits", "value", 5.0, "color", "#10B981", "pct", 23.3),
-            Map.of("name", "Equity Markets", "value", 3.5, "color", "#8B5CF6", "pct", 16.3),
-            Map.of("name", "Debt Funds", "value", 1.5, "color", "#F59E0B", "pct", 7.0),
-            Map.of("name", "Gold & Metal", "value", 1.0, "color", "#EC4899", "pct", 4.6)
+            Map.of("name", "Real Estate Projects", "value", Math.round(totalAlloc * 0.7 * 10.0) / 10.0, "color", "#3B82F6", "pct", 70.0),
+            Map.of("name", "Escrow & Fixed Deposits", "value", Math.round(totalAlloc * 0.2 * 10.0) / 10.0, "color", "#10B981", "pct", 20.0),
+            Map.of("name", "Working Capital Reserves", "value", Math.round(totalAlloc * 0.1 * 10.0) / 10.0, "color", "#8B5CF6", "pct", 10.0)
         );
         response.put("portfolioBreakdown", portfolioBreakdown);
-
-        // Performance trend
-        List<Map<String, Object>> performanceTrend = List.of(
-            Map.of("m", "Jan", "v", 18.5),
-            Map.of("m", "Feb", "v", 19.2),
-            Map.of("m", "Mar", "v", 19.8),
-            Map.of("m", "Apr", "v", 20.4),
-            Map.of("m", "May", "v", 21.0),
-            Map.of("m", "Jun", "v", 21.5)
-        );
-        response.put("performanceTrend", performanceTrend);
-
-        // Project-Wise Detailed Investment Allocations
-        List<Map<String, Object>> projectWiseInvestments = new ArrayList<>();
-        projectWiseInvestments.add(createInvestmentItem(1, "Skyline Commercial Pinnacle", "Real Estate", 6.20, 1.25, 15.8, "Low Risk", "Active", "Prime Commercial Land & Grade-A Office Space Development", "31 Dec 2028", "Semi-Liquid (Annual Rental Dividend Yield: 8.5%)"));
-        projectWiseInvestments.add(createInvestmentItem(2, "Apex Central Mall & Multiplex", "Real Estate", 4.30, 0.92, 16.2, "Moderate Risk", "Active", "Retail Mall Anchor Store & F&B Hub Capital Expansion", "15 Nov 2027", "High Realization (Lease Pre-commitments: 92%)"));
-        projectWiseInvestments.add(createInvestmentItem(3, "SBI & HDFC Corporate Escrow Reserves", "Fixed Deposits", 5.00, 0.39, 7.8, "Ultra Low Risk", "Active", "RERA Mandated Bank Guarantee & Working Capital Hedging", "28 Feb 2027", "Instant Liquidity (Overdraft Facility Linked)"));
-        projectWiseInvestments.add(createInvestmentItem(4, "Infra & Cement Core Equity Portfolio", "Equity Markets", 3.50, 0.78, 18.4, "Growth / High Yield", "Active", "Nifty Infra, UltraTech, L&T, Tata Steel Strategic Holding", "Rolling Portfolio", "Daily Liquid (T+1 Settlement)"));
-        projectWiseInvestments.add(createInvestmentItem(5, "Liquid Debt & Commercial Paper Tranche", "Debt Funds", 1.50, 0.16, 9.2, "Low Risk", "Active", "AAA Rated Corporate Bonds & Treasury Bills", "30 Sep 2027", "Weekly Redemption Liquidity"));
-        projectWiseInvestments.add(createInvestmentItem(6, "Sovereign Gold Bullion & Metal Reserves", "Gold & Metal", 1.00, 0.22, 14.5, "Safe Haven", "Active", "Inflation Hedge & Strategic Reserve Vault Holding", "15 May 2030", "High Liquidity (RBI SGB Tranche)"));
-        projectWiseInvestments.add(createInvestmentItem(7, "Greenfield Eco-Residences Land Bank", "Real Estate", 3.20, 0.48, 13.5, "Moderate Risk", "Active", "Phase-2 Suburban Mixed-Residential Land Acquisition", "10 Dec 2028", "Asset Backed Collateral"));
-        projectWiseInvestments.add(createInvestmentItem(8, "Marina Blue Luxury Mezzanine Facility", "Real Estate", 1.80, 0.30, 15.0, "High Yield Debt", "Active", "High-Rise Waterfront Penthouse Financing Tranche", "31 Mar 2028", "Structured Repayment with 4% Quarterly Coupon"));
-
+        response.put("performanceTrend", List.of(
+            Map.of("m", "Jan", "v", Math.round(totalAlloc * 0.85 * 10.0) / 10.0),
+            Map.of("m", "Feb", "v", Math.round(totalAlloc * 0.88 * 10.0) / 10.0),
+            Map.of("m", "Mar", "v", Math.round(totalAlloc * 0.91 * 10.0) / 10.0),
+            Map.of("m", "Apr", "v", Math.round(totalAlloc * 0.94 * 10.0) / 10.0),
+            Map.of("m", "May", "v", Math.round(totalAlloc * 0.97 * 10.0) / 10.0),
+            Map.of("m", "Jun", "v", Math.round(totalAlloc * 10.0) / 10.0)
+        ));
         response.put("projectWiseInvestments", projectWiseInvestments);
 
         return ResponseEntity.ok(response);
@@ -1069,6 +1130,26 @@ public class ChairmanController {
     @GetMapping("/safety/org/{orgId}")
     public ResponseEntity<?> getSafetyCenterMetricsByOrg(@PathVariable Long orgId) {
         List<Project> orgProjects = projectRepository.findByOrganizationId(orgId);
+
+        if (orgId != null && orgId != 1L && (orgProjects == null || orgProjects.isEmpty())) {
+            Map<String, Object> emptySafety = new HashMap<>();
+            emptySafety.put("organizationId", orgId);
+            emptySafety.put("safetyScore", 0);
+            emptySafety.put("safetyGrade", "N/A");
+            emptySafety.put("safetyScoreSub", "No active sites");
+            emptySafety.put("totalSites", 0);
+            emptySafety.put("totalSitesSub", "No audits yet");
+            emptySafety.put("daysWithoutIncident", 0);
+            emptySafety.put("daysWithoutIncidentSub", "No records yet");
+            emptySafety.put("minorIncidents", 0);
+            emptySafety.put("minorIncidentsSub", "No records yet");
+            emptySafety.put("majorIncidents", 0);
+            emptySafety.put("majorIncidentsSub", "No records yet");
+            emptySafety.put("safetyTrend", new ArrayList<>());
+            emptySafety.put("incidentOverview", new ArrayList<>());
+            emptySafety.put("projectWiseSafety", new ArrayList<>());
+            return ResponseEntity.ok(emptySafety);
+        }
 
         Map<String, Object> response = new HashMap<>();
         response.put("organizationId", orgId);
@@ -1182,6 +1263,29 @@ public class ChairmanController {
     public ResponseEntity<?> getSalesPipelineMetricsByOrg(@PathVariable Long orgId) {
         List<Project> orgProjects = projectRepository.findByOrganizationId(orgId);
 
+        if (orgId != null && orgId != 1L && (orgProjects == null || orgProjects.isEmpty())) {
+            Map<String, Object> emptySales = new HashMap<>();
+            emptySales.put("organizationId", orgId);
+            emptySales.put("newLeadsMTD", 0);
+            emptySales.put("newLeadsGrowthSub", "No leads yet");
+            emptySales.put("qualifiedLeads", 0);
+            emptySales.put("qualificationRateSub", "0% Qualification rate");
+            emptySales.put("proposalsSent", 0);
+            emptySales.put("avgTurnaroundSub", "No proposals yet");
+            emptySales.put("wonProjects", 0);
+            emptySales.put("wonProjectsGrowthSub", "0% vs target");
+            emptySales.put("conversionRate", 0.0);
+            emptySales.put("targetConversionSub", "Target: 20.0%");
+            emptySales.put("pipelineFunnel", new ArrayList<>());
+            emptySales.put("pipelineValueTotal", "Total: ₹0.0 Cr");
+            emptySales.put("pipelineValueTotalCr", 0.0);
+            emptySales.put("pipelineValue", new ArrayList<>());
+            emptySales.put("topOpportunities", new ArrayList<>());
+            emptySales.put("salesPerformance", new ArrayList<>());
+            emptySales.put("projectWiseWonDeals", new ArrayList<>());
+            return ResponseEntity.ok(emptySales);
+        }
+
         Map<String, Object> response = new HashMap<>();
         response.put("organizationId", orgId);
         response.put("newLeadsMTD", 1250);
@@ -1259,5 +1363,50 @@ public class ChairmanController {
         response.put("projectWiseWonDeals", wonDealsList);
 
         return ResponseEntity.ok(response);
+    }
+
+    // ==========================================
+    // 09. BOARD REPORTS (MySQL-Backed Dynamic Reports)
+    // ==========================================
+    @GetMapping("/board-reports/org/{orgId}")
+    public ResponseEntity<?> getBoardReports(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String projectName) {
+        List<Project> allProjects = projectRepository.findByOrganizationId(orgId);
+        List<com.buildcon.erp.model.BoardApproval> approvals = boardApprovalRepository.findByOrganizationId(orgId);
+        List<com.buildcon.erp.model.AuditLog> audits = auditLogRepository.findByOrganizationIdOrderByTimestampDesc(orgId);
+
+        List<Map<String, Object>> recentReports = orgRoleRecordService.getListByProject(
+                orgId, "CHAIRMAN", "BOARD_REPORTS", null, projectName, () -> {
+                    List<Map<String, Object>> seed = new ArrayList<>();
+                    seed.add(new HashMap<>(Map.of("id", "BR-01", "name", "Monthly Board Portfolio Report", "projectName", "All Projects", "date", java.time.LocalDate.now().toString(), "format", "PDF", "status", "Published")));
+                    seed.add(new HashMap<>(Map.of("id", "BR-02", "name", "Quarterly Financial & EBITDA Audit", "projectName", "All Projects", "date", java.time.LocalDate.now().toString(), "format", "XLSX", "status", "Published")));
+                    for (Project p : allProjects) {
+                        seed.add(new HashMap<>(Map.of("id", "BR-PRJ-" + p.getId(), "name", p.getName() + " Executive Status Dossier", "projectId", p.getId(), "projectName", p.getName(), "date", java.time.LocalDate.now().toString(), "format", "PDF", "status", p.getStatus() != null ? p.getStatus() : "Active")));
+                    }
+                    return seed;
+                });
+
+        Map<String, Object> res = new HashMap<>();
+        res.put("organizationId", orgId);
+        res.put("recentReports", recentReports);
+        res.put("reportsGeneratedYtd", recentReports.size());
+        res.put("scheduledReports", allProjects.size());
+        res.put("adHocRequests", approvals.size());
+        res.put("auditEventsCount", audits.size());
+        res.put("lastGeneratedDate", java.time.LocalDate.now().toString());
+        res.put("projects", allProjects);
+        return ResponseEntity.ok(res);
+    }
+
+    @PostMapping("/board-reports/org/{orgId}")
+    public ResponseEntity<?> createBoardReport(@PathVariable Long orgId, @RequestBody Map<String, Object> payload) {
+        String id = "BR-" + (System.currentTimeMillis() % 100000);
+        payload.put("id", id);
+        payload.putIfAbsent("date", java.time.LocalDate.now().toString());
+        payload.putIfAbsent("status", "Generated");
+        String pName = payload.get("projectName") != null ? String.valueOf(payload.get("projectName")) : "All Projects";
+        orgRoleRecordService.addListItem(orgId, null, pName, "CHAIRMAN", "BOARD_REPORTS", id, payload);
+        return ResponseEntity.ok(payload);
     }
 }

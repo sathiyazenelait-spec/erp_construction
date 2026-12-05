@@ -62,6 +62,7 @@ public class WorkforceManagerServiceImpl implements WorkforceManagerService {
     @Override
     @Transactional
     public void seedWorkforceData(Long orgId) {
+        if (orgId == null || orgId != 1L) return;
         wmHeadcountAuditRepository.save(new WmHeadcountAudit("Subcontractor Hub", 80, 78, -2, "Verified", orgId));
         wmHeadcountAuditRepository.save(new WmHeadcountAudit("Indo Builders", 55, 54, -1, "Verified", orgId));
 

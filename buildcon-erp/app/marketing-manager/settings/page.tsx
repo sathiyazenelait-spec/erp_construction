@@ -1,17 +1,52 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { User, Bell, Shield, Save } from "lucide-react";
 
 export default function ProfileSettings() {
   const [name, setName] = useState("Ananya Sharma");
   const [email, setEmail] = useState("mm@buildcon.com");
   const [notifications, setNotifications] = useState({ cpl: true, daily: true, reports: false });
+  const [orgId, setOrgId] = useState<number>(1);
   const [success, setSuccess] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    const sessionStr = typeof window !== "undefined" ? localStorage.getItem("buildcon_session") : null;
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    const parsed = sessionStr ? JSON.parse(sessionStr) : null;
+    const cid = parsed?.organizationId || 1;
+    setOrgId(cid);
+    if (parsed?.name) setName(parsed.name);
+    if (parsed?.email) setEmail(parsed.email);
+
+    fetch(`http://localhost:8081/api/marketing-manager/settings/org/${cid}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) {
+          if (d.name) setName(d.name);
+          if (d.email) setEmail(d.email);
+          if (d.notifications) setNotifications(d.notifications);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSuccess(true);
-    setTimeout(() => setSuccess(false), 3000);
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    try {
+      await fetch(`http://localhost:8081/api/marketing-manager/settings/org/${orgId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ name, email, notifications })
+      });
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 3000);
+    } catch {}
   };
 
   return (

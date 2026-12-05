@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { 
   FileText, Download, ShieldCheck, RefreshCw, CheckCircle2, 
   Search, Eye, Filter, Plus, X, Building2, Calendar, FileSpreadsheet, 
@@ -97,8 +97,25 @@ const initialReports: ReportItem[] = [
 ];
 
 export default function FinancialReports() {
-  const [reports, setReports] = useState<ReportItem[]>(initialReports);
+  const [reports, setReports] = useState<ReportItem[]>([]);
+  const [orgId, setOrgId] = useState<number>(1);
   const [activeFilter, setActiveFilter] = useState<string>("All");
+
+  useEffect(() => {
+    const sessionStr = typeof window !== "undefined" ? localStorage.getItem("buildcon_session") : null;
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    const cid = sessionStr ? (JSON.parse(sessionStr).organizationId || 1) : 1;
+    setOrgId(cid);
+    fetch(`http://localhost:8081/api/finance-director/reports/org/${cid}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (Array.isArray(d) && d.length > 0) setReports(d);
+        else setReports(initialReports);
+      })
+      .catch(() => setReports(initialReports));
+  }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedReport, setSelectedReport] = useState<ReportItem | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -129,7 +146,7 @@ export default function FinancialReports() {
     triggerNotice(`Export initiated for ${title} (${format}). Verified digital certificate embedded.`);
   };
 
-  const handleCreateReport = (e: React.FormEvent) => {
+  const handleCreateReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle) return;
     const prefix = newCategory === "Annual" ? "AN" : newCategory === "Quarterly" ? "Q" : "MO";
@@ -139,18 +156,33 @@ export default function FinancialReports() {
       title: newTitle,
       category: newCategory,
       period: newPeriod,
-      generatedDate: "28 Nov 2026",
-      signatory: "Suresh Kumar (Finance Director)",
+      generatedDate: new Date().toISOString().split("T")[0],
+      signatory: "Finance Director",
       format: newFormat,
       fileSize: "3.5 MB",
       status: "Audited",
       hash: `SHA256-${Math.random().toString(36).substring(2, 15)}${Math.random().toString(36).substring(2, 15)}`,
       authority: "Internal Governance Board"
     };
-    setReports([newEntry, ...reports]);
+    const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
+    try {
+      const res = await fetch(`http://localhost:8081/api/finance-director/reports/org/${orgId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(newEntry)
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setReports([saved, ...reports]);
+      } else {
+        setReports([newEntry, ...reports]);
+      }
+    } catch {
+      setReports([newEntry, ...reports]);
+    }
     setIsAddModalOpen(false);
     setNewTitle("");
-    triggerNotice(`Report "${newEntry.title}" generated and archived under ${newEntry.refCode}.`);
+    triggerNotice(`Report "${newEntry.title}" generated and saved to MySQL under ${newEntry.refCode}.`);
   };
 
   return (

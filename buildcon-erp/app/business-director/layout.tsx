@@ -8,6 +8,7 @@ import {
   BarChart3, Bot, Trophy, Settings, LogOut, Building2, Bell, Calendar, X, CheckCheck, Clock, ShieldAlert
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
+import { TimeGreeting } from "@/components/TimeGreeting";
 
 export interface NavItem {
   href: string;
@@ -267,7 +268,7 @@ export default function BDDLayout({ children }: { children: React.ReactNode }) {
           <header className="bg-[#0F182A]/50 backdrop-blur-md border-b border-slate-800 px-6 py-4 flex items-center gap-4">
             <div className="flex-1">
               <h1 className="text-lg font-bold text-white flex items-center gap-2">
-                Good Morning, {profileName} <span className="animate-pulse">👋</span>
+                <TimeGreeting />, {profileName} <span className="animate-pulse">👋</span>
               </h1>
               <p className="text-xs text-slate-400">Business Development Operational command console.</p>
             </div>

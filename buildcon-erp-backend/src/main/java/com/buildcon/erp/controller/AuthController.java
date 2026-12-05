@@ -70,6 +70,13 @@ public class AuthController {
                 .map(item -> item.getAuthority())
                 .collect(Collectors.toList());
 
+        boolean isSuperAdmin = roles.contains("ROLE_SUPER_ADMIN");
+        if (!isSuperAdmin && loginRequest.getOrganizationId() != null) {
+            if (userDetails.getOrganizationId() == null || !userDetails.getOrganizationId().equals(loginRequest.getOrganizationId())) {
+                return ResponseEntity.status(403).body(new MessageResponse("Error: Access denied. Your account does not belong to the selected organization."));
+            }
+        }
+
         boolean trialExpired = false;
         if (userDetails.getOrganizationId() != null) {
             var orgOpt = organizationRepository.findById(userDetails.getOrganizationId());
