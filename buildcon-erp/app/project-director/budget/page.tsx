@@ -41,8 +41,8 @@ const FALLBACK_BUDGET_PROJECTS: BudgetProject[] = [
 ];
 
 export default function BudgetMonitoring() {
-  const [projectsList, setProjectsList] = useState<BudgetProject[]>(FALLBACK_BUDGET_PROJECTS);
-  const [orgName, setOrgName] = useState<string>("BuildWell Constructions Ltd");
+  const [projectsList, setProjectsList] = useState<BudgetProject[]>([]);
+  const [orgName, setOrgName] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [budgetFilter, setBudgetFilter] = useState<"ALL" | "WITHIN" | "OVER">("ALL");
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
@@ -93,14 +93,10 @@ export default function BudgetMonitoring() {
         } catch (e) {}
       }
 
-      if (loaded.length > 0) {
-        setProjectsList(loaded);
-      } else {
-        setProjectsList(FALLBACK_BUDGET_PROJECTS);
-      }
+      setProjectsList(loaded);
     } catch (err) {
       console.error("Error loading budget monitoring data:", err);
-      setProjectsList(FALLBACK_BUDGET_PROJECTS);
+      setProjectsList([]);
     } finally {
       setLoading(false);
     }

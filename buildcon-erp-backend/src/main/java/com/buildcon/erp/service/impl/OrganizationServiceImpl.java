@@ -134,6 +134,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         String defaultOrgPassword = org.getName().toLowerCase().split(" ")[0] + "@123";
         org.setOrgUsername(defaultOrgUsername);
         org.setOrgPassword(defaultOrgPassword);
+        if (request.getLogoUrl() != null && !request.getLogoUrl().trim().isEmpty()) {
+            org.setLogoUrl(request.getLogoUrl().trim());
+        }
         org = repository.save(org);
 
         // 2. Create and save Chairman
@@ -232,6 +235,16 @@ public class OrganizationServiceImpl implements OrganizationService {
         Organization org = repository.findById(id)
                 .orElseThrow(() -> new CustomValidationException("Error: Organization not found with ID: " + id));
         org.setSubscriptionTier(tier);
+        return repository.save(org);
+    }
+
+    @Override
+    @Transactional
+    public Organization updateOrganizationLogo(Long id, String logoUrl) {
+        Organization org = repository.findById(id)
+                .orElseThrow(() -> new CustomValidationException("Error: Organization not found with ID: " + id));
+        String cleaned = (logoUrl != null && !logoUrl.trim().isEmpty()) ? logoUrl.trim() : null;
+        org.setLogoUrl(cleaned);
         return repository.save(org);
     }
 }

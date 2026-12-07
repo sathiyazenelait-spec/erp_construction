@@ -1,8 +1,20 @@
 "use client";
-import { Bell, Calendar, Filter, Search, Plus } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { Calendar, Plus, X } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { HeaderFilterButton, HeaderNotificationBell } from "@/components/HeaderControls";
 
 export default function TopBar({ greeting, subtitle }: { greeting: string; subtitle: string }) {
+  const [dateLabel, setDateLabel] = useState("Today");
+  const [showQuick, setShowQuick] = useState(false);
+
+  useEffect(() => {
+    setDateLabel(
+      new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+    );
+  }, []);
+
   return (
     <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center gap-4">
       <div className="flex-1">
@@ -10,10 +22,42 @@ export default function TopBar({ greeting, subtitle }: { greeting: string; subti
         <p className="text-sm text-slate-500">{subtitle}</p>
       </div>
       <LanguageSwitcher variant="compact" />
-      <button className="btn-ghost"><Calendar className="h-4 w-4 mr-1" /> 29 May 2025</button>
-      <button className="btn-ghost"><Filter className="h-4 w-4 mr-1" /> Filter</button>
-      <button className="relative btn-ghost p-2"><Bell className="h-5 w-5" /><span className="absolute top-0 right-0 h-4 w-4 rounded-full bg-red-500 text-white text-[10px] grid place-items-center">3</span></button>
-      <button className="btn-primary"><Plus className="h-4 w-4 mr-1" /> Quick Action</button>
+      <div className="btn-ghost flex items-center text-xs font-semibold">
+        <Calendar className="h-4 w-4 mr-1" /> {dateLabel}
+      </div>
+      <HeaderFilterButton />
+      <HeaderNotificationBell />
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => setShowQuick((v) => !v)}
+          className="btn-primary flex items-center"
+        >
+          <Plus className="h-4 w-4 mr-1" /> Quick Action
+        </button>
+        {showQuick && (
+          <div className="absolute right-0 top-11 w-56 bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-2 z-50 text-xs text-slate-200">
+            <div className="flex items-center justify-between px-2 py-1.5 border-b border-slate-800 mb-1">
+              <span className="font-bold text-slate-300">Quick Links</span>
+              <button type="button" onClick={() => setShowQuick(false)} className="text-slate-400 hover:text-white">
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <Link href="/drawings" onClick={() => setShowQuick(false)} className="block px-3 py-2 rounded-lg hover:bg-slate-800">
+              Drawings & Blueprints
+            </Link>
+            <Link href="/meetings" onClick={() => setShowQuick(false)} className="block px-3 py-2 rounded-lg hover:bg-slate-800">
+              Meetings & Action Items
+            </Link>
+            <Link href="/notifications" onClick={() => setShowQuick(false)} className="block px-3 py-2 rounded-lg hover:bg-slate-800">
+              Notifications Center
+            </Link>
+            <Link href="/compliance" onClick={() => setShowQuick(false)} className="block px-3 py-2 rounded-lg hover:bg-slate-800">
+              Compliance & Permits
+            </Link>
+          </div>
+        )}
+      </div>
     </header>
   );
 }

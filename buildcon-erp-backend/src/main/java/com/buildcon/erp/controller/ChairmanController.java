@@ -1079,26 +1079,26 @@ public class ChairmanController {
         response.put("activePortfoliosSub", "Across MySQL portfolios");
         response.put("totalReturnsYTD", Math.round(totalRet * 100.0) / 100.0);
         response.put("totalReturnsStr", String.format("₹ %.2f Cr", totalRet));
-        response.put("returnsGrowthPct", 12.3);
-        response.put("returnsSub", "Live MySQL Return Yield");
+        response.put("returnsGrowthPct", totalAlloc > 0 ? 12.3 : 0.0);
+        response.put("returnsSub", totalAlloc > 0 ? "Live MySQL Return Yield" : "No returns yet");
         response.put("roiYTD", avgRoi);
         response.put("targetRoi", 12.0);
         response.put("roiSub", "Target: 12.0%");
 
-        List<Map<String, Object>> portfolioBreakdown = List.of(
+        List<Map<String, Object>> portfolioBreakdown = totalAlloc > 0 ? List.of(
             Map.of("name", "Real Estate Projects", "value", Math.round(totalAlloc * 0.7 * 10.0) / 10.0, "color", "#3B82F6", "pct", 70.0),
             Map.of("name", "Escrow & Fixed Deposits", "value", Math.round(totalAlloc * 0.2 * 10.0) / 10.0, "color", "#10B981", "pct", 20.0),
             Map.of("name", "Working Capital Reserves", "value", Math.round(totalAlloc * 0.1 * 10.0) / 10.0, "color", "#8B5CF6", "pct", 10.0)
-        );
+        ) : new ArrayList<>();
         response.put("portfolioBreakdown", portfolioBreakdown);
-        response.put("performanceTrend", List.of(
+        response.put("performanceTrend", totalAlloc > 0 ? List.of(
             Map.of("m", "Jan", "v", Math.round(totalAlloc * 0.85 * 10.0) / 10.0),
             Map.of("m", "Feb", "v", Math.round(totalAlloc * 0.88 * 10.0) / 10.0),
             Map.of("m", "Mar", "v", Math.round(totalAlloc * 0.91 * 10.0) / 10.0),
             Map.of("m", "Apr", "v", Math.round(totalAlloc * 0.94 * 10.0) / 10.0),
             Map.of("m", "May", "v", Math.round(totalAlloc * 0.97 * 10.0) / 10.0),
             Map.of("m", "Jun", "v", Math.round(totalAlloc * 10.0) / 10.0)
-        ));
+        ) : new ArrayList<>());
         response.put("projectWiseInvestments", projectWiseInvestments);
 
         return ResponseEntity.ok(response);

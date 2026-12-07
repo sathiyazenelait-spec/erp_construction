@@ -7,6 +7,7 @@ import {
   LayoutDashboard, Building2, CreditCard, Box, Activity, Cpu, LogOut, Calendar, Bell, KeyRound
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
+import { HeaderNotificationBell } from "@/components/HeaderControls";
 
 export interface NavItem {
   href: string;
@@ -119,7 +120,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
               <h1 className="text-lg font-bold text-white flex items-center gap-2">
                 Super Admin Console <span className="animate-pulse text-emerald-400">⚡</span>
               </h1>
-              <p className="text-xs text-slate-400">Global control panel for BuildCon cloud infrastructure.</p>
+              <p className="text-xs text-slate-400">Global control panel for Zenelait ERP cloud infrastructure.</p>
             </div>
             <div className="flex items-center gap-2">
               <div className="bg-[#0e1628] border border-slate-800 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 flex items-center gap-2">
@@ -128,10 +129,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
                   ? `${now.toLocaleDateString("en-IN", { weekday: "long", day: "2-digit", month: "short", year: "numeric" })} • ${now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true })}`
                   : "Loading..."}
               </div>
-              <button className="relative p-2 rounded-lg bg-[#0e1628] border border-slate-800 text-slate-300 hover:bg-slate-800">
-                <Bell className="h-4 w-4" />
-                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-emerald-500"></span>
-              </button>
+              <HeaderNotificationBell isSuperAdmin />
             </div>
           </header>
 

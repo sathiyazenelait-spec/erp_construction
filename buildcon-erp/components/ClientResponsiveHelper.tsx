@@ -76,6 +76,131 @@ export default function ClientResponsiveHelper() {
     };
   }, []);
 
+  // Global runtime light-theme contrast guard:
+  // - Dark background + dark text -> light text (#f8fafc)
+  // - Light background + light text -> dark text (#0f172a)
+  useEffect(() => {
+    const parseRgb = (str: string): [number, number, number, number] | null => {
+      const m = str.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+      if (!m) return null;
+      return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] !== undefined ? Number(m[4]) : 1];
+    };
+
+    const getLuminance = (r: number, g: number, b: number) =>
+      (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+
+    const getEffectiveBgLuminance = (el: HTMLElement): number => {
+      let cur: HTMLElement | null = el;
+      while (cur && cur !== document.documentElement) {
+        const style = window.getComputedStyle(cur);
+        const bg = parseRgb(style.backgroundColor);
+        if (bg && bg[3] >= 0.35) {
+          return getLuminance(bg[0], bg[1], bg[2]);
+        }
+        if (style.backgroundImage && style.backgroundImage !== "none" && style.backgroundImage.includes("gradient")) {
+          const gradMatch = style.backgroundImage.match(/rgba?\([^)]+\)/gi);
+          if (gradMatch && gradMatch.length > 0) {
+            let sum = 0;
+            let cnt = 0;
+            for (const g of gradMatch) {
+              const c = parseRgb(g);
+              if (c && c[3] >= 0.3) {
+                sum += getLuminance(c[0], c[1], c[2]);
+                cnt++;
+              }
+            }
+            if (cnt > 0) return sum / cnt;
+          }
+        }
+        cur = cur.parentElement;
+      }
+      return 1; // default white page background in light theme
+    };
+
+    const clearContrastFixes = () => {
+      document.querySelectorAll<HTMLElement>("[data-light-contrast-fixed]").forEach((el) => {
+        el.style.removeProperty("color");
+        el.removeAttribute("data-light-contrast-fixed");
+      });
+    };
+
+    const applyContrastFixes = () => {
+      if (!document.body.classList.contains("light-theme")) {
+        clearContrastFixes();
+        return;
+      }
+
+      const skipTags = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "PATH", "CIRCLE", "RECT", "LINE", "POLYGON", "POLYLINE", "IMG", "CANVAS", "VIDEO"]);
+      const all = document.body.querySelectorAll<HTMLElement>("*");
+
+      all.forEach((el) => {
+        const tag = el.tagName.toUpperCase();
+        if (skipTags.has(tag)) return;
+        const isIconSvg = tag === "SVG" && !el.classList.contains("recharts-surface") && !el.closest(".recharts-wrapper");
+        if (!isIconSvg && el.closest("svg")) return;
+
+        const isFormControl = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "OPTION";
+        const hasDirectText = Array.from(el.childNodes).some(
+          (n) => n.nodeType === Node.TEXT_NODE && Boolean(n.textContent && n.textContent.trim().length > 0)
+        );
+        if (!hasDirectText && !isFormControl && !isIconSvg) return;
+
+        // Clear our own previous override before measuring natural CSS contrast
+        if (el.hasAttribute("data-light-contrast-fixed")) {
+          el.style.removeProperty("color");
+          el.removeAttribute("data-light-contrast-fixed");
+        }
+
+        const cs = window.getComputedStyle(el);
+        const fg = parseRgb(cs.color);
+        if (!fg || fg[3] < 0.2) return;
+
+        const textLum = getLuminance(fg[0], fg[1], fg[2]);
+        const bgLum = getEffectiveBgLuminance(el);
+
+        if (bgLum < 0.22 && textLum < 0.45) {
+          el.style.setProperty("color", "#f8fafc", "important");
+          el.setAttribute("data-light-contrast-fixed", "light");
+        } else if (bgLum > 0.72 && textLum > 0.72) {
+          el.style.setProperty("color", "#0f172a", "important");
+          el.setAttribute("data-light-contrast-fixed", "dark");
+        }
+      });
+    };
+
+    let rafId = 0;
+    const scheduleFix = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        applyContrastFixes();
+      });
+    };
+
+    scheduleFix();
+    const t1 = window.setTimeout(scheduleFix, 150);
+    const t2 = window.setTimeout(scheduleFix, 650);
+
+    const domObs = new MutationObserver(scheduleFix);
+    domObs.observe(document.body, { childList: true, subtree: true });
+
+    document.body.addEventListener("mouseover", scheduleFix, { passive: true });
+    document.body.addEventListener("mouseout", scheduleFix, { passive: true });
+    document.body.addEventListener("focusin", scheduleFix, { passive: true });
+    document.body.addEventListener("focusout", scheduleFix, { passive: true });
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      domObs.disconnect();
+      document.body.removeEventListener("mouseover", scheduleFix);
+      document.body.removeEventListener("mouseout", scheduleFix);
+      document.body.removeEventListener("focusin", scheduleFix);
+      document.body.removeEventListener("focusout", scheduleFix);
+    };
+  }, [theme, pathname]);
+
   const toggleTheme = () => {
     const nextTheme = theme === "dark" ? "light" : "dark";
     setTheme(nextTheme);
@@ -92,9 +217,9 @@ export default function ClientResponsiveHelper() {
   };
 
   // Don't show the floating menu button or theme toggle on public landing/auth pages
-  const isAuthPage = 
-    pathname === "/" || 
-    pathname.startsWith("/login") || 
+  const isAuthPage =
+    pathname === "/" ||
+    pathname.startsWith("/login") ||
     pathname === "/signup";
 
   if (isAuthPage) return null;
@@ -102,8 +227,8 @@ export default function ClientResponsiveHelper() {
   return (
     <div className="fixed bottom-6 right-6 md:right-8 z-50 flex flex-col items-end gap-3">
       {/* Mobile Toggle Button */}
-      <button 
-        onClick={() => setIsOpen(!isOpen)} 
+      <button
+        onClick={() => setIsOpen(!isOpen)}
         className="mobile-toggle-btn md:hidden"
         aria-label="Toggle Menu"
       >

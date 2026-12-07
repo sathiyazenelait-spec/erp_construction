@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { Building2, Plus, Search, ShieldCheck, Mail, MapPin, Globe, Sparkles, Trash2 } from "lucide-react";
+import { Building2, Plus, Search, ShieldCheck, Mail, MapPin, Globe, Sparkles, Trash2, Upload, Link2, X } from "lucide-react";
 
 interface Org {
   id: number;
@@ -11,6 +11,7 @@ interface Org {
   address: string;
   status: string;
   subscriptionTier: string;
+  logoUrl?: string;
 }
 
 export default function ManageOrganizations() {
@@ -27,6 +28,9 @@ export default function ManageOrganizations() {
   const [tier, setTier] = useState("Enterprise");
   const [location, setLocation] = useState("");
   const [phone, setPhone] = useState("");
+  const [logoMode, setLogoMode] = useState<"url" | "browse">("url");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [logoFileName, setLogoFileName] = useState("");
   const [search, setSearch] = useState("");
   const [selectedTier, setSelectedTier] = useState<string>("All");
   const [sortBy, setSortBy] = useState<"latest" | "name">("latest");
@@ -68,6 +72,11 @@ export default function ManageOrganizations() {
       return;
     }
 
+    if (!logoUrl.trim()) {
+      alert("Please provide an organization logo (enter a URL or browse a file).");
+      return;
+    }
+
     try {
       const payload = {
         name,
@@ -76,7 +85,8 @@ export default function ManageOrganizations() {
         location: location || "Global",
         phone: phone || "N/A",
         chairmanEmail,
-        chairmanPassword
+        chairmanPassword,
+        logoUrl: logoUrl.trim()
       };
 
       const res = await fetch("http://localhost:8081/api/organizations", {
@@ -98,11 +108,31 @@ export default function ManageOrganizations() {
       setTier("Enterprise");
       setLocation("");
       setPhone("");
+      setLogoUrl("");
+      setLogoFileName("");
+      setLogoMode("url");
       setShowModal(false);
       loadOrgs();
     } catch (err: any) {
       alert(err.message);
     }
+  };
+
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      alert("Logo image must be smaller than 2 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setLogoUrl(reader.result);
+        setLogoFileName(file.name);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleDelete = async (id: number) => {
@@ -154,7 +184,7 @@ export default function ManageOrganizations() {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-xl font-bold text-white tracking-wide">ORGANIZATION DIRECTORY</h2>
-          <p className="text-xs text-slate-400">View and manage tenant organizations subscribed to BuildCon ERP</p>
+          <p className="text-xs text-slate-400">View and manage tenant organizations subscribed to Zenelait ERP</p>
         </div>
         <button
           onClick={() => setShowModal(true)}
@@ -232,9 +262,17 @@ export default function ManageOrganizations() {
                 {filteredOrgs.map((o) => (
                   <tr key={o.id} className="hover:bg-slate-800/20 transition-colors">
                     <td className="p-4 font-semibold text-white flex items-center gap-2.5">
-                      <div className="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 grid place-items-center">
-                        <Building2 className="h-4 w-4 text-emerald-400" />
-                      </div>
+                      {o.logoUrl ? (
+                        <img
+                          src={o.logoUrl}
+                          alt={`${o.name} logo`}
+                          className="h-8 w-8 rounded-lg object-cover border border-emerald-500/20 bg-slate-900 shrink-0"
+                        />
+                      ) : (
+                        <div className="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 grid place-items-center shrink-0">
+                          <Building2 className="h-4 w-4 text-emerald-400" />
+                        </div>
+                      )}
                       {o.name}
                     </td>
                     <td className="p-4 font-mono text-slate-400">{o.domain}</td>
@@ -299,7 +337,7 @@ export default function ManageOrganizations() {
       {/* Create Org Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-[#0e1628] border border-slate-800 rounded-xl w-full max-w-md p-6 relative">
+          <div className="bg-[#0e1628] border border-slate-800 rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 relative">
             <h3 className="text-sm font-semibold text-white mb-4">Create New Tenant Organization</h3>
             <form onSubmit={handleCreate} className="space-y-4">
               <div>
@@ -398,6 +436,90 @@ export default function ManageOrganizations() {
                   className="w-full bg-[#080d18] border border-slate-800 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-emerald-500"
                   placeholder="+91 98765 43210"
                 />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-[10px] uppercase font-bold text-slate-400">
+                    Organization Logo <span className="text-red-400">*</span>
+                  </label>
+                  <div className="flex items-center gap-1 bg-[#080d18] border border-slate-800 rounded-md p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setLogoMode("url")}
+                      className={`px-2 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 transition ${
+                        logoMode === "url" ? "bg-emerald-600 text-white" : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      <Link2 className="h-3 w-3" /> URL
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLogoMode("browse")}
+                      className={`px-2 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1 transition ${
+                        logoMode === "browse" ? "bg-emerald-600 text-white" : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      <Upload className="h-3 w-3" /> Browse
+                    </button>
+                  </div>
+                </div>
+
+                {logoMode === "url" ? (
+                  <input
+                    type="text"
+                    required
+                    value={logoUrl}
+                    onChange={(e) => {
+                      setLogoUrl(e.target.value);
+                      setLogoFileName("");
+                    }}
+                    className="w-full bg-[#080d18] border border-slate-800 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-emerald-500"
+                    placeholder="https://example.com/logo.png or /logo.jpeg"
+                  />
+                ) : (
+                  <label className="flex items-center justify-between gap-2 w-full bg-[#080d18] border border-dashed border-slate-700 hover:border-emerald-500 rounded-lg px-3 py-2.5 text-xs text-slate-300 cursor-pointer transition">
+                    <span className="flex items-center gap-2 truncate">
+                      <Upload className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                      <span className="truncate">{logoFileName || "Choose logo image (PNG, JPG, SVG, max 2 MB)"}</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-semibold text-emerald-400 shrink-0">
+                      Browse
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleLogoFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+
+                {logoUrl && (
+                  <div className="mt-2 flex items-center justify-between bg-[#080d18] border border-slate-800 rounded-lg p-2">
+                    <div className="flex items-center gap-2.5">
+                      <img
+                        src={logoUrl}
+                        alt="Logo preview"
+                        className="h-9 w-9 rounded-md object-cover border border-white/10 bg-slate-900"
+                      />
+                      <span className="text-[11px] text-slate-300 truncate max-w-[220px]">
+                        {logoFileName || logoUrl}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLogoUrl("");
+                        setLogoFileName("");
+                      }}
+                      className="p-1 text-slate-400 hover:text-red-400 transition"
+                      title="Remove logo"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="flex gap-3 justify-end pt-2">

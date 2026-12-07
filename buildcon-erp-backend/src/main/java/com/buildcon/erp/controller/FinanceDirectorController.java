@@ -79,15 +79,7 @@ public class FinanceDirectorController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new MessageResponse("Access Denied: You do not belong to this organization."));
         }
         Optional<Organization> orgOpt = organizationRepository.findById(orgId);
-        String orgName = "BuildWell";
-        if (orgOpt.isEmpty()) {
-            Organization newOrg = new Organization();
-            newOrg.setId(orgId);
-            newOrg.setName("BuildWell");
-            organizationRepository.save(newOrg);
-        } else {
-            orgName = orgOpt.get().getName();
-        }
+        String orgName = orgOpt.map(Organization::getName).filter(n -> !n.isBlank()).orElse("BuildWell");
 
         String profileName = "Suresh Kumar";
         String profileEmail = "fd@buildcon.com";
@@ -115,7 +107,7 @@ public class FinanceDirectorController {
         }
 
         java.util.List<Project> projects = projectRepository.findByOrganizationId(orgId);
-        if (projects.isEmpty()) {
+        if (projects.isEmpty() && orgId != null && orgId == 1L) {
             projectRepository.save(new Project("Skyline Residences", "Location A", 100000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projectRepository.save(new Project("Greenfield Apartments", "Location B", 50000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projects = projectRepository.findByOrganizationId(orgId);
@@ -135,7 +127,7 @@ public class FinanceDirectorController {
         }
 
         java.util.List<com.buildcon.erp.model.FaTransaction> transactions = faTransactionRepository.findByOrganizationId(orgId);
-        if (transactions.isEmpty()) {
+        if (transactions.isEmpty() && orgId != null && orgId == 1L) {
             faTransactionRepository.save(new com.buildcon.erp.model.FaTransaction(generateTxId(), "ABC Builders", "Receivable", 12000000.0, "45 Days", "Overdue", orgId));
             faTransactionRepository.save(new com.buildcon.erp.model.FaTransaction(generateTxId(), "XYZ Developers", "Receivable", 8500000.0, "30 Days", "Pending", orgId));
             faTransactionRepository.save(new com.buildcon.erp.model.FaTransaction(generateTxId(), "Villa Client", "Receivable", 3200000.0, "15 Days", "Pending", orgId));
@@ -147,7 +139,7 @@ public class FinanceDirectorController {
         }
 
         java.util.List<com.buildcon.erp.model.FaCashflowForecast> forecasts = faCashflowForecastRepository.findByOrganizationId(orgId);
-        if (forecasts.isEmpty()) {
+        if (forecasts.isEmpty() && orgId != null && orgId == 1L) {
             faCashflowForecastRepository.save(new com.buildcon.erp.model.FaCashflowForecast("Jun 24", 18.5, 14.2, orgId));
             faCashflowForecastRepository.save(new com.buildcon.erp.model.FaCashflowForecast("Jul 24", 19.2, 14.8, orgId));
             faCashflowForecastRepository.save(new com.buildcon.erp.model.FaCashflowForecast("Aug 24", 20.1, 15.5, orgId));
@@ -282,7 +274,7 @@ public class FinanceDirectorController {
     @GetMapping("/transactions/org/{orgId}")
     public ResponseEntity<?> getTransactions(@PathVariable Long orgId, @RequestParam(required = false) String type) {
         java.util.List<com.buildcon.erp.model.FaTransaction> list = faTransactionRepository.findByOrganizationId(orgId);
-        if (list.isEmpty()) {
+        if (list.isEmpty() && orgId != null && orgId == 1L) {
             faTransactionRepository.save(new com.buildcon.erp.model.FaTransaction(generateTxId(), "Skyline Client (Invoice #04)", "Receivable", 18000000.0, "14 Jul 2026", "Overdue", orgId));
             faTransactionRepository.save(new com.buildcon.erp.model.FaTransaction(generateTxId(), "Greenfield Residents Association", "Receivable", 12000000.0, "28 Jun 2026", "Pending", orgId));
             faTransactionRepository.save(new com.buildcon.erp.model.FaTransaction(generateTxId(), "Oceanic Luxury Villas", "Receivable", 9500000.0, "10 Aug 2026", "Pending", orgId));
@@ -402,7 +394,7 @@ public class FinanceDirectorController {
     @GetMapping("/approvals/org/{orgId}")
     public ResponseEntity<?> getApprovals(@PathVariable Long orgId) {
         java.util.List<com.buildcon.erp.model.BoardApproval> list = boardApprovalRepository.findByOrganizationId(orgId);
-        if (list.isEmpty()) {
+        if (list.isEmpty() && orgId != null && orgId == 1L) {
             boardApprovalRepository.save(new com.buildcon.erp.model.BoardApproval(
                 "Vendor Payout", "Ultratech Cement invoice payment for Batch #401", "K. R. Narayanan", "Procurement Manager", "₹48,00,000", "High", "28 May 2025", "Pending", "", null, null, orgId
             ));

@@ -54,28 +54,21 @@ public class MDController {
     }
 
     private void seedMDData(Long orgId) {
+        boolean isDefaultOrg = (orgId != null && orgId == 1L);
         dashboardShellConfigRepository.save(new DashboardShellConfig("md", "header_date", currentHeaderDate(), orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("md", "sidebar_menus", "Dashboard|Executive Command|Department Performance|Projects Command Center|Financial Overview|Sales & Business Pipeline|Client Management|Resource Management|Procurement Overview|Safety & Compliance|Risk Management|Approval Center|AI Business Assistant|Reports Center", orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("md", "ai_suggestions", "Show delayed projects|Revenue forecast|Department performance|Cash flow prediction.", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("md", "revenue_mtd", "₹ 24.5 Cr", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("md", "net_profit_mtd", "₹ 5.8 Cr", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("md", "active_projects_count", "18", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("md", "leads_generated", "1,250", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("md", "cash_position", "₹ 12.1 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("md", "revenue_mtd", isDefaultOrg ? "₹ 24.5 Cr" : "₹ 0.0 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("md", "net_profit_mtd", isDefaultOrg ? "₹ 5.8 Cr" : "₹ 0.0 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("md", "active_projects_count", isDefaultOrg ? "18" : "0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("md", "leads_generated", isDefaultOrg ? "1,250" : "0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("md", "cash_position", isDefaultOrg ? "₹ 12.1 Cr" : "₹ 0.0 Cr", orgId));
     }
 
     @GetMapping("/dashboard/org/{orgId}")
     public ResponseEntity<?> getDashboard(@PathVariable Long orgId) {
         Optional<Organization> orgOpt = organizationRepository.findById(orgId);
-        String orgName = "BuildWell";
-        if (orgOpt.isEmpty()) {
-            Organization newOrg = new Organization();
-            newOrg.setId(orgId);
-            newOrg.setName("BuildWell");
-            organizationRepository.save(newOrg);
-        } else {
-            orgName = orgOpt.get().getName();
-        }
+        String orgName = orgOpt.map(Organization::getName).filter(n -> !n.isBlank()).orElse("BuildWell");
 
         String profileName = "Rajesh Kumar";
         String profileEmail = "md@buildcon.com";
@@ -103,7 +96,7 @@ public class MDController {
         }
 
         List<Project> projects = projectRepository.findByOrganizationId(orgId);
-        if (projects.isEmpty()) {
+        if (projects.isEmpty() && orgId != null && orgId == 1L) {
             projectRepository.save(new Project("Skyline Residences", "Location A", 100000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projectRepository.save(new Project("Greenfield Apartments", "Location B", 50000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projects = projectRepository.findByOrganizationId(orgId);
@@ -256,24 +249,21 @@ public class MDController {
         String orgName = orgOpt.map(Organization::getName).filter(n -> !n.isBlank()).orElse("BuildWell Constructions Ltd");
 
         List<Project> projects = projectRepository.findByOrganizationId(orgId);
-        if (projects.isEmpty()) {
-            projects = projectRepository.findByOrganizationId(1L);
-            if (projects.isEmpty()) {
-                projects = projectRepository.findAll();
-            }
+        if (projects.isEmpty() && orgId != null && orgId == 1L) {
+            projects = projectRepository.findAll();
         }
 
-        double healthIndex = 94.2;
-        double targetEfficiency = 98.4;
-        double totalProfitForecast = 32.4;
-        String speedIndex = "A+ Optimal";
+        double healthIndex = projects.isEmpty() ? 0.0 : 94.2;
+        double targetEfficiency = projects.isEmpty() ? 0.0 : 98.4;
+        double totalProfitForecast = projects.isEmpty() ? 0.0 : 32.4;
+        String speedIndex = projects.isEmpty() ? "N/A" : "A+ Optimal";
 
         List<Map<String, Object>> timeline = new ArrayList<>();
-        timeline.add(Map.of("m", "Jan", "index", 88));
-        timeline.add(Map.of("m", "Feb", "index", 90));
-        timeline.add(Map.of("m", "Mar", "index", 89));
-        timeline.add(Map.of("m", "Apr", "index", 91));
-        timeline.add(Map.of("m", "May", "index", 92));
+        timeline.add(Map.of("m", "Jan", "index", projects.isEmpty() ? 0 : 88));
+        timeline.add(Map.of("m", "Feb", "index", projects.isEmpty() ? 0 : 90));
+        timeline.add(Map.of("m", "Mar", "index", projects.isEmpty() ? 0 : 89));
+        timeline.add(Map.of("m", "Apr", "index", projects.isEmpty() ? 0 : 91));
+        timeline.add(Map.of("m", "May", "index", projects.isEmpty() ? 0 : 92));
 
         int count = projects.size();
         int onTrackCount = 0;

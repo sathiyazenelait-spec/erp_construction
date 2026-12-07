@@ -1,8 +1,9 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { User, Bell, Database, Save, Check, AlertTriangle, Shield, KeyRound } from "lucide-react";
+import { User, Bell, Database, Save, Check, AlertTriangle, Shield, KeyRound, Upload, Link2, X, Building2 } from "lucide-react";
 import AIAssistantBar from "@/components/AIAssistantBar";
 import { getSession } from "@/lib/auth";
+import OrganizationLogo, { updateOrgLogoCache } from "@/components/OrganizationLogo";
 
 export default function Settings() {
   const [activeSubTab, setActiveSubTab] = useState<"profile" | "notifications" | "integrations" | "org_credentials">("profile");
@@ -18,10 +19,14 @@ export default function Settings() {
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
 
-  // Organization credentials fields
+  // Organization credentials & logo fields
+  const [orgIdState, setOrgIdState] = useState<number>(1);
   const [orgName, setOrgName] = useState("");
   const [orgUsername, setOrgUsername] = useState("");
   const [orgPassword, setOrgPassword] = useState("");
+  const [logoMode, setLogoMode] = useState<"url" | "browse">("url");
+  const [orgLogoUrl, setOrgLogoUrl] = useState("");
+  const [orgLogoFileName, setOrgLogoFileName] = useState("");
 
   // Customizations
   const [sidebarMenus, setSidebarMenus] = useState("");
@@ -59,6 +64,17 @@ export default function Settings() {
           return;
         }
         const orgId = s.organizationId || 1;
+        setOrgIdState(orgId);
+
+        // Fetch organization logo
+        fetch(`http://localhost:8081/api/organizations/${orgId}`, {
+          headers: { "Authorization": `Bearer ${token}` }
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((orgData) => {
+            if (orgData?.logoUrl) setOrgLogoUrl(orgData.logoUrl);
+          })
+          .catch(() => {});
 
         // Fetch settings from Settings Endpoint
         const settingsRes = await fetch("http://localhost:8081/api/chairman/settings", {
@@ -276,6 +292,51 @@ export default function Settings() {
         triggerToast(false, data.message || "Failed to update organization credentials.");
       }
     } catch (err) {
+      triggerToast(false, "Connection error. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      triggerToast(false, "Logo image must be smaller than 2 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setOrgLogoUrl(reader.result);
+        setOrgLogoFileName(file.name);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveOrgLogo = async (newLogoUrl: string) => {
+    setSaving(true);
+    try {
+      const token = localStorage.getItem("buildcon_token");
+      const cleaned = newLogoUrl.trim() || null;
+      const res = await fetch(`http://localhost:8081/api/organizations/${orgIdState}/logo`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({ logoUrl: cleaned }),
+      });
+      if (res.ok) {
+        setOrgLogoUrl(cleaned || "");
+        if (!cleaned) setOrgLogoFileName("");
+        updateOrgLogoCache(orgIdState, cleaned);
+        triggerToast(true, cleaned ? "Organization logo updated!" : "Organization logo reset to default.");
+      } else {
+        triggerToast(false, "Failed to update organization logo.");
+      }
+    } catch {
       triggerToast(false, "Connection error. Please try again.");
     } finally {
       setSaving(false);
@@ -784,6 +845,113 @@ export default function Settings() {
                     </button>
                   </div>
                 </form>
+
+                {/* ORGANIZATION LOGO SECTION */}
+                <div className="mt-8 pt-6 border-t border-slate-800 max-w-2xl space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                        <Building2 className="h-4 w-4 text-amber-400" />
+                        Organization Brand Logo
+                      </h3>
+                      <p className="text-[11px] text-slate-400 font-sans">
+                        Update the logo displayed in all portal sidebars and login pages for {orgName || "your organization"}.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 bg-[#0E1726] border border-slate-800 rounded-md p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setLogoMode("url")}
+                        className={`px-2.5 py-1 rounded text-[11px] font-semibold flex items-center gap-1 transition ${
+                          logoMode === "url" ? "bg-blue-600 text-white" : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        <Link2 className="h-3 w-3" /> URL
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLogoMode("browse")}
+                        className={`px-2.5 py-1 rounded text-[11px] font-semibold flex items-center gap-1 transition ${
+                          logoMode === "browse" ? "bg-blue-600 text-white" : "text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        <Upload className="h-3 w-3" /> Browse
+                      </button>
+                    </div>
+                  </div>
+
+                  {logoMode === "url" ? (
+                    <input
+                      type="text"
+                      value={orgLogoUrl}
+                      onChange={(e) => {
+                        setOrgLogoUrl(e.target.value);
+                        setOrgLogoFileName("");
+                      }}
+                      className="w-full bg-[#0E1726] border border-slate-800 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-blue-500 transition-colors"
+                      placeholder="https://example.com/logo.png or /logo.jpeg"
+                    />
+                  ) : (
+                    <label className="flex items-center justify-between gap-2 w-full bg-[#0E1726] border border-dashed border-slate-700 hover:border-blue-500 rounded-lg px-3 py-2.5 text-xs text-slate-300 cursor-pointer transition">
+                      <span className="flex items-center gap-2 truncate">
+                        <Upload className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+                        <span className="truncate">{orgLogoFileName || "Choose logo image (PNG, JPG, SVG, max 2 MB)"}</span>
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-semibold text-blue-400 shrink-0">
+                        Browse
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleLogoFileChange}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+
+                  <div className="flex items-center justify-between bg-[#0E1726] border border-slate-800 rounded-lg p-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {orgLogoUrl ? (
+                        <img
+                          src={orgLogoUrl}
+                          alt="Organization logo preview"
+                          className="h-10 w-10 rounded-lg object-cover border border-white/10 bg-slate-900 shrink-0"
+                        />
+                      ) : (
+                        <OrganizationLogo orgId={orgIdState} sizeClass="h-10 w-10" />
+                      )}
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-slate-200">
+                          {orgLogoUrl ? "Custom Organization Logo" : "Default Organization Logo"}
+                        </div>
+                        <div className="text-[11px] text-slate-400 truncate max-w-[280px]">
+                          {orgLogoFileName || orgLogoUrl || "Using default orange building icon"}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {orgLogoUrl && (
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => handleSaveOrgLogo("")}
+                          className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1 transition"
+                        >
+                          <X className="h-3.5 w-3.5" /> Reset
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => handleSaveOrgLogo(orgLogoUrl)}
+                        className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 text-white rounded-lg px-4 py-1.5 text-xs font-bold shadow-md shadow-blue-500/20 flex items-center gap-1.5 transition-all"
+                      >
+                        <Save className="h-3.5 w-3.5" />
+                        {saving ? "Saving..." : "Save Logo"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
 

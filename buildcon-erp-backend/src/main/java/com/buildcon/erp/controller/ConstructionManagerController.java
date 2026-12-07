@@ -84,29 +84,22 @@ public class ConstructionManagerController {
     }
 
     private void seedCMData(Long orgId) {
+        boolean isDefaultOrg = (orgId != null && orgId == 1L);
         dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "header_date", currentHeaderDate(), orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "sidebar_menus", "Dashboard|Project Progress|Site Monitoring|Resource Management|Labour Productivity|Material Tracking|Equipment Monitoring|Quality Control|Safety Center|Procurement|Delay Management|Daily Site Reports|AI Construction Assistant|Settings", orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "ai_suggestions", "Which project is at risk?|Show material over-consumption|What is the reason for delay in Phoenix Commercial?|Predict completion date for all projects", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "active_projects", "18", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "on_time_projects", "14", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "delayed_projects", "4", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "workforce_onsite", "420", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "safety_score", "96%", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "qc_pass_rate", "98%", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "active_projects", isDefaultOrg ? "18" : "0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "on_time_projects", isDefaultOrg ? "14" : "0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "delayed_projects", isDefaultOrg ? "4" : "0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "workforce_onsite", isDefaultOrg ? "420" : "0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "safety_score", isDefaultOrg ? "96%" : "0%", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("construction-manager", "qc_pass_rate", isDefaultOrg ? "98%" : "0%", orgId));
     }
 
     @GetMapping("/dashboard/org/{orgId}")
     public ResponseEntity<?> getDashboard(@PathVariable Long orgId) {
         Optional<Organization> orgOpt = organizationRepository.findById(orgId);
-        String orgName = "BuildWell";
-        if (orgOpt.isEmpty()) {
-            Organization newOrg = new Organization();
-            newOrg.setId(orgId);
-            newOrg.setName("BuildWell");
-            organizationRepository.save(newOrg);
-        } else {
-            orgName = orgOpt.get().getName();
-        }
+        String orgName = orgOpt.map(Organization::getName).filter(n -> !n.isBlank()).orElse("BuildWell");
 
         String profileName = "Karthik R.";
         String profileEmail = "cm@buildcon.com";
@@ -133,7 +126,7 @@ public class ConstructionManagerController {
         }
 
         java.util.List<Project> projects = projectRepository.findByOrganizationId(orgId);
-        if (projects.isEmpty()) {
+        if (projects.isEmpty() && orgId != null && orgId == 1L) {
             projectRepository.save(new Project("Skyline Residences", "Location A", 100000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projectRepository.save(new Project("Greenfield Apartments", "Location B", 50000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projects = projectRepository.findByOrganizationId(orgId);
@@ -920,6 +913,7 @@ public class ConstructionManagerController {
     }
 
     private void seedDelayRecords(Long orgId) {
+        if (orgId == null || orgId != 1L) return;
         // 1. Phoenix Commercial - High Risk
         projectDelayRecordRepository.save(new com.buildcon.erp.model.ProjectDelayRecord(
             orgId, 15L, "Phoenix Commercial", "PHX-COMM-01", 82, "High Risk",
@@ -1075,6 +1069,7 @@ public class ConstructionManagerController {
     }
 
     private void seedDailySiteReports(Long orgId) {
+        if (orgId == null || orgId != 1L) return;
         String basePhoto1 = "[{\"title\":\"4th Floor Slab Rebar Tied\",\"category\":\"Structural\",\"time\":\"08:45 AM\",\"caption\":\"Reinforcement mesh inspected and verified by QA/QC.\",\"sender\":\"Er. S. Arun\",\"role\":\"Senior Site Engineer\"},{\"title\":\"Concrete Slump Testing\",\"category\":\"Quality Control\",\"time\":\"10:30 AM\",\"caption\":\"Slump measured 120mm conforming to IS 456 standards.\",\"sender\":\"Er. R. Vijay\",\"role\":\"QA/QC Inspector\"},{\"title\":\"Worker Safety Briefing\",\"category\":\"HSE Safety\",\"time\":\"07:30 AM\",\"caption\":\"Morning toolbox talk on safety harness and PPE usage.\",\"sender\":\"Er. K. Murali\",\"role\":\"Safety In-Charge\"}]";
         String basePhoto2 = "[{\"title\":\"Blockwork & Joinery Active\",\"category\":\"Architectural\",\"time\":\"09:15 AM\",\"caption\":\"External 200mm solid concrete blockwork in progress.\",\"sender\":\"Er. P. Selvam\",\"role\":\"Senior Site Engineer\"},{\"title\":\"Conduit Electrical Chasing\",\"category\":\"MEP Services\",\"time\":\"11:45 AM\",\"caption\":\"PVC electrical conduits embedded into brick masonry.\",\"sender\":\"Er. G. Suresh\",\"role\":\"MEP Supervisor\"}]";
         String basePhoto3 = "[{\"title\":\"Curtain Wall Glass Glazing\",\"category\":\"Façade\",\"time\":\"02:15 PM\",\"caption\":\"Double-glazed acoustic panels mounted on 6th floor elevation.\",\"sender\":\"Er. M. Vignesh\",\"role\":\"Site Engineer\"},{\"title\":\"Heavy Tower Crane Rigging\",\"category\":\"Plant & Machinery\",\"time\":\"03:40 PM\",\"caption\":\"Counterweight balance certified by mechanical safety lead.\",\"sender\":\"Er. V. Mani\",\"role\":\"P&M Engineer\"}]";

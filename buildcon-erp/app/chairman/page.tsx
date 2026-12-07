@@ -604,7 +604,7 @@ export default function ChairmanDashboard() {
 
             {/* Modal Footer */}
             <div className="p-4 border-t border-slate-800 bg-[#111A2E]/50 flex items-center justify-between">
-              <span className="text-[11px] text-slate-500">BuildCon ERP Executive Decision Platform</span>
+              <span className="text-[11px] text-slate-500">Zenelait ERP Executive Decision Platform</span>
               <button 
                 onClick={() => setActiveModal(null)}
                 className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition"

@@ -62,7 +62,7 @@ export default function ExecutiveCommand() {
     delayedCount: 4,
     criticalCount: 2,
     totalBudgetCr: "₹ 58.12 Cr",
-    projects: FALLBACK_PROJECTS,
+    projects: [],
     timeline: []
   });
   const [loading, setLoading] = useState(true);
@@ -124,7 +124,7 @@ export default function ExecutiveCommand() {
         // Guarantee projects array is populated from projects API if metrics.projects is missing or empty
         const finalProjects = (metricsData.projects && metricsData.projects.length > 0)
           ? metricsData.projects
-          : (projectsData.length > 0 ? projectsData : FALLBACK_PROJECTS);
+          : projectsData;
 
         const onTrack = finalProjects.filter((p: any) => p.status === "On Track" || p.status === "Active" || p.status === "Planning").length;
         const delayed = finalProjects.filter((p: any) => p.status === "Delayed").length;
@@ -157,7 +157,7 @@ export default function ExecutiveCommand() {
           criticalCount: total > 0 ? critical : (metricsData.criticalCount || 2),
           totalBudgetCr: totalBudgetCrFormatted,
           targetEfficiency: total > 0 ? `${((onTrack / total) * 100).toFixed(1)}%` : (metricsData.targetEfficiency || "66.7%"),
-          projects: finalProjects.length > 0 ? finalProjects : FALLBACK_PROJECTS
+          projects: finalProjects
         });
       } else if (projectsData.length > 0) {
         const onTrack = projectsData.filter((p: any) => p.status === "On Track" || p.status === "Active" || p.status === "Planning").length;
@@ -188,7 +188,7 @@ export default function ExecutiveCommand() {
     loadMetrics();
   }, []);
 
-  const projectList = (metrics.projects && metrics.projects.length > 0) ? metrics.projects : FALLBACK_PROJECTS;
+  const projectList = (metrics.projects || []);
   const onTrackCount = metrics.onTrackCount && metrics.onTrackCount > 0 
     ? metrics.onTrackCount 
     : projectList.filter(p => p.status === "On Track" || p.status === "Active" || p.status === "Planning").length;

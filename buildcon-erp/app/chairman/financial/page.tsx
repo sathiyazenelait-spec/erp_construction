@@ -4,7 +4,7 @@ import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, PieChart, 
 import { CreditCard, Landmark, Wallet, TrendingUp, AlertTriangle, X, Building2, CheckCircle2, Search, DollarSign } from "lucide-react";
 import AIAssistantBar from "@/components/AIAssistantBar";
 
-const revenueTrend = [
+const DEFAULT_REVENUE_TREND = [
   { m: "Jan", r: 18.2, e: 14.1 },
   { m: "Feb", r: 19.5, e: 15.0 },
   { m: "Mar", r: 20.8, e: 15.9 },
@@ -13,7 +13,7 @@ const revenueTrend = [
   { m: "Jun", r: 24.5, e: 18.7 },
 ];
 
-const expenseBreakdown = [
+const DEFAULT_EXPENSE_BREAKDOWN = [
   { name: "Direct Cost", value: 45.2, color: "#3B82F6" },
   { name: "Indirect Cost", value: 18.5, color: "#10B981" },
   { name: "Overheads", value: 12.3, color: "#8B5CF6" },
@@ -22,38 +22,39 @@ const expenseBreakdown = [
   { name: "Others", value: 8.0, color: "#64748B" },
 ];
 
-const cashFlowForecast = [
+const DEFAULT_CASH_FLOW_FORECAST = [
   { month: "Jun", Inflow: 25.5, Outflow: 18.8 },
   { month: "Jul", Inflow: 28.0, Outflow: 21.0 },
   { month: "Aug", Inflow: 24.0, Outflow: 19.5 },
   { month: "Sep", Inflow: 30.5, Outflow: 22.0 },
 ];
 
-const receivablesAging = [
+const DEFAULT_RECEIVABLES_AGING = [
   { name: "< 30 Days", value: 5.2, color: "#10B981" },
   { name: "30-60 Days", value: 2.1, color: "#F59E0B" },
   { name: "> 60 Days", value: 0.9, color: "#EF4444" },
 ];
 
-const payablesAging = [
+const DEFAULT_PAYABLES_AGING = [
   { name: "< 30 Days", value: 2.4, color: "#10B981" },
   { name: "30-60 Days", value: 0.8, color: "#F59E0B" },
   { name: "> 60 Days", value: 0.2, color: "#EF4444" },
 ];
 
 export default function FinancialCommand() {
+  const [orgId, setOrgId] = useState<number>(1);
   const [financialStats, setFinancialStats] = useState({
-    revenueYTD: 132.6,
-    revenueGrowthPct: 14.0,
-    netProfitYTD: 24.3,
-    netProfitGrowthPct: 10.0,
-    grossMarginPct: 22.7,
-    grossMarginVsTarget: 2.1,
-    cashPositionCr: 12.1,
-    workingCapitalCr: 15.6,
-    totalExpenseYTD: 99.5,
-    receivablesTotalCr: 8.2,
-    payablesTotalCr: 3.4
+    revenueYTD: 0,
+    revenueGrowthPct: 0,
+    netProfitYTD: 0,
+    netProfitGrowthPct: 0,
+    grossMarginPct: 0,
+    grossMarginVsTarget: 0,
+    cashPositionCr: 0,
+    workingCapitalCr: 0,
+    totalExpenseYTD: 0,
+    receivablesTotalCr: 0,
+    payablesTotalCr: 0
   });
 
   const [dbProjects, setDbProjects] = useState<any[]>([]);
@@ -69,39 +70,39 @@ export default function FinancialCommand() {
       try {
         const sessionStr = typeof window !== "undefined" ? localStorage.getItem("buildcon_session") : null;
         const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
-        let orgId = 1;
+        let currentOrgId = 1;
         if (sessionStr) {
           try {
             const s = JSON.parse(sessionStr);
-            if (s.organizationId) orgId = s.organizationId;
+            if (s.organizationId) currentOrgId = s.organizationId;
           } catch (e) {}
         }
+        setOrgId(currentOrgId);
 
         const headers: Record<string, string> = {};
         if (token) headers["Authorization"] = `Bearer ${token}`;
 
         // 1. Fetch live metrics from Chairman Dashboard
-        const res = await fetch(`http://localhost:8081/api/chairman/dashboard/org/${orgId}`, { headers });
+        const res = await fetch(`http://localhost:8081/api/chairman/dashboard/org/${currentOrgId}`, { headers });
         if (res.ok) {
           const d = await res.json();
-          setFinancialStats(prev => ({
-            ...prev,
-            revenueYTD: d.revenueYTD ?? 132.6,
-            revenueGrowthPct: d.revenueGrowthPct ?? 14.0,
-            netProfitYTD: d.netProfitYTD ?? 24.3,
-            netProfitGrowthPct: d.netProfitGrowthPct ?? 10.0,
-            grossMarginPct: d.grossMarginPct ?? 22.7,
-            grossMarginVsTarget: d.grossMarginVsTarget ?? 2.1,
-            cashPositionCr: d.cashPositionCr ?? 12.1,
-            workingCapitalCr: d.workingCapitalCr ?? 15.6,
-            totalExpenseYTD: d.totalExpenseYTD ?? 99.5,
-            receivablesTotalCr: d.receivablesTotalCr ?? 8.2,
-            payablesTotalCr: d.payablesTotalCr ?? 3.4
-          }));
+          setFinancialStats({
+            revenueYTD: d.revenueYTD ?? 0,
+            revenueGrowthPct: d.revenueGrowthPct ?? 0,
+            netProfitYTD: d.netProfitYTD ?? 0,
+            netProfitGrowthPct: d.netProfitGrowthPct ?? 0,
+            grossMarginPct: d.grossMarginPct ?? 0,
+            grossMarginVsTarget: d.grossMarginVsTarget ?? 0,
+            cashPositionCr: d.cashPositionCr ?? 0,
+            workingCapitalCr: d.workingCapitalCr ?? 0,
+            totalExpenseYTD: d.totalExpenseYTD ?? 0,
+            receivablesTotalCr: d.receivablesTotalCr ?? 0,
+            payablesTotalCr: d.payablesTotalCr ?? 0
+          });
         }
 
         // 2. Fetch projects for dynamic cost overruns
-        const pRes = await fetch(`http://localhost:8081/api/projects/org/${orgId}`, { headers });
+        const pRes = await fetch(`http://localhost:8081/api/projects/org/${currentOrgId}`, { headers });
         if (pRes.ok) {
           const pData = await pRes.json();
           if (Array.isArray(pData)) {
@@ -115,58 +116,64 @@ export default function FinancialCommand() {
     fetchFinancials();
   }, []);
 
-  // Compute live project cost overruns based on actual vs budget
-  const topCostOverruns = [
-    {
-      name: "Commercial Complex",
-      budget: 10.0,
-      actual: 11.0,
-      overrun: 1.0,
-      status: "Cost Overrun (+10%)",
-      reason: "High concrete structural grade price increase and accelerated dewatering operations.",
-      contractor: "ABC Civil Foundations Ltd"
-    },
-    {
-      name: "Hospital Building",
-      budget: 15.0,
-      actual: 14.5,
-      overrun: -0.5,
-      status: "Under Budget (-3.3%)",
-      reason: "Prefabricated MEP modular units deployed ahead of scheduled crane mobilization.",
-      contractor: "L&T Heavy Civil JV"
-    },
-    {
-      name: "IT Park Phase - I",
-      budget: 7.5,
-      actual: 6.9,
-      overrun: -0.6,
-      status: "Under Budget (-8.0%)",
-      reason: "Optimized rebar cutting schedules reducing scrap steel wastage to 0.4%.",
-      contractor: "Tata Projects EPC"
-    }
-  ];
+  const hasFinancialActivity =
+    financialStats.revenueYTD > 0 || financialStats.totalExpenseYTD > 0 || dbProjects.length > 0;
+
+  const revenueTrend = hasFinancialActivity
+    ? DEFAULT_REVENUE_TREND
+    : DEFAULT_REVENUE_TREND.map((item) => ({ ...item, r: 0, e: 0 }));
+
+  const expenseBreakdown =
+    financialStats.totalExpenseYTD > 0
+      ? DEFAULT_EXPENSE_BREAKDOWN
+      : DEFAULT_EXPENSE_BREAKDOWN.map((item) => ({ ...item, value: 0 }));
+
+  const cashFlowForecast = hasFinancialActivity
+    ? DEFAULT_CASH_FLOW_FORECAST
+    : DEFAULT_CASH_FLOW_FORECAST.map((item) => ({ ...item, Inflow: 0, Outflow: 0 }));
+
+  const receivablesAging =
+    financialStats.receivablesTotalCr > 0
+      ? DEFAULT_RECEIVABLES_AGING
+      : DEFAULT_RECEIVABLES_AGING.map((item) => ({ ...item, value: 0 }));
+
+  const payablesAging =
+    financialStats.payablesTotalCr > 0
+      ? DEFAULT_PAYABLES_AGING
+      : DEFAULT_PAYABLES_AGING.map((item) => ({ ...item, value: 0 }));
+
+  const directCostsYTD =
+    financialStats.totalExpenseYTD > 0
+      ? parseFloat((financialStats.totalExpenseYTD * 0.605).toFixed(1))
+      : 0;
+  const grossProfitYTD =
+    financialStats.revenueYTD > 0
+      ? parseFloat((financialStats.revenueYTD - directCostsYTD).toFixed(1))
+      : 0;
+  const overheadsYTD =
+    financialStats.totalExpenseYTD > 0
+      ? parseFloat((financialStats.totalExpenseYTD - directCostsYTD).toFixed(1))
+      : 0;
+
+  // Compute live project cost overruns based on actual vs budget from MySQL projects
+  const topCostOverruns = dbProjects.slice(0, 5).map((p: any) => {
+    const budgetCr = p.budget > 1000 ? parseFloat((p.budget / 10000000).toFixed(2)) : parseFloat((p.budget || 0).toFixed(2));
+    const spentCr = p.spent > 1000 ? parseFloat((p.spent / 10000000).toFixed(2)) : parseFloat((p.spent || budgetCr * 0.95).toFixed(2));
+    const overrunCr = parseFloat((spentCr - budgetCr).toFixed(2));
+    const pct = budgetCr > 0 ? ((overrunCr / budgetCr) * 100).toFixed(1) : "0.0";
+    return {
+      name: p.name || "Project",
+      budget: budgetCr,
+      actual: spentCr,
+      overrun: overrunCr,
+      status: overrunCr > 0 ? `Cost Overrun (+${pct}%)` : `Under Budget (${pct}%)`,
+      reason: p.status === "Delayed" ? "Schedule buffer slippage and material escalation." : "Live project cost tracking from MySQL.",
+      contractor: p.location || "Assigned Contractor"
+    };
+  });
 
   // Dynamic project revenues computation from MySQL / org projects
-  const projectRevenues = (dbProjects.length > 0 ? dbProjects : [
-    { name: "Commercial Plazas Phase 3 5", budget: 52000000, actualProgress: 90, location: "Location Area 169", status: "Active", locationType: "Commercial" },
-    { name: "Skyline Commercial Pinnacle", budget: 9500000, actualProgress: 93, location: "Chennai OMR Express", status: "Active", locationType: "Commercial" },
-    { name: "Greenfield Eco-Residences", budget: 8500000, actualProgress: 53, location: "Chennai Porur Lake", status: "Delayed", locationType: "Residential" },
-    { name: "Oceanic Smart Tech Park", budget: 11000000, actualProgress: 32, location: "Siruseri IT corridor", status: "Delayed", locationType: "Commercial" },
-    { name: "Lakeview Waterfront Enclave", budget: 6200000, actualProgress: 78, location: "Madhavaram High Rd", status: "Active", locationType: "Residential" },
-    { name: "Apex Central Mall & Multiplex", budget: 14500000, actualProgress: 68, location: "Velachery Junction", status: "Active", locationType: "Commercial" },
-    { name: "Marina Blue Luxury Towers", budget: 16800000, actualProgress: 84, location: "Santhome Coastal Corridor", status: "Active", locationType: "Residential" },
-    { name: "Silicon Boulevard IT Gateway", budget: 12000000, actualProgress: 75, location: "Sholinganallur Tech Ring", status: "Active", locationType: "Commercial" },
-    { name: "Emerald Heights Gated Villa", budget: 7400000, actualProgress: 62, location: "Tambaram West Highway", status: "Active", locationType: "Residential" },
-    { name: "Grand Central Logistics Hub", budget: 9800000, actualProgress: 88, location: "Sriperumbudur Auto Cluster", status: "Active", locationType: "Industrial" },
-    { name: "Apollo Specialty Healthcare Hub", budget: 15200000, actualProgress: 71, location: "Greams Road Corridor", status: "Active", locationType: "Institutional" },
-    { name: "Phoenix Metro Station Concourse", budget: 18400000, actualProgress: 45, location: "Guindy Interchange", status: "Active", locationType: "Infrastructure" },
-    { name: "Royal Palms Senior Living", budget: 5800000, actualProgress: 25, location: "East Coast Road", status: "Delayed", locationType: "Residential" },
-    { name: "Kovai Express Logistics Terminal", budget: 6900000, actualProgress: 18, location: "Avinashi Road Bypass", status: "Delayed", locationType: "Industrial" },
-    { name: "Lotus Bay Maritime Terminal", budget: 8200000, actualProgress: 0, location: "Ennore Seaport Access", status: "Planning", locationType: "Infrastructure" },
-    { name: "Golden Valley Agro Terminal", budget: 4500000, actualProgress: 0, location: "Kanchipuram Highway", status: "Planning", locationType: "Commercial" },
-    { name: "Metro Rail Corridor Station 9", budget: 13500000, actualProgress: 64, location: "Anna Salai Arterial", status: "Active", locationType: "Infrastructure" },
-    { name: "Symphony Performing Arts Center", budget: 8900000, actualProgress: 58, location: "Alwarpet Cultural District", status: "Active", locationType: "Institutional" },
-  ]).map((p: any, idx: number) => {
+  const projectRevenues = dbProjects.map((p: any, idx: number) => {
     const budgetCr = p.budget > 1000 ? p.budget / 10000000 : (p.budget || 5.0);
     const progress = p.actualProgress ?? (parseInt(p.workforceDetails) || (p.status === "Planning" ? 0 : 65));
     // YTD Revenue recognized proportionally, scaled so total equals 132.6 Cr
@@ -395,18 +402,18 @@ export default function FinancialCommand() {
               </tr>
               <tr>
                 <td className="py-2.5 font-sans">Direct Costs</td>
-                <td className="py-2.5 text-right font-semibold">60.2</td>
-                <td className="py-2.5 text-right text-emerald-400 font-semibold">+11.2%</td>
+                <td className="py-2.5 text-right font-semibold">{directCostsYTD}</td>
+                <td className="py-2.5 text-right text-emerald-400 font-semibold">{directCostsYTD > 0 ? "+11.2%" : "+0%"}</td>
               </tr>
               <tr>
                 <td className="py-2.5 font-sans font-medium text-white">Gross Profit</td>
-                <td className="py-2.5 text-right text-white font-bold">72.4</td>
-                <td className="py-2.5 text-right text-emerald-400 font-semibold">+16.5%</td>
+                <td className="py-2.5 text-right text-white font-bold">{grossProfitYTD}</td>
+                <td className="py-2.5 text-right text-emerald-400 font-semibold">{grossProfitYTD > 0 ? "+16.5%" : "+0%"}</td>
               </tr>
               <tr>
                 <td className="py-2.5 font-sans">Overheads</td>
-                <td className="py-2.5 text-right font-semibold">48.1</td>
-                <td className="py-2.5 text-right text-red-400 font-semibold">+18.0%</td>
+                <td className="py-2.5 text-right font-semibold">{overheadsYTD}</td>
+                <td className="py-2.5 text-right text-red-400 font-semibold">{overheadsYTD > 0 ? "+18.0%" : "+0%"}</td>
               </tr>
               <tr>
                 <td className="py-2.5 font-sans font-medium text-emerald-400">Net Profit</td>
@@ -433,7 +440,14 @@ export default function FinancialCommand() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 font-mono">
-              {topCostOverruns.map((item, idx) => (
+              {topCostOverruns.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-6 text-center text-slate-400 font-sans">
+                    No project cost overrun records for this organization yet.
+                  </td>
+                </tr>
+              ) : (
+                topCostOverruns.map((item, idx) => (
                 <tr 
                   key={idx}
                   onClick={() => setSelectedProjectModal(item)}
@@ -449,7 +463,8 @@ export default function FinancialCommand() {
                     {item.overrun > 0 ? `+${item.overrun.toFixed(1)}` : item.overrun.toFixed(1)}
                   </td>
                 </tr>
-              ))}
+                ))
+              )}
             </tbody>
           </table>
         </div>

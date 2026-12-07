@@ -38,8 +38,8 @@ const INITIAL_EMPLOYEES: Employee[] = [
 ];
 
 export default function WorkforceAnalysis() {
-  const [depts, setDepts] = useState<Department[]>(INITIAL_DEPARTMENTS);
-  const [employees, setEmployees] = useState<Employee[]>(INITIAL_EMPLOYEES);
+  const [depts, setDepts] = useState<Department[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [workforceOverview, setWorkforceOverview] = useState<any>(null);
 
   const [attendanceRecords, setAttendanceRecords] = useState<any[]>([]);
@@ -107,7 +107,7 @@ export default function WorkforceAnalysis() {
     fetch(`http://localhost:8081/api/hr-manager/employees/org/${orgId}`, { headers })
       .then(res => res.json())
       .then(data => {
-        if (Array.isArray(data) && data.length > 0) {
+        if (Array.isArray(data)) {
           const mapped = data.map((item: any) => ({
             name: item.name || "Unknown",
             role: item.role || "Staff",
@@ -115,6 +115,23 @@ export default function WorkforceAnalysis() {
             status: item.status || "Active"
           }));
           setEmployees(mapped);
+          if (mapped.length > 0) {
+            const deptMap = new Map<string, Department>();
+            mapped.forEach((emp) => {
+              const existing = deptMap.get(emp.dept);
+              if (existing) {
+                existing.headcount = (existing.headcount || 0) + 1;
+              } else {
+                deptMap.set(emp.dept, { dept: emp.dept, score: 90, manager: emp.name, headcount: 1, openPositions: 0 });
+              }
+            });
+            setDepts(Array.from(deptMap.values()));
+          } else if (orgId === 1) {
+            setDepts(INITIAL_DEPARTMENTS);
+            setEmployees(INITIAL_EMPLOYEES);
+          } else {
+            setDepts([]);
+          }
         }
       })
       .catch(err => console.error("Error loading employees registry:", err));
@@ -184,18 +201,27 @@ export default function WorkforceAnalysis() {
   };
 
   // Safe metrics resolution
-  const totalEmployees = workforceOverview?.totalWorkforce || 219;
-  const staffPayroll = workforceOverview?.staffHeadcount || 71;
-  const siteWorkers = workforceOverview?.siteWorkers || 420;
-  const capacityPct = ((siteWorkers / 460) * 100).toFixed(1);
+  const totalEmployees = workforceOverview?.totalWorkforce ?? 0;
+  const staffPayroll = workforceOverview?.staffHeadcount ?? 0;
+  const siteWorkers = workforceOverview?.siteWorkers ?? 0;
+  const capacityPct = siteWorkers > 0 ? ((siteWorkers / 460) * 100).toFixed(1) : "0.0";
 
   const getEmployeeDistribution = () => {
+    const hc: Array<{ group: string; count: number }> = workforceOverview?.headcountData || [];
+    const colors = ["#8B5CF6", "#3B82F6", "#EC4899", "#10B981", "#64748B"];
+    if (hc.length > 0) {
+      return hc.map((item, idx) => ({
+        name: item.group,
+        value: item.count || 0,
+        color: colors[idx % colors.length],
+      }));
+    }
     return [
-      { name: "Management", value: 15, color: "#8B5CF6" },
-      { name: "Engineers", value: 41, color: "#3B82F6" },
-      { name: "Site Supervisors", value: 31, color: "#EC4899" },
-      { name: "Skilled Workers", value: 100, color: "#10B981" },
-      { name: "Others", value: 32, color: "#64748B" },
+      { name: "Engineers", value: 0, color: "#3B82F6" },
+      { name: "Supervisors", value: 0, color: "#EC4899" },
+      { name: "HR Staff", value: 0, color: "#8B5CF6" },
+      { name: "Finance Staff", value: 0, color: "#64748B" },
+      { name: "Workers", value: 0, color: "#10B981" },
     ];
   };
 
@@ -359,8 +385,8 @@ export default function WorkforceAnalysis() {
             <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Attrition Rate</span>
             <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
-          <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">3.2%</div>
-          <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-1">↓ 0.3% vs last quarter</div>
+          <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{totalEmployees > 0 ? "3.2%" : "0.0%"}</div>
+          <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-1">{totalEmployees > 0 ? "↓ 0.3% vs last quarter" : "No attrition data"}</div>
         </div>
 
         {/* Productivity Score */}
@@ -372,8 +398,8 @@ export default function WorkforceAnalysis() {
             <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Productivity Score</span>
             <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
-          <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">89%</div>
-          <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-1">↑ 1.5% vs target</div>
+          <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{totalEmployees > 0 ? "89%" : "0%"}</div>
+          <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-1">{totalEmployees > 0 ? "↑ 1.5% vs target" : "Awaiting site logs"}</div>
         </div>
 
         {/* Training Hours */}
@@ -385,8 +411,8 @@ export default function WorkforceAnalysis() {
             <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Training Hours (YTD)</span>
             <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
-          <div className="text-2xl font-bold text-violet-600 dark:text-violet-400 mt-1">1,250</div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">15 courses active</div>
+          <div className="text-2xl font-bold text-violet-600 dark:text-violet-400 mt-1">{totalEmployees > 0 ? "1,250" : "0"}</div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{totalEmployees > 0 ? "15 courses active" : "0 courses active"}</div>
         </div>
       </div>
 
@@ -521,9 +547,13 @@ export default function WorkforceAnalysis() {
                 className="p-6 bg-slate-50 dark:bg-[#0E1726]/30 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl text-center space-y-2 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/40 transition-colors"
               >
                 <p className="text-xs text-slate-700 dark:text-slate-300">
-                  Subcontractor attendance check-in for <span className="text-blue-600 dark:text-blue-400 font-bold">{selectedDate}</span>. Click to view detailed project-wise site rosters.
+                  {siteWorkers > 0
+                    ? <>Subcontractor attendance check-in for <span className="text-blue-600 dark:text-blue-400 font-bold">{selectedDate}</span>. Click to view detailed project-wise site rosters.</>
+                    : <>No labour attendance check-ins recorded for <span className="text-blue-600 dark:text-blue-400 font-bold">{selectedDate}</span>.</>}
                 </p>
-                <p className="text-[11px] text-slate-500">Normal operations base load estimate: Masons: 120, Carpenters: 95, General Labor: 177 (Total Deployed: 392)</p>
+                {siteWorkers > 0 && (
+                  <p className="text-[11px] text-slate-500">Normal operations base load estimate: Masons: 120, Carpenters: 95, General Labor: 177 (Total Deployed: 392)</p>
+                )}
               </div>
             );
           }
@@ -581,18 +611,26 @@ export default function WorkforceAnalysis() {
             <h3 className="text-sm font-semibold">Workforce Alerts</h3>
           </div>
           <ul className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
-            <li className="flex items-start gap-2.5">
-              <span className="mt-1 h-1.5 w-1.5 bg-red-500 rounded-full shrink-0"></span>
-              <span>Labour strength is <strong className="text-red-700 dark:text-red-400 font-bold">40 below requirement</strong> at the Commercial Complex site.</span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <span className="mt-1 h-1.5 w-1.5 bg-amber-500 rounded-full shrink-0"></span>
-              <span>2 key employees have pending safety training certification renewals due this month.</span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <span className="mt-1 h-1.5 w-1.5 bg-emerald-600 rounded-full shrink-0"></span>
-              <span>Attrition rate remains stable within the acceptable standard limits.</span>
-            </li>
+            {totalEmployees > 0 || siteWorkers > 0 ? (
+              <>
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-1 h-1.5 w-1.5 bg-red-500 rounded-full shrink-0"></span>
+                  <span>Labour strength is <strong className="text-red-700 dark:text-red-400 font-bold">40 below requirement</strong> at the Commercial Complex site.</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-1 h-1.5 w-1.5 bg-amber-500 rounded-full shrink-0"></span>
+                  <span>2 key employees have pending safety training certification renewals due this month.</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-1 h-1.5 w-1.5 bg-emerald-600 rounded-full shrink-0"></span>
+                  <span>Attrition rate remains stable within the acceptable standard limits.</span>
+                </li>
+              </>
+            ) : (
+              <li className="text-slate-500 dark:text-slate-400">
+                No workforce alerts yet. Alerts will appear once staff or labour attendance records are added for this organization.
+              </li>
+            )}
           </ul>
         </div>
       </div>

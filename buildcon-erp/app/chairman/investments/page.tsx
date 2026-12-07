@@ -148,24 +148,24 @@ const DEFAULT_PROJECT_INVESTMENTS: InvestmentItem[] = [
 
 export default function InvestmentTracker() {
   const [stats, setStats] = useState({
-    totalInvestmentValue: 21.5,
-    totalInvestmentValueStr: "₹ 21.5 Cr",
-    managedCapitalSub: "Managed capital",
-    activePortfolios: 8,
-    assetClassesCount: 5,
-    activePortfoliosSub: "Across 5 asset classes",
-    totalReturnsYTD: 4.2,
-    totalReturnsStr: "₹ 4.2 Cr",
-    returnsGrowthPct: 12.3,
-    returnsSub: "↑ 12.3% vs last quarter",
-    roiYTD: 14.7,
+    totalInvestmentValue: 0,
+    totalInvestmentValueStr: "₹ 0.0 Cr",
+    managedCapitalSub: "No capital entries yet",
+    activePortfolios: 0,
+    assetClassesCount: 0,
+    activePortfoliosSub: "Across 0 asset classes",
+    totalReturnsYTD: 0,
+    totalReturnsStr: "₹ 0.0 Cr",
+    returnsGrowthPct: 0,
+    returnsSub: "0% vs last quarter",
+    roiYTD: 0,
     targetRoi: 12.0,
     roiSub: "Target: 12.0%"
   });
 
-  const [portfolioBreakdown, setPortfolioBreakdown] = useState(DEFAULT_PORTFOLIO_BREAKDOWN);
-  const [performanceTrend, setPerformanceTrend] = useState(DEFAULT_PERFORMANCE_TREND);
-  const [projectInvestments, setProjectInvestments] = useState<InvestmentItem[]>(DEFAULT_PROJECT_INVESTMENTS);
+  const [portfolioBreakdown, setPortfolioBreakdown] = useState<Array<{ name: string; value: number; color: string }>>([]);
+  const [performanceTrend, setPerformanceTrend] = useState<Array<{ q: string; roi: number; benchmark: number }>>([]);
+  const [projectInvestments, setProjectInvestments] = useState<InvestmentItem[]>([]);
 
   // Modal State for Project-Wise Detailed View
   const [activeModal, setActiveModal] = useState<"TOTAL_VALUE" | "PORTFOLIOS" | "RETURNS" | "ROI" | "PORTFOLIO_PIE" | null>(null);
@@ -192,29 +192,23 @@ export default function InvestmentTracker() {
         const data = await res.json();
         if (data) {
           setStats({
-            totalInvestmentValue: data.totalInvestmentValue ?? 21.5,
-            totalInvestmentValueStr: data.totalInvestmentValueStr ?? "₹ 21.5 Cr",
-            managedCapitalSub: data.managedCapitalSub ?? "Managed capital",
-            activePortfolios: data.activePortfolios ?? 8,
-            assetClassesCount: data.assetClassesCount ?? 5,
-            activePortfoliosSub: data.activePortfoliosSub ?? "Across 5 asset classes",
-            totalReturnsYTD: data.totalReturnsYTD ?? 4.2,
-            totalReturnsStr: data.totalReturnsStr ?? "₹ 4.2 Cr",
-            returnsGrowthPct: data.returnsGrowthPct ?? 12.3,
-            returnsSub: data.returnsSub ?? "↑ 12.3% vs last quarter",
-            roiYTD: data.roiYTD ?? 14.7,
+            totalInvestmentValue: data.totalInvestmentValue ?? 0,
+            totalInvestmentValueStr: data.totalInvestmentValueStr ?? "₹ 0.0 Cr",
+            managedCapitalSub: data.managedCapitalSub ?? "No capital entries yet",
+            activePortfolios: data.activePortfolios ?? 0,
+            assetClassesCount: data.assetClassesCount ?? 0,
+            activePortfoliosSub: data.activePortfoliosSub ?? "Across 0 asset classes",
+            totalReturnsYTD: data.totalReturnsYTD ?? 0,
+            totalReturnsStr: data.totalReturnsStr ?? "₹ 0.0 Cr",
+            returnsGrowthPct: data.returnsGrowthPct ?? 0,
+            returnsSub: data.returnsSub ?? "0% vs last quarter",
+            roiYTD: data.roiYTD ?? 0,
             targetRoi: data.targetRoi ?? 12.0,
             roiSub: data.roiSub ?? "Target: 12.0%"
           });
-          if (data.portfolioBreakdown && data.portfolioBreakdown.length > 0) {
-            setPortfolioBreakdown(data.portfolioBreakdown);
-          }
-          if (data.performanceTrend && data.performanceTrend.length > 0) {
-            setPerformanceTrend(data.performanceTrend);
-          }
-          if (data.projectWiseInvestments && data.projectWiseInvestments.length > 0) {
-            setProjectInvestments(data.projectWiseInvestments);
-          }
+          setPortfolioBreakdown(Array.isArray(data.portfolioBreakdown) ? data.portfolioBreakdown : []);
+          setPerformanceTrend(Array.isArray(data.performanceTrend) ? data.performanceTrend : []);
+          setProjectInvestments(Array.isArray(data.projectWiseInvestments) ? data.projectWiseInvestments : []);
         }
       }
     } catch (e) {

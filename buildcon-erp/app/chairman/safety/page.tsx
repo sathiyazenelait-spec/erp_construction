@@ -61,22 +61,22 @@ const DEFAULT_PROJECT_SAFETY: SafetyProjectItem[] = [
 
 export default function SafetyCenter() {
   const [safetyStats, setSafetyStats] = useState({
-    safetyScore: 96,
-    safetyGrade: "Excellent",
-    safetyScoreSub: "↑ 91% in Jan",
-    totalSites: 18,
-    totalSitesSub: "Audits complete",
-    daysWithoutIncident: 112,
-    daysWithoutIncidentSub: "Record: 180 Days",
-    minorIncidents: 2,
-    minorIncidentsSub: "No lost time",
+    safetyScore: 0,
+    safetyGrade: "N/A",
+    safetyScoreSub: "No active sites",
+    totalSites: 0,
+    totalSitesSub: "No audits yet",
+    daysWithoutIncident: 0,
+    daysWithoutIncidentSub: "No records yet",
+    minorIncidents: 0,
+    minorIncidentsSub: "No records yet",
     majorIncidents: 0,
-    majorIncidentsSub: "Zero-accident target met"
+    majorIncidentsSub: "No records yet"
   });
 
-  const [safetyTrend, setSafetyTrend] = useState(DEFAULT_SAFETY_TREND);
-  const [incidentOverview, setIncidentOverview] = useState(DEFAULT_INCIDENT_OVERVIEW);
-  const [projectWiseSafety, setProjectWiseSafety] = useState<SafetyProjectItem[]>(DEFAULT_PROJECT_SAFETY);
+  const [safetyTrend, setSafetyTrend] = useState<Array<{ m: string; rating: number }>>([]);
+  const [incidentOverview, setIncidentOverview] = useState<Array<{ name: string; value: number; color: string }>>([]);
+  const [projectWiseSafety, setProjectWiseSafety] = useState<SafetyProjectItem[]>([]);
 
   // Modal State for Project-Wise Detailed View
   const [activeSafetyModal, setActiveSafetyModal] = useState<"SAFETY_SCORE" | "TOTAL_SITES" | "DAYS_NO_INCIDENT" | "MINOR_INCIDENTS" | "MAJOR_INCIDENTS" | null>(null);
@@ -103,27 +103,21 @@ export default function SafetyCenter() {
         const data = await res.json();
         if (data) {
           setSafetyStats({
-            safetyScore: data.safetyScore ?? 96,
-            safetyGrade: data.safetyGrade ?? "Excellent",
-            safetyScoreSub: data.safetyScoreSub ?? "↑ 91% in Jan",
-            totalSites: data.totalSites ?? 18,
-            totalSitesSub: data.totalSitesSub ?? "Audits complete",
-            daysWithoutIncident: data.daysWithoutIncident ?? 112,
-            daysWithoutIncidentSub: data.daysWithoutIncidentSub ?? "Record: 180 Days",
-            minorIncidents: data.minorIncidents ?? 2,
-            minorIncidentsSub: data.minorIncidentsSub ?? "No lost time",
+            safetyScore: data.safetyScore ?? 0,
+            safetyGrade: data.safetyGrade ?? "N/A",
+            safetyScoreSub: data.safetyScoreSub ?? "No active sites",
+            totalSites: data.totalSites ?? 0,
+            totalSitesSub: data.totalSitesSub ?? "No audits yet",
+            daysWithoutIncident: data.daysWithoutIncident ?? 0,
+            daysWithoutIncidentSub: data.daysWithoutIncidentSub ?? "No records yet",
+            minorIncidents: data.minorIncidents ?? 0,
+            minorIncidentsSub: data.minorIncidentsSub ?? "No records yet",
             majorIncidents: data.majorIncidents ?? 0,
-            majorIncidentsSub: data.majorIncidentsSub ?? "Zero-accident target met"
+            majorIncidentsSub: data.majorIncidentsSub ?? "No records yet"
           });
-          if (data.safetyTrend && data.safetyTrend.length > 0) {
-            setSafetyTrend(data.safetyTrend);
-          }
-          if (data.incidentOverview && data.incidentOverview.length > 0) {
-            setIncidentOverview(data.incidentOverview);
-          }
-          if (data.projectWiseSafety && data.projectWiseSafety.length > 0) {
-            setProjectWiseSafety(data.projectWiseSafety);
-          }
+          setSafetyTrend(Array.isArray(data.safetyTrend) ? data.safetyTrend : []);
+          setIncidentOverview(Array.isArray(data.incidentOverview) ? data.incidentOverview : []);
+          setProjectWiseSafety(Array.isArray(data.projectWiseSafety) ? data.projectWiseSafety : []);
         }
       }
     } catch (e) {
@@ -258,7 +252,7 @@ export default function SafetyCenter() {
         <div className="bg-[#111A2E] border border-slate-800 rounded-xl p-5 lg:col-span-2">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-sm font-semibold text-slate-200">Safety Score Trend (Monthly Audit Aggregates)</h3>
-            <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded font-mono">● 96% Average Target</span>
+            <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded font-mono">● {safetyStats.safetyScore}% Average Target</span>
           </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
@@ -274,7 +268,7 @@ export default function SafetyCenter() {
 
         {/* Incidents overview donut */}
         <div className="bg-[#111A2E] border border-slate-800 rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-slate-200 mb-4">Incidents Overview (18 Construction Sites)</h3>
+          <h3 className="text-sm font-semibold text-slate-200 mb-4">Incidents Overview ({safetyStats.totalSites} Construction Sites)</h3>
           <div className="flex items-center justify-around h-48">
             <div className="h-32 w-32 relative">
               <ResponsiveContainer width="100%" height="100%">
@@ -287,7 +281,9 @@ export default function SafetyCenter() {
                 </PieChart>
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-lg font-bold text-white font-mono">10</span>
+                <span className="text-lg font-bold text-white font-mono">
+                  {incidentOverview.reduce((acc, item) => acc + (item.value || 0), 0)}
+                </span>
                 <span className="text-[8px] text-slate-400">Total Cases</span>
               </div>
             </div>
@@ -314,7 +310,7 @@ export default function SafetyCenter() {
               onClick={() => setActiveSafetyModal("TOTAL_SITES")}
               className="text-[11px] text-blue-400 hover:text-blue-300 font-bold transition flex items-center gap-1 cursor-pointer"
             >
-              <span>View All 18 Sites</span>
+              <span>View All {safetyStats.totalSites} Sites</span>
               <span className="font-mono">→</span>
             </button>
           </div>
@@ -329,22 +325,30 @@ export default function SafetyCenter() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 font-mono">
-                {projectWiseSafety.slice(0, 5).map((item) => (
-                  <tr 
-                    key={item.id} 
-                    onClick={() => setActiveSafetyModal("TOTAL_SITES")}
-                    className="hover:bg-slate-800/40 cursor-pointer transition-colors"
-                  >
-                    <td className="py-2.5 font-medium text-white font-sans">{item.projectName}</td>
-                    <td className="py-2.5 text-slate-400">{item.lastAuditDate}</td>
-                    <td className={`py-2.5 text-right font-bold ${item.safetyScore >= 95 ? "text-emerald-400" : "text-yellow-400"}`}>{item.safetyScore}%</td>
-                    <td className="py-2.5 text-right">
-                      <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[9px] font-bold">
-                        {item.status}
-                      </span>
+                {projectWiseSafety.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-6 text-center text-slate-400 font-sans">
+                      No site safety audits recorded for this organization yet.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  projectWiseSafety.slice(0, 5).map((item) => (
+                    <tr 
+                      key={item.id} 
+                      onClick={() => setActiveSafetyModal("TOTAL_SITES")}
+                      className="hover:bg-slate-800/40 cursor-pointer transition-colors"
+                    >
+                      <td className="py-2.5 font-medium text-white font-sans">{item.projectName}</td>
+                      <td className="py-2.5 text-slate-400">{item.lastAuditDate}</td>
+                      <td className={`py-2.5 text-right font-bold ${item.safetyScore >= 95 ? "text-emerald-400" : "text-yellow-400"}`}>{item.safetyScore}%</td>
+                      <td className="py-2.5 text-right">
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[9px] font-bold">
+                          {item.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -367,15 +371,15 @@ export default function SafetyCenter() {
           <div className="mt-4 pt-3 border-t border-red-900/40 flex justify-between text-xs">
             <div>
               <div className="text-slate-400 text-[10px]">HSE Risk Level</div>
-              <div className="text-red-400 font-bold">Guarded</div>
+              <div className="text-red-400 font-bold">{safetyStats.totalSites > 0 ? "Guarded" : "N/A"}</div>
             </div>
             <div>
               <div className="text-slate-400 text-[10px]">PPE Compliance</div>
-              <div className="text-emerald-400 font-bold font-mono">98.4%</div>
+              <div className="text-emerald-400 font-bold font-mono">{safetyStats.totalSites > 0 ? "98.4%" : "0%"}</div>
             </div>
             <div>
               <div className="text-slate-400 text-[10px]">Audits Complete</div>
-              <div className="text-blue-400 font-bold font-mono">18 / 18</div>
+              <div className="text-blue-400 font-bold font-mono">{safetyStats.totalSites} / {safetyStats.totalSites}</div>
             </div>
           </div>
         </div>

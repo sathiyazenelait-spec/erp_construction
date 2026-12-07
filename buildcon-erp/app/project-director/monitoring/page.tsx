@@ -43,8 +43,8 @@ const FALLBACK_MONITORED_PROJECTS: MonitoredProject[] = [
 ];
 
 export default function ProjectMonitoring() {
-  const [projectsList, setProjectsList] = useState<MonitoredProject[]>(FALLBACK_MONITORED_PROJECTS);
-  const [orgName, setOrgName] = useState<string>("BuildWell Constructions Ltd");
+  const [projectsList, setProjectsList] = useState<MonitoredProject[]>([]);
+  const [orgName, setOrgName] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState<"ALL" | "On Track" | "Delayed" | "Critical">("ALL");
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
@@ -117,14 +117,10 @@ export default function ProjectMonitoring() {
         } catch (e) {}
       }
 
-      if (loaded.length > 0) {
-        setProjectsList(loaded);
-      } else {
-        setProjectsList(FALLBACK_MONITORED_PROJECTS);
-      }
+      setProjectsList(loaded);
     } catch (err) {
       console.error("Error loading project monitoring data:", err);
-      setProjectsList(FALLBACK_MONITORED_PROJECTS);
+      setProjectsList([]);
     } finally {
       setLoading(false);
     }

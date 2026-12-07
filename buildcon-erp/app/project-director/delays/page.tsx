@@ -27,8 +27,8 @@ const FALLBACK_DELAYED: DelayProject[] = [
 ];
 
 export default function DelayManagement() {
-  const [delayedProjects, setDelayedProjects] = useState<DelayProject[]>(FALLBACK_DELAYED);
-  const [orgName, setOrgName] = useState<string>("BuildWell Constructions Ltd");
+  const [delayedProjects, setDelayedProjects] = useState<DelayProject[]>([]);
+  const [orgName, setOrgName] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
   const [activeModal, setActiveModal] = useState<"DELAYED" | "TOTAL_DAYS" | "CRITICAL" | "AVG" | null>(null);
@@ -57,24 +57,22 @@ export default function DelayManagement() {
       if (pRes.status === "fulfilled" && pRes.value.ok) {
         try {
           const data = await pRes.value.json();
-          if (Array.isArray(data) && data.length > 0) {
+          if (Array.isArray(data)) {
             const delayOnly = data.filter((p: any) => {
               const st = (p.status || "").toLowerCase();
               return st.includes("delay") || st.includes("crit") || st.includes("reject") || st.includes("susp");
             });
 
-            if (delayOnly.length > 0) {
-              setDelayedProjects(delayOnly.map((p: any, idx: number) => ({
-                id: p.id || idx + 1,
-                name: p.name,
-                delayDays: 15 + (idx * 6),
-                reason: idx % 3 === 0 ? "Material Delivery Lag" : idx % 3 === 1 ? "Design Changes" : "Permit Clearance",
-                location: p.location || "Tamil Nadu",
-                budget: p.budget,
-                actualProgress: p.actualProgress || 40,
-                status: p.status
-              })));
-            }
+            setDelayedProjects(delayOnly.map((p: any, idx: number) => ({
+              id: p.id || idx + 1,
+              name: p.name,
+              delayDays: 15 + (idx * 6),
+              reason: idx % 3 === 0 ? "Material Delivery Lag" : idx % 3 === 1 ? "Design Changes" : "Permit Clearance",
+              location: p.location || "Tamil Nadu",
+              budget: p.budget,
+              actualProgress: p.actualProgress || 40,
+              status: p.status
+            })));
           }
         } catch (e) {}
       }

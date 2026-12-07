@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { getSession } from "@/lib/auth";
 import {
   Scale, AlertTriangle, CheckCircle, Clock, ShieldCheck,
   FileText, Plus, Search, Filter, ArrowLeft, RefreshCw,
@@ -98,7 +99,7 @@ const DEFAULT_COMPLIANCE: ComplianceRecord[] = [
 
 export default function CompliancePage() {
   const router = useRouter();
-  const [records, setRecords] = useState<ComplianceRecord[]>(DEFAULT_COMPLIANCE);
+  const [records, setRecords] = useState<ComplianceRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
@@ -124,15 +125,14 @@ export default function CompliancePage() {
   const fetchCompliance = async () => {
     try {
       setLoading(true);
-      const res = await fetch("http://localhost:8081/api/compliance/org/1");
+      const orgId = getSession()?.organizationId || 1;
+      const res = await fetch(`http://localhost:8081/api/compliance/org/${orgId}`);
       if (res.ok) {
         const data = await res.json();
-        if (data.records && Array.isArray(data.records)) {
-          setRecords(data.records);
-        }
+        setRecords(Array.isArray(data?.records) ? data.records : []);
       }
     } catch {
-      // Fallback to default
+      setRecords([]);
     } finally {
       setLoading(false);
     }

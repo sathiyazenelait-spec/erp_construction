@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
 import { TimeGreeting } from "@/components/TimeGreeting";
+import OrganizationLogo, { OrganizationName } from "@/components/OrganizationLogo";
+import { HeaderFilterButton, HeaderNotificationBell } from "@/components/HeaderControls";
 
 export interface NavItem {
   href: string;
@@ -69,12 +71,10 @@ export default function HRManagerLayout({ children }: { children: React.ReactNod
         <aside className="w-64 shrink-0 bg-[#0F182A] border-r border-slate-800 flex flex-col justify-between">
           <div>
             <div className="p-5 border-b border-slate-800 flex items-center gap-3">
-              <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-500 grid place-items-center shadow-lg shadow-emerald-500/20">
-                <Building2 className="h-5 w-5 text-slate-950 font-bold" />
-               </div>
+              <OrganizationLogo />
               <div>
-                <div className="font-bold text-white tracking-wide">BuildWell</div>
-                <div className="text-[10px] text-slate-400 font-semibold tracking-widest uppercase">Constructions</div>
+                <div className="font-bold text-white tracking-wide"><OrganizationName fallback="BuildWell" /></div>
+                <div className="text-[10px] text-slate-400 font-semibold tracking-widest uppercase">Enterprise ERP</div>
               </div>
             </div>
  
@@ -134,12 +134,10 @@ export default function HRManagerLayout({ children }: { children: React.ReactNod
             <div className="flex items-center gap-2">
               <div className="bg-[#111C30] border border-slate-850 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 flex items-center gap-2">
                 <Calendar className="h-3.5 w-3.5 text-emerald-400" />
-                Wednesday, 28 May 2025
+                {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "2-digit", month: "short", year: "numeric" })}
               </div>
-              <button className="relative p-2 rounded-lg bg-[#111C30] border border-slate-850 text-slate-300 hover:bg-slate-800">
-                <Bell className="h-4 w-4" />
-                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500"></span>
-              </button>
+              <HeaderFilterButton />
+              <HeaderNotificationBell />
             </div>
           </header>
 

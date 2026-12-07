@@ -36,7 +36,7 @@ type FinancialModal = "REVENUE" | "PROFIT" | "EXPENSE" | "CASH" | null;
 export default function FinancialOverview() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [projects, setProjects] = useState<any[]>(FALLBACK_PROJECTS);
+  const [projects, setProjects] = useState<any[]>([]);
   const [orgName, setOrgName] = useState("BuildWell Constructions Ltd");
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "DELAYED" | "REJECTED">("ALL");
@@ -82,11 +82,11 @@ export default function FinancialOverview() {
       if (loaded.length > 0) {
         setProjects(loaded);
       } else {
-        setProjects(FALLBACK_PROJECTS);
+        setProjects([]);
       }
     } catch (e) {
       console.error(e);
-      setProjects(FALLBACK_PROJECTS);
+      setProjects([]);
     } finally {
       setLoading(false);
     }

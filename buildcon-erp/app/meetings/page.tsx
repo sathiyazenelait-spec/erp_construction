@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { getSession } from "@/lib/auth";
 import {
   Users, Calendar, Clock, CheckSquare, Square, Plus,
   Search, Filter, ArrowLeft, RefreshCw, AlertCircle, FileText,
@@ -106,11 +107,11 @@ const DEFAULT_ACTIONS: MeetingActionItem[] = [
 
 export default function MeetingsPage() {
   const router = useRouter();
-  const [meetings, setMeetings] = useState<MeetingRecord[]>(DEFAULT_MEETINGS);
-  const [actionItems, setActionItems] = useState<MeetingActionItem[]>(DEFAULT_ACTIONS);
+  const [meetings, setMeetings] = useState<MeetingRecord[]>([]);
+  const [actionItems, setActionItems] = useState<MeetingActionItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<"MEETINGS" | "ACTION_ITEMS">("MEETINGS");
-  const [selectedMeeting, setSelectedMeeting] = useState<MeetingRecord | null>(DEFAULT_MEETINGS[0]);
+  const [selectedMeeting, setSelectedMeeting] = useState<MeetingRecord | null>(null);
   const [showMeetingModal, setShowMeetingModal] = useState(false);
   const [showActionModal, setShowActionModal] = useState(false);
 
@@ -145,19 +146,19 @@ export default function MeetingsPage() {
   const fetchMeetingData = async () => {
     try {
       setLoading(true);
-      const res = await fetch("http://localhost:8081/api/meetings/org/1");
+      const orgId = getSession()?.organizationId || 1;
+      const res = await fetch(`http://localhost:8081/api/meetings/org/${orgId}`);
       if (res.ok) {
         const data = await res.json();
-        if (data.meetings && Array.isArray(data.meetings) && data.meetings.length > 0) {
-          setMeetings(data.meetings);
-          setSelectedMeeting(data.meetings[0]);
-        }
-        if (data.actionItems && Array.isArray(data.actionItems) && data.actionItems.length > 0) {
-          setActionItems(data.actionItems);
-        }
+        const mList = Array.isArray(data?.meetings) ? data.meetings : [];
+        setMeetings(mList);
+        setSelectedMeeting(mList[0] || null);
+        setActionItems(Array.isArray(data?.actionItems) ? data.actionItems : []);
       }
     } catch {
-      // Fallback to default
+      setMeetings([]);
+      setSelectedMeeting(null);
+      setActionItems([]);
     } finally {
       setLoading(false);
     }

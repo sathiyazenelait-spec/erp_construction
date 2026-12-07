@@ -45,6 +45,7 @@ export default function StrategicPlanning() {
   const [goals, setGoals] = useState<StrategicGoal[]>([]);
   const [swotItems, setSwotItems] = useState<SwotItem[]>([]);
   const [initiatives, setInitiatives] = useState<StrategicInitiative[]>([]);
+  const [orgProjects, setOrgProjects] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Auth / session states
@@ -148,6 +149,15 @@ export default function StrategicPlanning() {
         const initData = await initRes.json();
         setInitiatives(initData);
       }
+
+      // Fetch real organization projects from MySQL
+      const projRes = await fetch(`http://localhost:8081/api/projects/org/${orgId || 1}`, { headers });
+      if (projRes.ok) {
+        const projData = await projRes.json();
+        if (Array.isArray(projData)) {
+          setOrgProjects(projData);
+        }
+      }
     } catch (e) {
       console.error("Error fetching strategy data", e);
     } finally {
@@ -155,44 +165,28 @@ export default function StrategicPlanning() {
     }
   };
 
-  // --- PROJECT BREAKDOWNS GENERATOR ---
+  // --- PROJECT BREAKDOWNS GENERATOR (from real MySQL orgProjects) ---
+  const mapOrgProjectsToAudit = (contextLabel: string): ProjectAuditDetail[] => {
+    return orgProjects.map((p: any) => {
+      const budgetCr = p.budget > 1000 ? (p.budget / 10000000).toFixed(2) : String(p.budget || 0);
+      const progress = p.actualProgress ?? 0;
+      return {
+        site: p.name || "Project",
+        city: p.location || "N/A",
+        impactScore: `${progress}%`,
+        financialWeight: `₹ ${budgetCr} Cr`,
+        executionStatus: p.status || "Active",
+        kpiContribution: contextLabel,
+      };
+    });
+  };
+
   const getGoalProjectBreakdown = (goal: StrategicGoal) => {
-    if (goal.name.includes("Revenue")) {
-      return [
-        { site: "Commercial Plazas Phase 3 & 5", city: "Location Area 169", impactScore: "95/100", financialWeight: "₹ 120.0 Cr Target", executionStatus: "On Track (90% Progress)", kpiContribution: "₹ 74.2 Cr Revenue Realized" },
-        { site: "Skyline Commercial Pinnacle", city: "Chennai OMR Express", impactScore: "92/100", financialWeight: "₹ 85.0 Cr Target", executionStatus: "On Track (93% Progress)", kpiContribution: "₹ 51.5 Cr Revenue Realized" },
-        { site: "Greenfield Eco-Residences", city: "Chennai Porur Lake", impactScore: "78/100", financialWeight: "₹ 95.0 Cr Target", executionStatus: "Delayed (53% Progress)", kpiContribution: "₹ 38.0 Cr In-Flight" },
-        { site: "Oceanic Smart Tech Park", city: "Siruseri IT corridor", impactScore: "68/100", financialWeight: "₹ 110.0 Cr Target", executionStatus: "Delayed (32% Progress)", kpiContribution: "₹ 24.5 Cr In-Flight" },
-        { site: "Lakeview Waterfront Enclave", city: "Hyderabad Financial Dist", impactScore: "88/100", financialWeight: "₹ 90.0 Cr Target", executionStatus: "On Track (82% Progress)", kpiContribution: "₹ 54.0 Cr Revenue Realized" },
-      ];
-    } else if (goal.name.includes("Market")) {
-      return [
-        { site: "Hyderabad South Hub & Regional HQ", city: "HITEC City Phase 2", impactScore: "94/100", financialWeight: "₹ 18.5 Cr Capex", executionStatus: "Branch Operational (100%)", kpiContribution: "Client Acquisition Pipeline active" },
-        { site: "Bengaluru East Regional Office", city: "Whitefield Tech Zone", impactScore: "82/100", financialWeight: "₹ 14.0 Cr Capex", executionStatus: "Fitout Complete (85%)", kpiContribution: "Licensing & Trade registrations in review" },
-        { site: "Pune Industrial Node Satellite Desk", city: "Chakan Industrial Zone", impactScore: "65/100", financialWeight: "₹ 6.5 Cr Capex", executionStatus: "Planning (40%)", kpiContribution: "Subcontractor network pre-qualification" },
-      ];
-    } else if (goal.name.includes("Operational")) {
-      return [
-        { site: "All 18 Construction Sites", city: "Enterprise-wide", impactScore: "90/100", financialWeight: "₹ 8.2 Cr Efficiency Savings", executionStatus: "Active ERP Deployment", kpiContribution: "+12.4% Faster Concrete Cycle Time" },
-        { site: "Skyline Commercial Pinnacle", city: "Chennai OMR Express", impactScore: "96/100", financialWeight: "₹ 2.4 Cr Saved", executionStatus: "Prefab Concrete Slabs", kpiContribution: "-18 Days Ahead of Schedule" },
-        { site: "Commercial Plazas Phase 3 & 5", city: "Location Area 169", impactScore: "91/100", financialWeight: "₹ 3.1 Cr Saved", executionStatus: "Automated Rebar Bending", kpiContribution: "Zero steel scrap re-order variance" },
-      ];
-    } else {
-      return [
-        { site: "Prestige Group Client Sites", city: "Metro Hubs", impactScore: "98/100", financialWeight: "CSAT 4.9 / 5.0", executionStatus: "Contract Audited (100%)", kpiContribution: "NPS +88 Zero Defect Handover" },
-        { site: "Embassy Infrastructure Projects", city: "Chennai & Bengaluru", impactScore: "94/100", financialWeight: "CSAT 4.8 / 5.0", executionStatus: "Supply Buffers Active", kpiContribution: "100% Billing SLA Compliance" },
-        { site: "Brigade Tech Developments", city: "Hyderabad & Chennai", impactScore: "92/100", financialWeight: "CSAT 4.8 / 5.0", executionStatus: "On Track", kpiContribution: "Milestone approval turnaround: 48 hrs" },
-      ];
-    }
+    return mapOrgProjectsToAudit(`Goal Target: ${goal.target} (${goal.progress}% realized)`);
   };
 
   const getInitiativeProjectBreakdown = (item: StrategicInitiative) => {
-    return [
-      { site: "Commercial Plazas Phase 3 & 5", city: "Chennai OMR", impactScore: "95%", financialWeight: "₹ 2.8 Cr", executionStatus: "Active Implementation", kpiContribution: `${item.name} Phase 1 Deployed` },
-      { site: "Skyline Commercial Pinnacle", city: "Chennai Guindy", impactScore: "91%", financialWeight: "₹ 1.9 Cr", executionStatus: "Field Validation", kpiContribution: `Standardized Under Owner: ${item.owner}` },
-      { site: "Greenfield Eco-Residences", city: "Porur Lake", impactScore: "84%", financialWeight: "₹ 1.4 Cr", executionStatus: item.status, kpiContribution: `Milestone Target: ${item.timeline}` },
-      { site: "Oceanic Smart Tech Park", city: "Siruseri IT corridor", impactScore: "76%", financialWeight: "₹ 2.1 Cr", executionStatus: item.status, kpiContribution: `${item.progress}% Completed on site` },
-    ];
+    return mapOrgProjectsToAudit(`${item.name} • Owner: ${item.owner} (${item.timeline})`);
   };
 
   const openGoalDetail = (g: StrategicGoal) => {
@@ -209,29 +203,6 @@ export default function StrategicPlanning() {
   };
 
   const openSwotDetail = (type: string, value: string) => {
-    const swotSites: Record<string, ProjectAuditDetail[]> = {
-      STRENGTH: [
-        { site: "Commercial Plazas Phase 3 & 5", city: "Chennai", impactScore: "100%", financialWeight: "High Cash Flow", executionStatus: "Active Standard", kpiContribution: "Veteran Project Managers executing IS 1200 protocols" },
-        { site: "Skyline Commercial Pinnacle", city: "Chennai OMR", impactScore: "96%", financialWeight: "₹ 12.5 Cr Liquidity", executionStatus: "Operational Buffer", kpiContribution: "Tier-1 bank credit guarantee and stable vendor relations" },
-        { site: "Lakeview Waterfront Enclave", city: "Hyderabad", impactScore: "94%", financialWeight: "A+ Brand Value", executionStatus: "Client Endorsed", kpiContribution: "Zero delayed subcontractor wage disputes across 24 months" },
-      ],
-      WEAKNESS: [
-        { site: "Greenfield Eco-Residences", city: "Porur Lake", impactScore: "Critical", financialWeight: "+14.2% Cement Cost", executionStatus: "Mitigation in Progress", kpiContribution: "Aggregated centralized bulk procurement activated" },
-        { site: "Oceanic Smart Tech Park", city: "Siruseri IT corridor", impactScore: "Alert", financialWeight: "Labour -18% vs Required", executionStatus: "Supply Bottleneck", kpiContribution: "Onboarding sub-contract labor agencies with biometric muster" },
-        { site: "City Center Commercial Hub", city: "Coimbatore", impactScore: "Moderate", financialWeight: "Legacy CAD tools", executionStatus: "Tech Transition", kpiContribution: "Transitioning to Cloud BIM & real-time mobile daily log apps" },
-      ],
-      OPPORTUNITY: [
-        { site: "Greenfield Eco-Residences", city: "Chennai Porur", impactScore: "High Growth", financialWeight: "₹ 45 Cr Green Fund", executionStatus: "GRIHA 4-Star Certified", kpiContribution: "Eligible for green commercial tax incentives & solar credits" },
-        { site: "National Highway Expansion Link", city: "Tamil Nadu & AP", impactScore: "High Value", financialWeight: "₹ 150 Cr Pipeline", executionStatus: "Tender Qualification", kpiContribution: "Central government highway flyover infrastructure bidding" },
-        { site: "All 18 Construction Projects", city: "Enterprise", impactScore: "Strategic Edge", financialWeight: "₹ 12.4 Cr ROI", executionStatus: "AI Automation", kpiContribution: "Predictive concrete curing delays & automated BIM clash check" },
-      ],
-      THREAT: [
-        { site: "Oceanic Smart Tech Park", city: "Siruseri IT corridor", impactScore: "High Risk", financialWeight: "+6.8% Rebar Inflation", executionStatus: "Hedging Contracts", kpiContribution: "Fixed-price 90-day supplier lock agreements in place" },
-        { site: "Skyline Commercial Pinnacle", city: "Chennai OMR", impactScore: "Regulatory", financialWeight: "Environmental Clearance", executionStatus: "Audit Compliant", kpiContribution: "Coastal zone CRZ clearance documentation fully cleared" },
-        { site: "Commercial Plazas Phase 3 & 5", city: "Chennai", impactScore: "Competitive", financialWeight: "Margin Pressures", executionStatus: "Value Engineering", kpiContribution: "Lean supply chain direct from Jindal Steel & UltraTech plants" },
-      ]
-    };
-
     setDetailModal({
       isOpen: true,
       category: "SWOT",
@@ -240,7 +211,7 @@ export default function StrategicPlanning() {
       badge: type,
       statValue: value,
       description: `In-depth SWOT factor evaluation impacting enterprise operations. Project-level diagnostic and mitigation logs tracking the real-world implications of: "${value}".`,
-      projects: swotSites[type] || swotSites["STRENGTH"],
+      projects: mapOrgProjectsToAudit(`${type}: ${value}`),
     });
   };
 

@@ -58,15 +58,7 @@ public class WorkforceManagerController {
 
         // Organization name from DB
         Optional<Organization> orgOpt = organizationRepository.findById(orgId);
-        String orgName = "BuildWell";
-        if (orgOpt.isEmpty()) {
-            Organization newOrg = new Organization();
-            newOrg.setId(orgId);
-            newOrg.setName("BuildWell");
-            organizationRepository.save(newOrg);
-        } else {
-            orgName = orgOpt.get().getName();
-        }
+        String orgName = orgOpt.map(Organization::getName).filter(n -> !n.isBlank()).orElse("BuildWell");
 
         // Profile name & email from workforce_manager table
         String profileName  = "Workforce Manager";
@@ -79,7 +71,7 @@ public class WorkforceManagerController {
 
         // Projects
         List<Project> projects = projectRepository.findByOrganizationId(orgId);
-        if (projects.isEmpty()) {
+        if (projects.isEmpty() && orgId != null && orgId == 1L) {
             projectRepository.save(new Project("Skyline Residences",   "Location A", 100000000.0, LocalDate.now(), LocalDate.now().plusYears(1), orgId));
             projectRepository.save(new Project("Greenfield Apartments","Location B",  50000000.0, LocalDate.now(), LocalDate.now().plusYears(1), orgId));
             projects = projectRepository.findByOrganizationId(orgId);
@@ -87,7 +79,7 @@ public class WorkforceManagerController {
 
         // Headcount Audits
         List<WmHeadcountAudit> audits = wmHeadcountAuditRepository.findByOrganizationId(orgId);
-        if (audits.isEmpty()) {
+        if (audits.isEmpty() && orgId != null && orgId == 1L) {
             service.seedWorkforceData(orgId);
             audits = wmHeadcountAuditRepository.findByOrganizationId(orgId);
         }
@@ -97,7 +89,7 @@ public class WorkforceManagerController {
 
         // Workers
         List<Worker> workers = workerRepository.findByOrganizationId(orgId);
-        if (workers.isEmpty()) {
+        if (workers.isEmpty() && orgId != null && orgId == 1L) {
             workerRepository.save(new Worker(generateWorkerId(), "Ramesh Kumar",  "9876543210", "4532-8765-1092", "Subcontractor Hub", "Mason",       "Verified",             true,  orgId));
             workerRepository.save(new Worker(generateWorkerId(), "Murugan Swamy", "8765432109", "9812-7634-9012", "Subcontractor Hub", "Labourer",    "Verified",             true,  orgId));
             workerRepository.save(new Worker(generateWorkerId(), "Shankar Das",   "7654321098", "1098-2345-6712", "Subcontractor Hub", "Carpenter",   "Pending Verification", false, orgId));

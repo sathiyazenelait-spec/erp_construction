@@ -70,7 +70,7 @@ public class StoreManagerController {
 
         // Ensure projects exist
         List<Project> projects = projectRepository.findByOrganizationId(orgId);
-        if (projects.isEmpty()) {
+        if (projects.isEmpty() && orgId != null && orgId == 1L) {
             projectRepository.save(new Project("Skyline Residences", "Location A", 100000000.0, LocalDate.now(), LocalDate.now().plusYears(1), orgId));
             projectRepository.save(new Project("Greenfield Apartments", "Location B", 50000000.0, LocalDate.now(), LocalDate.now().plusYears(1), orgId));
             projects = projectRepository.findByOrganizationId(orgId);

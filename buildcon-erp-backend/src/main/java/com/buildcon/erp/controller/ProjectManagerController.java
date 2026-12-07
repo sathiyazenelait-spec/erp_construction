@@ -57,32 +57,25 @@ public class ProjectManagerController {
     }
 
     private void seedPMData(Long orgId) {
+        boolean isDefaultOrg = (orgId != null && orgId == 1L);
         dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "header_date", currentHeaderDate(), orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "sidebar_menus", "Executive Summary|Project Command Center|Project Timeline|Budget Monitoring|Client Management|BOQ Tracking|Progress Monitoring|Subcontractor Management|Change Orders|Risk Center|Document Control|Approval Center|Pre-Project AI Estimator|AI Project Assistant|Settings", orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "ai_suggestions", "Predict completion date.|Which subcontractor is underperforming?|Budget overrun forecast.", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "project_value", "₹12.5 Cr", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "progress", "64%", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "budget_used", "58%", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "profit_margin", "18%", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "pending_approvals", "12", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "delay_risk", "Low", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "budget_value_project", "₹12,50,00,000", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "budget_value_approved", "₹10,00,00,000", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "budget_value_actual", "₹7,25,00,000", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "project_value", isDefaultOrg ? "₹12.5 Cr" : "₹0.0 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "progress", isDefaultOrg ? "64%" : "0%", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "budget_used", isDefaultOrg ? "58%" : "0%", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "profit_margin", isDefaultOrg ? "18%" : "0%", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "pending_approvals", isDefaultOrg ? "12" : "0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "delay_risk", isDefaultOrg ? "Low" : "N/A", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "budget_value_project", isDefaultOrg ? "₹12,50,00,000" : "₹0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "budget_value_approved", isDefaultOrg ? "₹10,00,00,000" : "₹0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("project-manager", "budget_value_actual", isDefaultOrg ? "₹7,25,00,000" : "₹0", orgId));
     }
 
     @GetMapping("/dashboard/org/{orgId}")
     public ResponseEntity<?> getDashboard(@PathVariable Long orgId) {
         Optional<Organization> orgOpt = organizationRepository.findById(orgId);
-        String orgName = "BuildWell";
-        if (orgOpt.isEmpty()) {
-            Organization newOrg = new Organization();
-            newOrg.setId(orgId);
-            newOrg.setName("BuildWell");
-            organizationRepository.save(newOrg);
-        } else {
-            orgName = orgOpt.get().getName();
-        }
+        String orgName = orgOpt.map(Organization::getName).filter(n -> !n.isBlank()).orElse("BuildWell");
 
         String profileName = "Ramanathan S.";
         String profileEmail = "pm@buildcon.com";
@@ -109,7 +102,7 @@ public class ProjectManagerController {
         }
 
         java.util.List<Project> projects = projectRepository.findByOrganizationId(orgId);
-        if (projects.isEmpty()) {
+        if (projects.isEmpty() && orgId != null && orgId == 1L) {
             projectRepository.save(new Project("Skyline Residences", "Location A", 100000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projectRepository.save(new Project("Greenfield Apartments", "Location B", 50000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projects = projectRepository.findByOrganizationId(orgId);
@@ -247,7 +240,7 @@ public class ProjectManagerController {
             @RequestParam(required = false) Long projectId,
             @RequestParam(required = false) String projectName) {
 
-        if (projectManagerTaskRepository.countByOrganizationId(orgId) == 0) {
+        if (projectManagerTaskRepository.countByOrganizationId(orgId) == 0 && orgId != null && orgId == 1L) {
             seedInitialPMTasks(orgId);
         }
 
@@ -293,6 +286,12 @@ public class ProjectManagerController {
             int planProg = selectedProj.getPlannedProgress() != null ? selectedProj.getPlannedProgress() : 65;
             int var = actProg - planProg;
             delayRiskVal = var < -10 ? "High" : (var < 0 ? "Medium" : "Low");
+        } else if (orgId != null && orgId != 1L && allProjects.isEmpty()) {
+            baseBudget = 0.0;
+            projValue = "₹ 0.0 Cr";
+            progressVal = "0%";
+            budgetUsedVal = "0%";
+            delayRiskVal = "N/A";
         } else {
             baseBudget = allProjects.stream().mapToDouble(p -> p.getBudget() != null ? p.getBudget() : 0.0).sum();
             if (baseBudget <= 0) baseBudget = 581000000.0; // ₹ 58.1 Cr base
@@ -304,19 +303,23 @@ public class ProjectManagerController {
         }
 
         // Project Budget Burn MTD Data (Month 1, 2, 3, 4)
-        double scale = selectedProj != null ? (baseBudget / 581000000.0) : 1.0;
-        if (scale <= 0) scale = 1.0;
         java.util.List<java.util.Map<String, Object>> budgetBurnMTD = new java.util.ArrayList<>();
-        budgetBurnMTD.add(java.util.Map.of("name", "Month 1", "Budget", Math.round(20000000 * scale), "Actual", Math.round(18000000 * scale)));
-        budgetBurnMTD.add(java.util.Map.of("name", "Month 2", "Budget", Math.round(45000000 * scale), "Actual", Math.round(41000000 * scale)));
-        budgetBurnMTD.add(java.util.Map.of("name", "Month 3", "Budget", Math.round(75000000 * scale), "Actual", Math.round(72500000 * scale)));
-        budgetBurnMTD.add(java.util.Map.of("name", "Month 4", "Budget", Math.round(100000000 * scale), "Actual", Math.round(95000000 * scale)));
+        if (baseBudget > 0) {
+            double scale = selectedProj != null ? (baseBudget / 581000000.0) : 1.0;
+            if (scale <= 0) scale = 1.0;
+            budgetBurnMTD.add(java.util.Map.of("name", "Month 1", "Budget", Math.round(20000000 * scale), "Actual", Math.round(18000000 * scale)));
+            budgetBurnMTD.add(java.util.Map.of("name", "Month 2", "Budget", Math.round(45000000 * scale), "Actual", Math.round(41000000 * scale)));
+            budgetBurnMTD.add(java.util.Map.of("name", "Month 3", "Budget", Math.round(75000000 * scale), "Actual", Math.round(72500000 * scale)));
+            budgetBurnMTD.add(java.util.Map.of("name", "Month 4", "Budget", Math.round(100000000 * scale), "Actual", Math.round(95000000 * scale)));
+        }
 
         // Subcontractors Progress Rating
         java.util.List<java.util.Map<String, Object>> subcontractors = new java.util.ArrayList<>();
-        subcontractors.add(java.util.Map.of("name", "Concrete Specialist", "rate", "100%", "status", "Completed", "scope", "Foundation, Raft & RCC Frame Casting", "lead", "Er. Selvamurugan"));
-        subcontractors.add(java.util.Map.of("name", "MEP Contractor (Voltech)", "rate", "92%", "status", "On Track", "scope", "High-Voltage Distribution & Fire Sprinklers", "lead", "Er. N. Ramanathan"));
-        subcontractors.add(java.util.Map.of("name", "Interior Finisher", "rate", "88%", "status", "On Track", "scope", "Vitrified Tile Flooring, Joinery & Painting", "lead", "Er. K. Balaji"));
+        if (orgId == null || orgId == 1L || !allProjects.isEmpty()) {
+            subcontractors.add(java.util.Map.of("name", "Concrete Specialist", "rate", "100%", "status", "Completed", "scope", "Foundation, Raft & RCC Frame Casting", "lead", "Er. Selvamurugan"));
+            subcontractors.add(java.util.Map.of("name", "MEP Contractor (Voltech)", "rate", "92%", "status", "On Track", "scope", "High-Voltage Distribution & Fire Sprinklers", "lead", "Er. N. Ramanathan"));
+            subcontractors.add(java.util.Map.of("name", "Interior Finisher", "rate", "88%", "status", "On Track", "scope", "Vitrified Tile Flooring, Joinery & Painting", "lead", "Er. K. Balaji"));
+        }
 
         java.util.Map<String, Object> res = new java.util.HashMap<>();
         res.put("organizationId", orgId);

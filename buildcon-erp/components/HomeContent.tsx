@@ -9,7 +9,7 @@ export default function HomeContent() {
           <Building2 className="text-slate-900" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold">BuildCon Constructions</h1>
+          <h1 className="text-2xl font-bold">Zenelait ERP</h1>
           <p className="text-sm text-slate-300">Construction ERP + AI Platform</p>
         </div>
       </div>

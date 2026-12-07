@@ -11,7 +11,7 @@ export default function NavBar() {
   return (
     <nav className="flex items-center justify-between bg-slate-900/80 border-b border-slate-800 px-6 py-4 backdrop-blur">
       <Link href="/" className="text-2xl font-bold text-white tracking-wide">
-        BuildCon
+        Zenelait ERP
       </Link>
       <div className="flex items-center gap-4">
         <Link href="/zenelait" className="text-sm text-slate-300 hover:text-white transition">

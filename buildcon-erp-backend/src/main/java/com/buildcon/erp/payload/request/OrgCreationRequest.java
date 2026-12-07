@@ -16,6 +16,7 @@ public class OrgCreationRequest {
     private String chairmanUsername;
     private String chairmanName;
     private String chairmanPhone;
+    private String logoUrl;
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
@@ -46,4 +47,7 @@ public class OrgCreationRequest {
 
     public String getChairmanPhone() { return chairmanPhone; }
     public void setChairmanPhone(String chairmanPhone) { this.chairmanPhone = chairmanPhone; }
+
+    public String getLogoUrl() { return logoUrl; }
+    public void setLogoUrl(String logoUrl) { this.logoUrl = logoUrl; }
 }

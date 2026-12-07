@@ -53,28 +53,21 @@ public class ProjectDirectorController {
     }
 
     private void seedPDData(Long orgId) {
+        boolean isDefaultOrg = (orgId != null && orgId == 1L);
         dashboardShellConfigRepository.save(new DashboardShellConfig("project-director", "header_date", currentHeaderDate(), orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("project-director", "sidebar_menus", "Portfolio Overview|Milestone Tracker|Budget Control|Engineering Insights|Procurement Pipeline|Safety Metrics|Quality Inspections|AI Project Assistant|Settings", orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("project-director", "ai_suggestions", "Highlight commercial risks|Cities breakdown|Which projects are delayed?|Profitability forecast.", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("project-director", "total_projects", "18", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("project-director", "total_project_value", "₹138.6 Cr", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("project-director", "total_cost_incurred", "₹105.4 Cr", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("project-director", "average_progress", "56%", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("project-director", "overall_profit_margin", "12.8%", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("project-director", "total_projects", isDefaultOrg ? "18" : "0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("project-director", "total_project_value", isDefaultOrg ? "₹138.6 Cr" : "₹0.0 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("project-director", "total_cost_incurred", isDefaultOrg ? "₹105.4 Cr" : "₹0.0 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("project-director", "average_progress", isDefaultOrg ? "56%" : "0%", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("project-director", "overall_profit_margin", isDefaultOrg ? "12.8%" : "0%", orgId));
     }
 
     @GetMapping("/dashboard/org/{orgId}")
     public ResponseEntity<?> getDashboard(@PathVariable Long orgId) {
         Optional<Organization> orgOpt = organizationRepository.findById(orgId);
-        String orgName = "BuildWell";
-        if (orgOpt.isEmpty()) {
-            Organization newOrg = new Organization();
-            newOrg.setId(orgId);
-            newOrg.setName("BuildWell");
-            organizationRepository.save(newOrg);
-        } else {
-            orgName = orgOpt.get().getName();
-        }
+        String orgName = orgOpt.map(Organization::getName).filter(n -> !n.isBlank()).orElse("BuildWell");
 
         String profileName = "Arvind Menon";
         String profileEmail = "pd@buildcon.com";
@@ -103,7 +96,7 @@ public class ProjectDirectorController {
         }
 
         List<Project> projects = projectRepository.findByOrganizationId(orgId);
-        if (projects.isEmpty()) {
+        if (projects.isEmpty() && orgId != null && orgId == 1L) {
             projectRepository.save(new Project("Skyline Residences", "Location A", 100000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projectRepository.save(new Project("Greenfield Apartments", "Location B", 50000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projects = projectRepository.findByOrganizationId(orgId);

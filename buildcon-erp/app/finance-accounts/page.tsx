@@ -157,7 +157,7 @@ export default function FinanceAccountsDashboard() {
         setFormKpiNetCashDesc(data.kpi_net_cash_desc || "Forecasted total surplus");
         setFormKpiApprovalsDesc(data.kpi_approvals_desc || "Total claims needing payout");
 
-        if (data.forecasts && data.forecasts.length > 0) {
+        if (Array.isArray(data.forecasts)) {
           const mappedForecasts = data.forecasts.map((f: any) => ({
             month: f.month,
             Inflow: f.inflow || 0,

@@ -50,7 +50,7 @@ const FALLBACK_PROJECTS_DATA: ProjectItem[] = [
 ];
 
 export default function ProjectsCommandCenter() {
-  const [projects, setProjects] = useState<ProjectItem[]>(FALLBACK_PROJECTS_DATA);
+  const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [siteManagers, setSiteManagers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -223,10 +223,10 @@ export default function ProjectsCommandCenter() {
       }
 
       // If backend did not return array or failed, use fallback data
-      setProjects(FALLBACK_PROJECTS_DATA);
+      setProjects([]);
     } catch (err) {
       console.error("Error loading projects command center:", err);
-      setProjects(FALLBACK_PROJECTS_DATA);
+      setProjects([]);
     } finally {
       setLoading(false);
     }

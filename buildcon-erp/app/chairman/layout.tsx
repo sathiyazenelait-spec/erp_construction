@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
 import { TimeGreeting } from "@/components/TimeGreeting";
+import OrganizationLogo from "@/components/OrganizationLogo";
 
 export interface NavItem {
   href: string;
@@ -33,7 +34,7 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
   const [sidebarMenus, setSidebarMenus] = useState("");
   const [headerDate, setHeaderDate] = useState("Wednesday, 28 May 2025");
   const [loading, setLoading] = useState(true);
-  const [brandName, setBrandName] = useState("BuildCon");
+  const [brandName, setBrandName] = useState("Zenelait ERP");
 
   // TopBar Dropdowns & Filter State
   const [showFilter, setShowFilter] = useState(false);
@@ -274,9 +275,7 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
         <aside className="w-64 shrink-0 bg-[#0E1726] border-r border-slate-800 flex flex-col justify-between">
           <div>
             <div className="p-5 border-b border-slate-800 flex items-center gap-3">
-              <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 grid place-items-center shadow-lg shadow-amber-500/20">
-                <Building2 className="h-5 w-5 text-slate-950 font-bold" />
-              </div>
+              <OrganizationLogo />
               <div>
                 <div className="font-bold text-white tracking-wide">{brandName}</div>
                 <div className="text-[10px] text-slate-400 font-semibold tracking-widest uppercase">Building Better Tomorrow</div>

@@ -49,6 +49,7 @@ public class SeniorSiteEngineerController {
     }
 
     private void seedSseData(Long orgId) {
+        if (orgId == null || orgId != 1L) return;
         // Seed default Cube Tests
         sseCubeTestRepository.save(new SseCubeTest("CUB-401", "M30", "12 May 2026", "28 Days", 32.4, 30.0, "Pass", orgId));
         sseCubeTestRepository.save(new SseCubeTest("CUB-402", "M40", "15 May 2026", "28 Days", 42.8, 40.0, "Pass", orgId));
@@ -72,19 +73,11 @@ public class SeniorSiteEngineerController {
             @RequestParam(required = false) String projectName) {
         // Ensure Organization exists
         Optional<Organization> orgOpt = organizationRepository.findById(orgId);
-        String orgName = "BuildWell";
-        if (orgOpt.isEmpty()) {
-            Organization newOrg = new Organization();
-            newOrg.setId(orgId);
-            newOrg.setName("BuildWell");
-            organizationRepository.save(newOrg);
-        } else {
-            orgName = orgOpt.get().getName();
-        }
+        String orgName = orgOpt.map(Organization::getName).filter(n -> !n.isBlank()).orElse("BuildWell");
 
         // Ensure Projects exist
         List<Project> projects = projectRepository.findByOrganizationId(orgId);
-        if (projects.isEmpty()) {
+        if (projects.isEmpty() && orgId != null && orgId == 1L) {
             projectRepository.save(new Project("Skyline Residences", "Location A", 100000000.0, LocalDate.now(), LocalDate.now().plusYears(1), orgId));
             projectRepository.save(new Project("Greenfield Apartments", "Location B", 50000000.0, LocalDate.now(), LocalDate.now().plusYears(1), orgId));
             projects = projectRepository.findByOrganizationId(orgId);

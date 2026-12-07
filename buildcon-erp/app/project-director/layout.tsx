@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
 import { TimeGreeting } from "@/components/TimeGreeting";
+import OrganizationLogo from "@/components/OrganizationLogo";
+import { HeaderFilterButton, HeaderNotificationBell } from "@/components/HeaderControls";
 
 export default function PDLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -166,9 +168,7 @@ export default function PDLayout({ children }: { children: React.ReactNode }) {
         <aside className="w-64 shrink-0 bg-[#0F182A] border-r border-slate-800 flex flex-col justify-between">
           <div>
             <div className="p-5 border-b border-slate-800 flex items-center gap-3">
-              <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-yellow-400 to-orange-500 grid place-items-center shadow-lg shadow-amber-500/20">
-                <Building2 className="h-5 w-5 text-slate-950 font-bold" />
-              </div>
+              <OrganizationLogo />
               <div>
                 <div className="font-bold text-white tracking-wide">{brandName}</div>
                 <div className="text-[10px] text-slate-400 font-semibold tracking-widest uppercase">Constructions</div>
@@ -233,10 +233,8 @@ export default function PDLayout({ children }: { children: React.ReactNode }) {
                 <Calendar className="h-3.5 w-3.5 text-blue-400" />
                 {headerDate}
               </div>
-              <button className="relative p-2 rounded-lg bg-[#111C30] border border-slate-850 text-slate-300 hover:bg-slate-800">
-                <Bell className="h-4 w-4" />
-                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500"></span>
-              </button>
+              <HeaderFilterButton />
+              <HeaderNotificationBell />
             </div>
           </header>
 

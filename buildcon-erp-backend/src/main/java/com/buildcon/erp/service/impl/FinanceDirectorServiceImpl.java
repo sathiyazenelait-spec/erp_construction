@@ -66,14 +66,15 @@ public class FinanceDirectorServiceImpl implements FinanceDirectorService {
     @Override
     @Transactional
     public void seedFDData(Long orgId) {
+        boolean isDefaultOrg = (orgId != null && orgId == 1L);
         dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "header_date", currentHeaderDate(), orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "sidebar_menus", "Financial Overview|Cash Flow Center|Revenue Management|Receivables|Payables|Expenses Ledger|Project Cost Control|Budget Monitoring|Tax & Compliance|Audit & Statutory|Fixed Assets Inventory|Investment Tracker|Financial Reports|Approval Center|AI Finance Assistant|Profile Settings", orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "ai_suggestions", "Why profit margin decreased?|Least profitable project|Year-end profit forecast", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "revenue_mtd", "₹24.5 Cr", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "gross_profit", "₹7.6 Cr", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "net_profit", "₹5.8 Cr", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "cash_position", "₹12.1 Cr", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "cash_30_days", "₹14.3 Cr", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "cash_60_days", "₹16.8 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "revenue_mtd", isDefaultOrg ? "₹24.5 Cr" : "₹0.0 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "gross_profit", isDefaultOrg ? "₹7.6 Cr" : "₹0.0 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "net_profit", isDefaultOrg ? "₹5.8 Cr" : "₹0.0 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "cash_position", isDefaultOrg ? "₹12.1 Cr" : "₹0.0 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "cash_30_days", isDefaultOrg ? "₹14.3 Cr" : "₹0.0 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("finance-director", "cash_60_days", isDefaultOrg ? "₹16.8 Cr" : "₹0.0 Cr", orgId));
     }
 }

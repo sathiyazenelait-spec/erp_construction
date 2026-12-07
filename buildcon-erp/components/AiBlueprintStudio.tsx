@@ -5254,7 +5254,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
               <h3 className="text-lg font-bold text-white">Google Gemini API Key</h3>
             </div>
             <p className="text-xs text-slate-400 mb-4">
-              Enter your Google AI Studio Gemini API Key to enable real-time structural architectural generation. If left blank, BuildCon uses the internal high-precision CAD compiler.
+              Enter your Google AI Studio Gemini API Key to enable real-time structural architectural generation. If left blank, Zenelait ERP uses the internal high-precision CAD compiler.
             </p>
             <input
               type="password"

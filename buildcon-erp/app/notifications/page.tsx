@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { getSession } from "@/lib/auth";
 import {
   MessageSquare, Send, ArrowLeft, RefreshCw, Smartphone,
   CheckCheck, AlertCircle, Phone, Clock, User, Filter,
@@ -87,7 +88,7 @@ const DEFAULT_NOTIFICATIONS: NotificationLog[] = [
 
 export default function NotificationsPage() {
   const router = useRouter();
-  const [logs, setLogs] = useState<NotificationLog[]>(DEFAULT_NOTIFICATIONS);
+  const [logs, setLogs] = useState<NotificationLog[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedChannel, setSelectedChannel] = useState("ALL");
   const [search, setSearch] = useState("");
@@ -110,15 +111,14 @@ export default function NotificationsPage() {
   const fetchLogs = async () => {
     try {
       setLoading(true);
-      const res = await fetch("http://localhost:8081/api/notifications/org/1");
+      const orgId = getSession()?.organizationId || 1;
+      const res = await fetch(`http://localhost:8081/api/notifications/org/${orgId}`);
       if (res.ok) {
         const data = await res.json();
-        if (data.logs && Array.isArray(data.logs) && data.logs.length > 0) {
-          setLogs(data.logs);
-        }
+        setLogs(Array.isArray(data?.logs) ? data.logs : []);
       }
     } catch {
-      // Fallback
+      setLogs([]);
     } finally {
       setLoading(false);
     }

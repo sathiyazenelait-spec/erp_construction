@@ -83,24 +83,24 @@ const DEFAULT_WON_DEALS: WonDealItem[] = [
 
 export default function SalesOpportunities() {
   const [salesStats, setSalesStats] = useState({
-    newLeadsMTD: 1250,
-    newLeadsGrowthSub: "↑ 18% vs last month",
-    qualifiedLeads: 520,
-    qualificationRateSub: "41.6% Qualification rate",
-    proposalsSent: 180,
-    avgTurnaroundSub: "Avg turnaround: 3 days",
-    wonProjects: 42,
-    wonProjectsGrowthSub: "↑ 10% vs target",
-    conversionRate: 23.3,
+    newLeadsMTD: 0,
+    newLeadsGrowthSub: "No leads yet",
+    qualifiedLeads: 0,
+    qualificationRateSub: "0% Qualification rate",
+    proposalsSent: 0,
+    avgTurnaroundSub: "No proposals yet",
+    wonProjects: 0,
+    wonProjectsGrowthSub: "0% vs target",
+    conversionRate: 0,
     targetConversionSub: "Target: 20.0%",
-    pipelineValueTotal: "Total: ₹98.5 Cr"
+    pipelineValueTotal: "Total: ₹0.0 Cr"
   });
 
-  const [pipelineFunnel, setPipelineFunnel] = useState(DEFAULT_PIPELINE_FUNNEL);
-  const [pipelineValue, setPipelineValue] = useState(DEFAULT_PIPELINE_VALUE);
-  const [topOpportunities, setTopOpportunities] = useState<OpportunityItem[]>(DEFAULT_TOP_OPPORTUNITIES);
-  const [salesPerformance, setSalesPerformance] = useState<SalesRepItem[]>(DEFAULT_SALES_PERFORMANCE);
-  const [wonDeals, setWonDeals] = useState<WonDealItem[]>(DEFAULT_WON_DEALS);
+  const [pipelineFunnel, setPipelineFunnel] = useState<Array<{ stage: string; value: number; color: string }>>([]);
+  const [pipelineValue, setPipelineValue] = useState<Array<{ stage: string; value: number; color: string }>>([]);
+  const [topOpportunities, setTopOpportunities] = useState<OpportunityItem[]>([]);
+  const [salesPerformance, setSalesPerformance] = useState<SalesRepItem[]>([]);
+  const [wonDeals, setWonDeals] = useState<WonDealItem[]>([]);
 
   // Modal State for Project-Wise Detailed Popups
   const [activeModal, setActiveModal] = useState<"NEW_LEADS" | "QUALIFIED_LEADS" | "PROPOSALS" | "WON_PROJECTS" | "CONVERSION_RATE" | "FUNNEL" | "PIPELINE_VALUE" | "OPPORTUNITIES" | "SALES_REP" | null>(null);
@@ -129,23 +129,23 @@ export default function SalesOpportunities() {
         const data = await res.json();
         if (data) {
           setSalesStats({
-            newLeadsMTD: data.newLeadsMTD ?? 1250,
-            newLeadsGrowthSub: data.newLeadsGrowthSub ?? "↑ 18% vs last month",
-            qualifiedLeads: data.qualifiedLeads ?? 520,
-            qualificationRateSub: data.qualificationRateSub ?? "41.6% Qualification rate",
-            proposalsSent: data.proposalsSent ?? 180,
-            avgTurnaroundSub: data.avgTurnaroundSub ?? "Avg turnaround: 3 days",
-            wonProjects: data.wonProjects ?? 42,
-            wonProjectsGrowthSub: data.wonProjectsGrowthSub ?? "↑ 10% vs target",
-            conversionRate: data.conversionRate ?? 23.3,
+            newLeadsMTD: data.newLeadsMTD ?? 0,
+            newLeadsGrowthSub: data.newLeadsGrowthSub ?? "No leads yet",
+            qualifiedLeads: data.qualifiedLeads ?? 0,
+            qualificationRateSub: data.qualificationRateSub ?? "0% Qualification rate",
+            proposalsSent: data.proposalsSent ?? 0,
+            avgTurnaroundSub: data.avgTurnaroundSub ?? "No proposals yet",
+            wonProjects: data.wonProjects ?? 0,
+            wonProjectsGrowthSub: data.wonProjectsGrowthSub ?? "0% vs target",
+            conversionRate: data.conversionRate ?? 0,
             targetConversionSub: data.targetConversionSub ?? "Target: 20.0%",
-            pipelineValueTotal: data.pipelineValueTotal ?? "Total: ₹98.5 Cr"
+            pipelineValueTotal: data.pipelineValueTotal ?? "Total: ₹0.0 Cr"
           });
-          if (data.pipelineFunnel && data.pipelineFunnel.length > 0) setPipelineFunnel(data.pipelineFunnel);
-          if (data.pipelineValue && data.pipelineValue.length > 0) setPipelineValue(data.pipelineValue);
-          if (data.topOpportunities && data.topOpportunities.length > 0) setTopOpportunities(data.topOpportunities);
-          if (data.salesPerformance && data.salesPerformance.length > 0) setSalesPerformance(data.salesPerformance);
-          if (data.projectWiseWonDeals && data.projectWiseWonDeals.length > 0) setWonDeals(data.projectWiseWonDeals);
+          setPipelineFunnel(Array.isArray(data.pipelineFunnel) ? data.pipelineFunnel : []);
+          setPipelineValue(Array.isArray(data.pipelineValue) ? data.pipelineValue : []);
+          setTopOpportunities(Array.isArray(data.topOpportunities) ? data.topOpportunities : []);
+          setSalesPerformance(Array.isArray(data.salesPerformance) ? data.salesPerformance : []);
+          setWonDeals(Array.isArray(data.projectWiseWonDeals) ? data.projectWiseWonDeals : []);
         }
       }
     } catch (e) {

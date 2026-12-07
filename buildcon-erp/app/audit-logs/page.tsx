@@ -1,6 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { getSession } from "@/lib/auth";
 import {
   ShieldAlert, Activity, Search, Filter, ArrowLeft, Download,
   CheckCircle, AlertCircle, RefreshCw, Clock, User, ShieldCheck,
@@ -98,7 +99,7 @@ const DEFAULT_LOGS: AuditLog[] = [
 
 export default function AuditLogsPage() {
   const router = useRouter();
-  const [logs, setLogs] = useState<AuditLog[]>(DEFAULT_LOGS);
+  const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedAction, setSelectedAction] = useState("ALL");
@@ -111,15 +112,14 @@ export default function AuditLogsPage() {
   const fetchLogs = async () => {
     try {
       setLoading(true);
-      const res = await fetch("http://localhost:8081/api/audit-logs/org/1");
+      const orgId = getSession()?.organizationId || 1;
+      const res = await fetch(`http://localhost:8081/api/audit-logs/org/${orgId}`);
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setLogs(data);
-        }
+        setLogs(Array.isArray(data) ? data : []);
       }
     } catch {
-      // Fallback to initial seed logs
+      setLogs([]);
     } finally {
       setLoading(false);
     }

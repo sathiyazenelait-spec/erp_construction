@@ -19,7 +19,7 @@ export default function PublicDrawingPage() {
           </Link>
           <div className="h-4 w-px bg-slate-700" />
           <div className="flex items-center gap-2">
-            <span className="font-bold text-white text-sm tracking-wide">BuildCon CAD Studio</span>
+            <span className="font-bold text-white text-sm tracking-wide">Zenelait ERP CAD Studio</span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
               <Globe className="w-3 h-3 text-amber-400" />
               Public Guest User (3 Daily Generations)

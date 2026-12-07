@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
 import { TimeGreeting } from "@/components/TimeGreeting";
+import OrganizationLogo, { OrganizationName } from "@/components/OrganizationLogo";
+import { HeaderFilterButton } from "@/components/HeaderControls";
 
 export default function ConstructionManagerLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -205,12 +207,10 @@ export default function ConstructionManagerLayout({ children }: { children: Reac
         <aside className="w-64 shrink-0 bg-[#0F182A] border-r border-slate-800 flex flex-col justify-between">
           <div>
             <div className="p-5 border-b border-slate-800 flex items-center gap-3">
-              <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 grid place-items-center shadow-lg shadow-amber-500/20">
-                <Building2 className="h-5 w-5 text-slate-950 font-bold" />
-              </div>
+              <OrganizationLogo />
               <div>
-                <div className="font-bold text-white tracking-wide">BuildWell</div>
-                <div className="text-[10px] text-slate-400 font-semibold tracking-widest uppercase">Constructions</div>
+                <div className="font-bold text-white tracking-wide"><OrganizationName fallback="BuildWell" /></div>
+                <div className="text-[10px] text-slate-400 font-semibold tracking-widest uppercase">Enterprise ERP</div>
               </div>
             </div>
 
@@ -274,6 +274,7 @@ export default function ConstructionManagerLayout({ children }: { children: Reac
                 <Calendar className="h-3.5 w-3.5 text-amber-400" />
                 {headerDate}
               </div>
+              <HeaderFilterButton />
               <div className="relative" ref={notifRef}>
                 <button
                   onClick={() => setShowNotifications(!showNotifications)}

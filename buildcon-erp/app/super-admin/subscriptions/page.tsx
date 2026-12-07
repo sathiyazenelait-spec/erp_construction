@@ -26,7 +26,7 @@ interface Package {
 }
 
 const INITIAL_SUBS: Subscription[] = [
-  { id: "sub-1", orgName: "BuildCon Constructions", plan: "Enterprise", price: "₹ 1,50,000", billingCycle: "Yearly", renewalDate: "2026-12-15", status: "Active" },
+  { id: "sub-1", orgName: "Zenelait ERP", plan: "Enterprise", price: "₹ 1,50,000", billingCycle: "Yearly", renewalDate: "2026-12-15", status: "Active" },
   { id: "sub-2", orgName: "Apex Builders Group", plan: "Premium", price: "₹ 15,000", billingCycle: "Monthly", renewalDate: "2026-06-25", status: "Active" },
   { id: "sub-3", orgName: "Metro Infrastructure Ltd", plan: "Enterprise", price: "₹ 1,80,000", billingCycle: "Yearly", renewalDate: "2027-01-10", status: "Active" },
   { id: "sub-4", orgName: "Skyline Realty & Housing", plan: "Growth", price: "₹ 5,000", billingCycle: "Monthly", renewalDate: "2026-06-12", status: "Past Due" },

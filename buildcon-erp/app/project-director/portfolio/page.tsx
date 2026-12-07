@@ -54,8 +54,8 @@ function classifyAssetType(name: string): "Residential" | "Commercial" | "Instit
 }
 
 export default function PortfolioOverview() {
-  const [projectsList, setProjectsList] = useState<ProjectItem[]>(FALLBACK_PROJECTS);
-  const [orgName, setOrgName] = useState<string>("BuildWell Constructions Ltd");
+  const [projectsList, setProjectsList] = useState<ProjectItem[]>([]);
+  const [orgName, setOrgName] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [selectedType, setSelectedType] = useState<"ALL" | "Residential" | "Commercial" | "Institutional">("ALL");
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
@@ -97,14 +97,10 @@ export default function PortfolioOverview() {
         } catch (e) {}
       }
 
-      if (loadedProjects.length > 0) {
-        setProjectsList(loadedProjects);
-      } else {
-        setProjectsList(FALLBACK_PROJECTS);
-      }
+      setProjectsList(loadedProjects);
     } catch (err) {
       console.error("Error loading portfolio data:", err);
-      setProjectsList(FALLBACK_PROJECTS);
+      setProjectsList([]);
     } finally {
       setLoading(false);
     }

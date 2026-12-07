@@ -230,8 +230,8 @@ const DEFAULT_CLASHES: DrawingClashRecord[] = [
 
 export default function DrawingsPage() {
   const router = useRouter();
-  const [drawings, setDrawings] = useState<DrawingRecord[]>(DEFAULT_DRAWINGS);
-  const [clashes, setClashes] = useState<DrawingClashRecord[]>(DEFAULT_CLASHES);
+  const [drawings, setDrawings] = useState<DrawingRecord[]>([]);
+  const [clashes, setClashes] = useState<DrawingClashRecord[]>([]);
   const [prediction, setPrediction] = useState<AiPredictionReport | null>(null);
   const [activeTab, setActiveTab] = useState<"DRAWINGS" | "STUDIO" | "CLASHES" | "PREDICTIONS" | "DIFF_TOOL">("DRAWINGS");
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
@@ -296,14 +296,14 @@ export default function DrawingsPage() {
       const resDwg = await fetch(`http://localhost:8081/api/drawings/org/${orgId}`, { headers });
       if (resDwg.ok) {
         const data = await resDwg.json();
-        if (data && data.length > 0) setDrawings(data);
+        setDrawings(Array.isArray(data) ? data : []);
       }
 
       // 2. Fetch Clashes
       const resClashes = await fetch(`http://localhost:8081/api/drawings/clashes/org/${orgId}`, { headers });
       if (resClashes.ok) {
         const data = await resClashes.json();
-        if (data && data.length > 0) setClashes(data);
+        setClashes(Array.isArray(data) ? data : []);
       }
 
       // 3. Fetch AI Predictions
@@ -1379,7 +1379,7 @@ export default function DrawingsPage() {
                 {/* Architectural Title Block */}
                 <g transform="translate(520, 460)">
                   <rect x="0" y="0" width="200" height="50" fill="rgba(15, 23, 42, 0.95)" stroke="#38bdf8" strokeWidth="1" />
-                  <text x="8" y="14" fill="#38bdf8" fontSize="8" fontWeight="bold">BUILDCON ERP • CAD VIEWER</text>
+                  <text x="8" y="14" fill="#38bdf8" fontSize="8" fontWeight="bold">ZENELAIT ERP • CAD VIEWER</text>
                   <text x="8" y="28" fill="#ffffff" fontSize="8" fontWeight="bold">{selectedDrawing.drawingNumber}</text>
                   <text x="8" y="40" fill="#7dd3fc" fontSize="7" fontFamily="monospace">SCALE 1:100 @ A1</text>
                   <rect x="135" y="10" width="55" height="28" rx="2" fill="rgba(16, 185, 129, 0.2)" stroke="#10b981" strokeWidth="1" />

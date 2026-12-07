@@ -55,7 +55,7 @@ export default function Home() {
   };
   const [organizations, setOrganizations] = useState<Organization[]>([
     { id: 1, name: "Zenelait Infotech", subscriptionTier: "Enterprise" },
-    { id: 2, name: "BuildCon Constructions", subscriptionTier: "Premium" },
+    { id: 2, name: "Zenelait ERP", subscriptionTier: "Premium" },
     { id: 3, name: "Global Builders Ltd", subscriptionTier: "Growth" },
     { id: 4, name: "Vender Structural", subscriptionTier: "Enterprise" }
   ]);

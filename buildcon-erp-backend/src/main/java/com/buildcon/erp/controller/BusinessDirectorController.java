@@ -511,28 +511,21 @@ public class BusinessDirectorController {
     // DASHBOARD & SETTINGS
     // ==========================================
     private void seedBDData(Long orgId) {
+        boolean isDefaultOrg = (orgId != null && orgId == 1L);
         dashboardShellConfigRepository.save(new DashboardShellConfig("business-director", "header_date", currentHeaderDate(), orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("business-director", "sidebar_menus", "Dashboard|Leads Management|Opportunities|Tenders|Clients & CRM|Marketing Analytics|Sales Pipeline|Proposals|Competitor Analysis|Reports & Analytics|AI Sales Assistant|Targets & Incentives|Team Performance|Settings", orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("business-director", "ai_suggestions", "Best converting channel?|Leads likely to close|Forecast next month sales|Win-loss ratio analysis.", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("business-director", "total_leads", "1,250", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("business-director", "qualified_leads", "520", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("business-director", "proposals_sent", "180", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("business-director", "projects_won", "42", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("business-director", "pipeline_value", "₹124.8 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("business-director", "total_leads", isDefaultOrg ? "1,250" : "0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("business-director", "qualified_leads", isDefaultOrg ? "520" : "0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("business-director", "proposals_sent", isDefaultOrg ? "180" : "0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("business-director", "projects_won", isDefaultOrg ? "42" : "0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("business-director", "pipeline_value", isDefaultOrg ? "₹124.8 Cr" : "₹0.0 Cr", orgId));
     }
 
     @GetMapping("/dashboard/org/{orgId}")
     public ResponseEntity<?> getDashboard(@PathVariable Long orgId) {
         Optional<Organization> orgOpt = organizationRepository.findById(orgId);
-        String orgName = "BuildWell";
-        if (orgOpt.isEmpty()) {
-            Organization newOrg = new Organization();
-            newOrg.setId(orgId);
-            newOrg.setName("BuildWell");
-            organizationRepository.save(newOrg);
-        } else {
-            orgName = orgOpt.get().getName();
-        }
+        String orgName = orgOpt.map(Organization::getName).filter(n -> !n.isBlank()).orElse("BuildWell");
 
         String profileName = "Rajesh Verma";
         String profileEmail = "bd@buildcon.com";
@@ -560,7 +553,7 @@ public class BusinessDirectorController {
         }
 
         List<Project> projects = projectRepository.findByOrganizationId(orgId);
-        if (projects.isEmpty()) {
+        if (projects.isEmpty() && orgId != null && orgId == 1L) {
             projectRepository.save(new Project("Skyline Residences", "Location A", 100000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projectRepository.save(new Project("Greenfield Apartments", "Location B", 50000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projects = projectRepository.findByOrganizationId(orgId);

@@ -46,7 +46,7 @@ export default function CRM() {
       const res = await fetch(`http://localhost:8081/api/business-director/crm/org/${orgId}`);
       if (res.ok) {
         const data = await res.json();
-        if (data.clients && data.clients.length > 0) setCrmClients(data.clients);
+        setCrmClients(Array.isArray(data.clients) ? data.clients : []);
         if (data.kpi) setKpi(data.kpi);
       }
     } catch (err) {

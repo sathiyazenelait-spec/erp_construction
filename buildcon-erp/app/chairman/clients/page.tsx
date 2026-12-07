@@ -156,7 +156,7 @@ const FALLBACK_CLIENTS: ClientDirectoryRecord[] = [
     status: "Active (Near Handover)",
     overallRating: 5.0,
     npsCategory: "Promoter (Score: +100)",
-    review: "BuildCon's homeowner portal and transparent milestone alerts have been extraordinary. Every snag raised was resolved within 48 hours by site engineers. High quality vitrified tiling and sanitary fitments!",
+    review: "Zenelait ERP's homeowner portal and transparent milestone alerts have been extraordinary. Every snag raised was resolved within 48 hours by site engineers. High quality vitrified tiling and sanitary fitments!",
     reviewDate: "18 Nov 2026",
     ratingBreakdown: { workmanship: 5.0, speed: 5.0, transparency: 5.0, safety: 5.0 },
     projectProgress: {
@@ -236,7 +236,7 @@ const FALLBACK_CLIENTS: ClientDirectoryRecord[] = [
     status: "Active",
     overallRating: 4.8,
     npsCategory: "Promoter (Score: +85)",
-    review: "Timely reporting and top-tier financial governance. BuildCon's digital ERP ensures every rupee spent is linked to verifiable site milestones.",
+    review: "Timely reporting and top-tier financial governance. Zenelait ERP ensures every rupee spent is linked to verifiable site milestones.",
     reviewDate: "14 Nov 2026",
     ratingBreakdown: { workmanship: 4.9, speed: 4.7, transparency: 5.0, safety: 4.8 },
     projectProgress: {
@@ -264,7 +264,7 @@ const FALLBACK_CLIENTS: ClientDirectoryRecord[] = [
 ];
 
 export default function ClientInsights() {
-  const [clients, setClients] = useState<ClientDirectoryRecord[]>(FALLBACK_CLIENTS);
+  const [clients, setClients] = useState<ClientDirectoryRecord[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [ratingFilter, setRatingFilter] = useState("ALL");
@@ -273,9 +273,9 @@ export default function ClientInsights() {
 
   // Dynamic Metrics from MySQL
   const [clientMetrics, setClientMetrics] = useState({
-    averageRating: 4.8,
-    npsScore: 84,
-    totalClientsCount: 5,
+    averageRating: 0,
+    npsScore: 0,
+    totalClientsCount: 0,
     averageMilestoneProgress: 83.6,
     onTrackCount: 3,
     delayedCount: 2
@@ -303,16 +303,14 @@ export default function ClientInsights() {
       if (res.ok) {
         const data = await res.json();
         if (data) {
-          if (data.clients && data.clients.length > 0) {
-            setClients(data.clients);
-          }
+          setClients(Array.isArray(data.clients) ? data.clients : []);
           setClientMetrics({
-            averageRating: data.averageRating ?? 4.8,
-            npsScore: data.npsScore ?? 84,
-            totalClientsCount: data.totalClients ?? (data.clients ? data.clients.length : 5),
-            averageMilestoneProgress: data.averageMilestoneProgress ?? 83.6,
-            onTrackCount: data.onTrackProjectsCount ?? 3,
-            delayedCount: data.delayedProjectsCount ?? 2
+            averageRating: data.averageRating ?? 0,
+            npsScore: data.npsScore ?? 0,
+            totalClientsCount: data.totalClients ?? (Array.isArray(data.clients) ? data.clients.length : 0),
+            averageMilestoneProgress: data.averageMilestoneProgress ?? 0,
+            onTrackCount: data.onTrackProjectsCount ?? 0,
+            delayedCount: data.delayedProjectsCount ?? 0
           });
         }
       }

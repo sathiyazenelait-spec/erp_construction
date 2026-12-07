@@ -356,7 +356,7 @@ export default function ProjectDetailModal({ project, onClose }: ProjectDetailMo
                 &ldquo;{project.chairmanRemarks || "Authorized for ongoing active execution under MD & Executive Board governance. Weekly milestone audits confirmed on schedule."}&rdquo;
               </p>
               <div className="flex gap-4 text-[10px] text-slate-400 pt-1">
-                <span>Authorized by: <strong className="text-slate-200">{project.approvedBy || "Dr. S. K. Buildcon (Chairman)"}</strong></span>
+                <span>Authorized by: <strong className="text-slate-200">{project.approvedBy || "Zenelait ERP Chairman"}</strong></span>
                 <span>•</span>
                 <span>Authorization Date: <strong className="text-slate-200">{project.approvalDate || "15 Jan 2026"}</strong></span>
               </div>

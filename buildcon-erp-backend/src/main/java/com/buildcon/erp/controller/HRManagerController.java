@@ -213,7 +213,7 @@ public class HRManagerController {
 
         // Ensure projects exist
         List<Project> projects = projectRepository.findByOrganizationId(orgId);
-        if (projects.isEmpty()) {
+        if (projects.isEmpty() && orgId != null && orgId == 1L) {
             projectRepository.save(new Project("Skyline Residences", "Location A", 100000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projectRepository.save(new Project("Greenfield Apartments", "Location B", 50000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projects = projectRepository.findByOrganizationId(orgId);
@@ -349,22 +349,27 @@ public class HRManagerController {
         staffCount += workforceManagerRepository.findByOrganizationId(orgId).size();
         staffCount += subcontractorRepository.findByOrganizationId(orgId).size();
 
-        if (staffCount == 0) staffCount = 71;
+        boolean isDefaultOrg = (orgId != null && orgId == 1L);
+        if (isDefaultOrg && staffCount == 0) staffCount = 71;
 
         long engineers = seniorSiteEngineerRepository.findByOrganizationId(orgId).size() + quantitySurveyorRepository.findByOrganizationId(orgId).size();
         long supervisors = siteManagementRepository.findByOrganizationId(orgId).size() + workforceManagerRepository.findByOrganizationId(orgId).size() + subcontractorRepository.findByOrganizationId(orgId).size();
         long hr = hrManagerRepository.findByOrganizationId(orgId).size();
         long finance = financeAccountsRepository.findByOrganizationId(orgId).size();
 
-        if (engineers == 0) engineers = 35;
-        if (supervisors == 0) supervisors = 22;
-        if (hr == 0) hr = 6;
-        if (finance == 0) finance = 8;
+        if (isDefaultOrg) {
+            if (engineers == 0) engineers = 35;
+            if (supervisors == 0) supervisors = 22;
+            if (hr == 0) hr = 6;
+            if (finance == 0) finance = 8;
+        }
         long workers = workerRepository.countByOrganizationId(orgId);
-        if (workers <= 5) {
-            workers = 420;
-        } else {
-            workers = 420 + (workers - 5);
+        if (isDefaultOrg) {
+            if (workers <= 5) {
+                workers = 420;
+            } else {
+                workers = 420 + (workers - 5);
+            }
         }
 
         List<Map<String, Object>> headcount = new ArrayList<>();

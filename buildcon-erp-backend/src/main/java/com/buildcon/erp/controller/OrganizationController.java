@@ -75,4 +75,10 @@ public class OrganizationController {
         Organization res = service.updateOrganizationSubscription(id, tier);
         return ResponseEntity.ok(res);
     }
+
+    @PutMapping("/{id}/logo")
+    public ResponseEntity<?> updateLogo(@PathVariable Long id, @RequestBody java.util.Map<String, String> payload) {
+        Organization res = service.updateOrganizationLogo(id, payload != null ? payload.get("logoUrl") : null);
+        return ResponseEntity.ok(res);
+    }
 }

@@ -35,7 +35,7 @@ type ClientModalType = "OVERALL" | "ON_TRACK" | "TESTIMONIALS" | null;
 export default function ClientsOverview() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [projects, setProjects] = useState<any[]>(FALLBACK_CLIENTS);
+  const [projects, setProjects] = useState<any[]>([]);
   const [orgName, setOrgName] = useState("BuildWell Constructions Ltd");
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "DELAYED" | "REJECTED">("ALL");
@@ -93,11 +93,11 @@ export default function ClientsOverview() {
         });
         setProjects(merged);
       } else {
-        setProjects(FALLBACK_CLIENTS);
+        setProjects([]);
       }
     } catch (e) {
       console.error(e);
-      setProjects(FALLBACK_CLIENTS);
+      setProjects([]);
     } finally {
       setLoading(false);
     }

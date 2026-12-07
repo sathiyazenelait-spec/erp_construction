@@ -45,7 +45,7 @@ type ModalType =
 export default function DepartmentPerformance() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [projects, setProjects] = useState<any[]>(FALLBACK_PROJECTS);
+  const [projects, setProjects] = useState<any[]>([]);
   const [orgName, setOrgName] = useState("BuildWell Constructions Ltd");
   const [searchTerm, setSearchTerm] = useState("");
   const [tableFilter, setTableFilter] = useState<"ALL" | "ACTIVE" | "DELAYED" | "REJECTED">("ALL");
@@ -96,11 +96,11 @@ export default function DepartmentPerformance() {
       if (loadedProjects.length > 0) {
         setProjects(loadedProjects);
       } else {
-        setProjects(FALLBACK_PROJECTS);
+        setProjects([]);
       }
     } catch (e) {
       console.error("Error loading department performance data:", e);
-      setProjects(FALLBACK_PROJECTS);
+      setProjects([]);
     } finally {
       setLoading(false);
     }

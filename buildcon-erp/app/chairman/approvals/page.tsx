@@ -164,7 +164,7 @@ const INITIAL_BOARD_APPROVALS: BoardApprovalItem[] = [
 ];
 
 export default function ApprovalCenter() {
-  const [approvals, setApprovals] = useState<BoardApprovalItem[]>(INITIAL_BOARD_APPROVALS);
+  const [approvals, setApprovals] = useState<BoardApprovalItem[]>([]);
   const [tab, setTab] = useState<"pending" | "approved" | "rejected">("pending");
   const [dbProjects, setDbProjects] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -264,6 +264,8 @@ export default function ApprovalCenter() {
             }
           } else if (localApprovals.length > 0) {
             setApprovals(localApprovals);
+          } else {
+            setApprovals([]);
           }
         } else if (localApprovals.length > 0) {
           setApprovals(localApprovals);

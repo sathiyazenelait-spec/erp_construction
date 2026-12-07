@@ -117,9 +117,7 @@ export default function ProjectManagerDashboard() {
       if (res.ok) {
         const d = await res.json();
         setExecutiveSummary(d);
-        if (d.tasks && d.tasks.length > 0) {
-          setTasks(d.tasks);
-        }
+        setTasks(Array.isArray(d.tasks) ? d.tasks : []);
       }
     } catch (e) {
       console.error("Failed to fetch executive summary", e);
@@ -1403,7 +1401,7 @@ export default function ProjectManagerDashboard() {
 
   const generateAndDownloadExcel = (report: any, plannedBudget: string, plannedStaff: string) => {
     const rows = [
-      ["BUILDCON ERP - AI PRE-PROJECT ESTIMATION REPORT"],
+      ["ZENELAIT ERP - AI PRE-PROJECT ESTIMATION REPORT"],
       ["Generated on", new Date().toLocaleString()],
       [],
       ["1. PROJECT METRICS"],
@@ -1665,7 +1663,7 @@ export default function ProjectManagerDashboard() {
   };
 
   const getProjectDefaultRisks = (proj: any, employeesList: any[]) => {
-    const sseName = employeesList.find(e => e.role === "Senior Site Engineer")?.name || "buildcon senior site engineer";
+    const sseName = employeesList.find(e => e.role === "Senior Site Engineer")?.name || "Zenelait ERP Senior Site Engineer";
     const pmName = employeesList.find(e => e.role === "Procurement Manager")?.name || "Venkatesh";
     
     if (proj.status === "Planning") {
@@ -1780,7 +1778,7 @@ export default function ProjectManagerDashboard() {
     const sse = employeesList.find(e => e.role === "Senior Site Engineer");
     const sm = employeesList.find(e => e.role === "Site Supervisor");
     if (idx % 2 === 0) {
-      return sse ? `${sse.name} (Senior Site Engineer)` : "buildcon senior site engineer (Senior Site Engineer)";
+      return sse ? `${sse.name} (Senior Site Engineer)` : "Zenelait ERP Senior Site Engineer (Senior Site Engineer)";
     } else {
       return sm ? `${sm.name} (Site Supervisor)` : "Amit Patel (Site Supervisor)";
     }
@@ -1795,7 +1793,7 @@ export default function ProjectManagerDashboard() {
   }, [subcontractorContracts, projectFilter, projects]);
 
   const changeOrders = React.useMemo(() => {
-    const qsName = employees.find(e => e.role === "Quantity Surveyor")?.name || "buildcon quantity surveyor";
+    const qsName = employees.find(e => e.role === "Quantity Surveyor")?.name || "Zenelait ERP Quantity Surveyor";
     return projects.map((p, idx) => {
       const voNum = String(idx + 1).padStart(2, "0");
       const valueEst = Math.round((p.budget || 50000000) * 0.0018);
@@ -1819,7 +1817,7 @@ export default function ProjectManagerDashboard() {
   }, [projects, projectFilter, employees]);
 
   const riskCenterItems = React.useMemo(() => {
-    const sseName = employees.find(e => e.role === "Senior Site Engineer")?.name || "buildcon senior site engineer";
+    const sseName = employees.find(e => e.role === "Senior Site Engineer")?.name || "Zenelait ERP Senior Site Engineer";
     const pmName = employees.find(e => e.role === "Procurement Manager")?.name || "Venkatesh";
     
     const filteredAlerts = alerts.filter(a => projectFilter === "All Projects" || a.projectId === selectedProject?.id || a.projectName === projectFilter);
@@ -1842,7 +1840,7 @@ export default function ProjectManagerDashboard() {
   }, [alerts, projects, selectedProject, projectFilter, employees]);
 
   const documentControlItems = React.useMemo(() => {
-    const sseName = employees.find(e => e.role === "Senior Site Engineer")?.name || "buildcon senior site engineer";
+    const sseName = employees.find(e => e.role === "Senior Site Engineer")?.name || "Zenelait ERP Senior Site Engineer";
     let list: any[] = [];
     
     const addProjectDocs = (p: any) => {
@@ -2518,7 +2516,7 @@ export default function ProjectManagerDashboard() {
               <div className="flex justify-between items-center">
                 <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider">BOQ tracking spreadsheet</h3>
                 <span className="text-[10px] text-yellow-400 font-bold bg-yellow-500/10 px-2 py-0.5 rounded border border-yellow-500/20">
-                  Entered by: {employees.find(e => e.role === "Quantity Surveyor")?.name || "buildcon quantity surveyor"} (QS)
+                  Entered by: {employees.find(e => e.role === "Quantity Surveyor")?.name || "Zenelait ERP Quantity Surveyor"} (QS)
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-4 text-xs">

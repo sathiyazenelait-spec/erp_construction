@@ -77,6 +77,7 @@ const KNOWN_ORG_NAMES = new Set([
   "buildwell",
   "vender structural",
   "zenelait infotech",
+  "zenelait erp",
   "buildcon constructions",
   "global builders ltd",
   "buildcon erp",

@@ -6,6 +6,7 @@ import { Wrench, Building2, Megaphone, Users, User, ShieldAlert, ArrowLeft } fro
 import { login, homeForRole, Role, getLastAuthError } from "@/lib/auth";
 import ForgotPasswordModal from "@/components/ForgotPasswordModal";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import OrganizationLogo from "@/components/OrganizationLogo";
 
 interface RoleOption {
   value: Role;
@@ -103,9 +104,7 @@ export default function CentralizedManagerLogin() {
       {/* BRANDING LEFT BAR */}
       <div id="login-brand-panel" className="login-brand-panel hidden lg:flex flex-col justify-between bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950/40 text-white p-12 border-r border-slate-800">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-yellow-500 to-orange-600 grid place-items-center shadow-lg shadow-yellow-500/20">
-            <Building2 className="text-slate-950 h-5 w-5 font-bold" />
-          </div>
+          <OrganizationLogo sizeClass="h-10 w-10" roundedClass="rounded-xl" iconClass="text-slate-950 h-5 w-5 font-bold" />
           <div>
             <div className="font-bold text-white tracking-wide">
               {orgName ? orgName.split(" ")[0] : "BuildWell"}

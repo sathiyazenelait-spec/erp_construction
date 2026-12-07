@@ -75,16 +75,16 @@ export default function ProjectDirectorDashboard() {
     })
       .then((res) => res.json())
       .then((d) => {
-        setProfileName(d.profileName || "Arvind Menon");
-        setTotalProjects(d.total_projects || "18");
-        setTotalProjectValue(d.total_project_value || "₹ 138.6 Cr");
-        setTotalCostIncurred(d.total_cost_incurred || "₹ 105.4 Cr");
-        setAverageProgress(d.average_progress || "56%");
-        setOverallProfitMargin(d.overall_profit_margin || "12.8%");
+        setProfileName(d.profileName || "Project Director");
+        setTotalProjects(d.total_projects ?? "0");
+        setTotalProjectValue(d.total_project_value ?? "₹ 0.0 Cr");
+        setTotalCostIncurred(d.total_cost_incurred ?? "₹ 0.0 Cr");
+        setAverageProgress(d.average_progress ?? "0%");
+        setOverallProfitMargin(d.overall_profit_margin ?? "0%");
         if (d.ai_suggestions) {
           setAiSuggestions(d.ai_suggestions.split("|").map((item: string) => item.trim()));
         }
-        if (d.projects && d.projects.length > 0) {
+        if (Array.isArray(d.projects) && d.projects.length > 0) {
           setProjectList(d.projects);
         } else {
           fetch(`http://localhost:8081/api/projects/org/${orgId}`, {
@@ -92,11 +92,9 @@ export default function ProjectDirectorDashboard() {
           })
             .then(r => r.json())
             .then(pData => {
-              if (Array.isArray(pData) && pData.length > 0) {
-                setProjectList(pData);
-              }
+              setProjectList(Array.isArray(pData) ? pData : []);
             })
-            .catch(() => {});
+            .catch(() => setProjectList([]));
         }
         setLoading(false);
       })

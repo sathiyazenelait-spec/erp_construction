@@ -31,6 +31,9 @@ public class Organization {
     @Column(name = "org_password")
     private String orgPassword;
 
+    @Column(name = "logo_url", columnDefinition = "LONGTEXT")
+    private String logoUrl;
+
     @Column(name = "created_at")
     private java.time.LocalDateTime createdAt = java.time.LocalDateTime.now();
 
@@ -125,6 +128,14 @@ public class Organization {
 
     public void setOrgPassword(String orgPassword) {
         this.orgPassword = orgPassword;
+    }
+
+    public String getLogoUrl() {
+        return logoUrl;
+    }
+
+    public void setLogoUrl(String logoUrl) {
+        this.logoUrl = logoUrl;
     }
 
     public java.time.LocalDateTime getCreatedAt() {

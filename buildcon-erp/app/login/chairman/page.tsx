@@ -6,6 +6,7 @@ import { Crown, Building2, ArrowLeft } from "lucide-react";
 import { login, homeForRole, getLastAuthError } from "@/lib/auth";
 import ForgotPasswordModal from "@/components/ForgotPasswordModal";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import OrganizationLogo from "@/components/OrganizationLogo";
 
 export default function ChairmanLogin() {
   const router = useRouter();
@@ -34,10 +35,10 @@ export default function ChairmanLogin() {
     <main className="min-h-screen grid lg:grid-cols-2">
       <div id="login-brand-panel" className="login-brand-panel hidden lg:flex flex-col justify-between bg-gradient-to-br from-slate-900 via-slate-800 to-yellow-900 text-white p-12">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-yellow-400 to-orange-500 grid place-items-center"><Building2 className="text-slate-900"/></div>
+          <OrganizationLogo sizeClass="h-10 w-10" iconClass="h-5 w-5 text-slate-900" />
           <div>
             <div className="font-bold">
-              {orgName ? orgName.split(" ")[0] : "BuildCon"}
+              {orgName ? orgName.split(" ")[0] : "Zenelait ERP"}
             </div>
             <div className="text-xs text-slate-300">
               {orgName ? orgName.split(" ").slice(1).join(" ") : "Constructions"}
@@ -49,7 +50,7 @@ export default function ChairmanLogin() {
           <h2 className="text-3xl font-bold mb-3">Chairman Portal</h2>
           <p className="text-slate-300 max-w-md">Strategic command center — revenue, profit, growth, investments and board-level approvals at your fingertips.</p>
         </div>
-        <p className="text-xs text-slate-400">© 2026 BuildCon Constructions</p>
+        <p className="text-xs text-slate-400">© 2026 Zenelait ERP</p>
       </div>
 
       <div className="flex items-center justify-center p-8">

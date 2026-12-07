@@ -93,36 +93,26 @@ export default function BusinessDirectorDashboard() {
 
       if (projRes.status === "fulfilled" && projRes.value.ok) {
         const pList = await projRes.value.json();
-        if (Array.isArray(pList) && pList.length > 0) {
-          setLiveProjects(pList);
-        }
+        setLiveProjects(Array.isArray(pList) ? pList : []);
       }
 
       if (leadsRes.status === "fulfilled" && leadsRes.value.ok) {
         const lData = await leadsRes.value.json();
-        if (lData && lData.leads && lData.leads.length > 0) {
-          setLiveLeads(lData.leads);
-        } else {
-          setLiveLeads(DEFAULT_LEADS);
-        }
+        setLiveLeads(Array.isArray(lData?.leads) ? lData.leads : []);
       } else {
-        setLiveLeads(DEFAULT_LEADS);
+        setLiveLeads([]);
       }
 
       if (propRes.status === "fulfilled" && propRes.value.ok) {
         const prData = await propRes.value.json();
-        if (prData && prData.proposals && prData.proposals.length > 0) {
-          setLiveProposals(prData.proposals);
-        } else {
-          setLiveProposals(DEFAULT_PROPOSALS);
-        }
+        setLiveProposals(Array.isArray(prData?.proposals) ? prData.proposals : []);
       } else {
-        setLiveProposals(DEFAULT_PROPOSALS);
+        setLiveProposals([]);
       }
     } catch (err) {
       console.error("Error loading BD dashboard metrics:", err);
-      setLiveLeads(DEFAULT_LEADS);
-      setLiveProposals(DEFAULT_PROPOSALS);
+      setLiveLeads([]);
+      setLiveProposals([]);
     } finally {
       setLoading(false);
     }

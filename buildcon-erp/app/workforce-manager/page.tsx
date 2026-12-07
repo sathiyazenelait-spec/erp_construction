@@ -132,7 +132,7 @@ export default function WorkforceManagerDashboard() {
           setDateFilter(data.header_date);
         }
 
-        if (data.trends && data.trends.length > 0) {
+        if (Array.isArray(data.trends)) {
           const mappedTrends = data.trends.map((t: any) => ({
             day: t.day,
             Masons: t.masons || 0,

@@ -51,18 +51,19 @@ public class QuantitySurveyorController {
     }
 
     private void seedQSData(Long orgId) {
+        boolean isDefaultOrg = (orgId != null && orgId == 1L);
         dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "header_date", currentHeaderDate(), orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "sidebar_menus", "Cost Control Center|BOQ Management|Quantity Tracking|Budget vs Actual|Measurement Book|Client Billing|Subcontractor Billing|Variation Orders|Rate Analysis|Cost Forecasting|Claims Management|AI Cost Assistant|Settings", orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "ai_suggestions", "Predict final project cost.|Which item exceeds budget?|Material wastage analysis.|Profitability forecast.", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "boq_value", "₹12.5 Cr", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "executed_work", "₹7.2 Cr", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "remaining_balance", "₹5.3 Cr", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "earthwork", "450 m³", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "concrete_rcc", "1,200 m³", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "brickwork", "8,500 Sq.Ft", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "vo_pending", "8", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "vo_approved", "4", orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "vo_total_value", "₹18 Lakhs", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "boq_value", isDefaultOrg ? "₹12.5 Cr" : "₹0.0 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "executed_work", isDefaultOrg ? "₹7.2 Cr" : "₹0.0 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "remaining_balance", isDefaultOrg ? "₹5.3 Cr" : "₹0.0 Cr", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "earthwork", isDefaultOrg ? "450 m³" : "0 m³", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "concrete_rcc", isDefaultOrg ? "1,200 m³" : "0 m³", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "brickwork", isDefaultOrg ? "8,500 Sq.Ft" : "0 Sq.Ft", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "vo_pending", isDefaultOrg ? "8" : "0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "vo_approved", isDefaultOrg ? "4" : "0", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("quantity-surveyor", "vo_total_value", isDefaultOrg ? "₹18 Lakhs" : "₹0", orgId));
     }
 
     @GetMapping("/dashboard/org/{orgId}")
@@ -70,15 +71,7 @@ public class QuantitySurveyorController {
             @PathVariable Long orgId,
             @RequestParam(required = false) String projectName) {
         Optional<Organization> orgOpt = organizationRepository.findById(orgId);
-        String orgName = "BuildWell";
-        if (orgOpt.isEmpty()) {
-            Organization newOrg = new Organization();
-            newOrg.setId(orgId);
-            newOrg.setName("BuildWell");
-            organizationRepository.save(newOrg);
-        } else {
-            orgName = orgOpt.get().getName();
-        }
+        String orgName = orgOpt.map(Organization::getName).filter(n -> !n.isBlank()).orElse("BuildWell");
 
         String profileName = "Meenakshi Sundaram";
         String profileEmail = "qs@buildcon.com";
@@ -105,7 +98,7 @@ public class QuantitySurveyorController {
         }
 
         java.util.List<Project> projects = projectRepository.findByOrganizationId(orgId);
-        if (projects.isEmpty()) {
+        if (projects.isEmpty() && orgId != null && orgId == 1L) {
             projectRepository.save(new Project("Skyline Residences", "Location A", 100000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projectRepository.save(new Project("Greenfield Apartments", "Location B", 50000000.0, java.time.LocalDate.now(), java.time.LocalDate.now().plusYears(1), orgId));
             projects = projectRepository.findByOrganizationId(orgId);
@@ -148,7 +141,7 @@ public class QuantitySurveyorController {
 
         double totalBudget = targetProject != null ? (targetProject.getBudget() != null ? targetProject.getBudget() : 10000000.0)
                 : projects.stream().mapToDouble(p -> p.getBudget() != null ? p.getBudget() : 0.0).sum();
-        if (totalBudget <= 0) totalBudget = 581000000.0; // ₹58.1 Cr default
+        if (totalBudget <= 0 && (orgId == null || orgId == 1L)) totalBudget = 581000000.0; // ₹58.1 Cr default
 
         double execFactor = targetProject != null ? 0.62 : 0.58;
         double executedVal = totalBudget * execFactor;
@@ -169,8 +162,8 @@ public class QuantitySurveyorController {
         response.put("concrete_rcc", String.format("%,d m³", concreteM3));
         response.put("brickwork", String.format("%,d Sq.Ft", brickworkSqFt));
 
-        int voPendingCount = targetProject != null ? 3 : 8;
-        int voApprovedCount = targetProject != null ? 2 : 4;
+        int voPendingCount = totalBudget <= 0 ? 0 : (targetProject != null ? 3 : 8);
+        int voApprovedCount = totalBudget <= 0 ? 0 : (targetProject != null ? 2 : 4);
         double voValue = targetProject != null ? (totalBudget * 0.02) : (totalBudget * 0.035);
         response.put("vo_pending", String.valueOf(voPendingCount));
         response.put("vo_approved", String.valueOf(voApprovedCount));

@@ -5,6 +5,7 @@ import { Building2, LogOut } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
 import { useEffect, useState } from "react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import OrganizationLogo, { OrganizationName } from "@/components/OrganizationLogo";
 
 export interface NavItem { href: string; label: string; icon: React.ReactNode; badge?: number; }
 
@@ -19,12 +20,10 @@ export default function Sidebar({ brand, items, footer }: { brand: string; items
   return (
     <aside className="w-64 shrink-0 bg-slate-900 text-slate-100 min-h-screen flex flex-col">
       <div className="p-5 border-b border-white/10 flex items-center gap-3">
-        <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-yellow-400 to-orange-500 grid place-items-center">
-          <Building2 className="h-5 w-5 text-slate-900" />
-        </div>
+        <OrganizationLogo orgId={orgId} sizeClass="h-9 w-9" iconClass="h-5 w-5 text-slate-900" />
         <div>
-          <div className="font-bold leading-none">{brand}</div>
-          <div className="text-[10px] text-slate-400 mt-1 uppercase tracking-wider">Constructions</div>
+          <div className="font-bold leading-none"><OrganizationName orgId={orgId} fallback={brand} /></div>
+          <div className="text-[10px] text-slate-400 mt-1 uppercase tracking-wider">Enterprise ERP</div>
         </div>
       </div>
 

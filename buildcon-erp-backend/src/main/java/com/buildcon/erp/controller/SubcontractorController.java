@@ -53,6 +53,7 @@ public class SubcontractorController {
     }
 
     private void seedSubcontractorData(Long orgId) {
+        if (orgId == null || orgId != 1L) return;
         // Seed default contracts
         subcontractorContractRepository.save(new SubcontractorContract("CON-301", "Foundation RCC Concreting", 100, 3500000.0, 3500000.0, "Completed", orgId, 1L));
         subcontractorContractRepository.save(new SubcontractorContract("CON-302", "Tower B - Slab Framing & Rebar Placement", 75, 4500000.0, 3000000.0, "Active", orgId, 1L));
@@ -72,26 +73,18 @@ public class SubcontractorController {
             @RequestParam(required = false) String projectName) {
         // Ensure Organization exists
         Optional<Organization> orgOpt = organizationRepository.findById(orgId);
-        String orgName = "BuildWell";
-        if (orgOpt.isEmpty()) {
-            Organization newOrg = new Organization();
-            newOrg.setId(orgId);
-            newOrg.setName("BuildWell");
-            organizationRepository.save(newOrg);
-        } else {
-            orgName = orgOpt.get().getName();
-        }
+        String orgName = orgOpt.map(Organization::getName).filter(n -> !n.isBlank()).orElse("BuildWell");
 
         // Ensure Projects exist
         List<Project> projects = projectRepository.findByOrganizationId(orgId);
-        if (projects.isEmpty()) {
+        if (projects.isEmpty() && orgId != null && orgId == 1L) {
             projectRepository.save(new Project("Skyline Residences", "Location A", 100000000.0, LocalDate.now(), LocalDate.now().plusYears(1), orgId));
             projectRepository.save(new Project("Greenfield Apartments", "Location B", 50000000.0, LocalDate.now(), LocalDate.now().plusYears(1), orgId));
             projects = projectRepository.findByOrganizationId(orgId);
         }
 
         List<SubcontractorContract> contracts = subcontractorContractRepository.findByOrganizationId(orgId);
-        if (contracts.isEmpty()) {
+        if (contracts.isEmpty() && orgId != null && orgId == 1L) {
             seedSubcontractorData(orgId);
             contracts = subcontractorContractRepository.findByOrganizationId(orgId);
         }

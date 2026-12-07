@@ -31,7 +31,7 @@ public class StrategyController {
     @GetMapping("/goals/{orgId}")
     public ResponseEntity<List<StrategicGoal>> getGoals(@PathVariable Long orgId) {
         List<StrategicGoal> goals = strategicGoalRepository.findByOrganizationId(orgId);
-        if (goals.isEmpty()) {
+        if (goals.isEmpty() && orgId != null && orgId == 1L) {
             strategicGoalRepository.save(new StrategicGoal("Revenue Growth", "₹ 500 Cr", 60, "bg-blue-500", orgId));
             strategicGoalRepository.save(new StrategicGoal("Market Expansion", "Open 2 new branches", 80, "bg-emerald-500", orgId));
             strategicGoalRepository.save(new StrategicGoal("Operational Excellence", "Improve productivity by 10%", 50, "bg-amber-500", orgId));
@@ -72,7 +72,7 @@ public class StrategyController {
     @GetMapping("/swot/{orgId}")
     public ResponseEntity<List<SwotItem>> getSwot(@PathVariable Long orgId) {
         List<SwotItem> items = swotItemRepository.findByOrganizationId(orgId);
-        if (items.isEmpty()) {
+        if (items.isEmpty() && orgId != null && orgId == 1L) {
             // Strengths
             swotItemRepository.save(new SwotItem("STRENGTH", "Experienced PMs", orgId));
             swotItemRepository.save(new SwotItem("STRENGTH", "Good reputation", orgId));
@@ -112,7 +112,7 @@ public class StrategyController {
     @GetMapping("/initiatives/{orgId}")
     public ResponseEntity<List<StrategicInitiative>> getInitiatives(@PathVariable Long orgId) {
         List<StrategicInitiative> initiatives = strategicInitiativeRepository.findByOrganizationId(orgId);
-        if (initiatives.isEmpty()) {
+        if (initiatives.isEmpty() && orgId != null && orgId == 1L) {
             strategicInitiativeRepository.save(new StrategicInitiative("Digital Transformation", "Karthik R", "Dec 2025", 65, "On Track", orgId));
             strategicInitiativeRepository.save(new StrategicInitiative("Green Construction Certs", "Priya Raj", "Aug 2025", 85, "On Track", orgId));
             strategicInitiativeRepository.save(new StrategicInitiative("Talent Acquisition", "Vijay Kumar", "Oct 2025", 40, "Delayed", orgId));
