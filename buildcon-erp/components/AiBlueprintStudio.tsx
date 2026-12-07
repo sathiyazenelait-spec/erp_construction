@@ -226,7 +226,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
         try {
           const s = JSON.parse(session);
           if (s.role) return s.role.toLowerCase();
-        } catch (e) {}
+        } catch (e) { }
       }
     }
     return (userRole || "public").toLowerCase();
@@ -402,7 +402,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reason: "Terminated by Project Administrator Directive" })
       });
-    } catch {}
+    } catch { }
   };
 
   // Fetch or generate initial blueprint
@@ -514,8 +514,8 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
     const hasSkyCourt = pLower.includes("sky court") || pLower.includes("sky-court") || pLower.includes("mid-level garden") || pLower.includes("void") || pLower.includes("cutout") || pLower.includes("hollow") || pLower.includes("sky bridge");
     const hasSunLouvers = pLower.includes("louver") || pLower.includes("louvers") || pLower.includes("shading") || pLower.includes("brise-soleil") || pLower.includes("fins") || pLower.includes("slats");
     const isTShaped = (/\b(t|tee)[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building|type|typed)\b/i.test(pLower)) ||
-                      (/\b(t|tee)\b/i.test(pLower) && /\b(shape|shaped)\b/i.test(pLower)) ||
-                      pLower.includes("t shape") || pLower.includes("t-shape") || pLower.includes("t shaped") || pLower.includes("t-shaped") || pLower.includes("t frame") || pLower.includes("t-frame") || pLower.includes("tee shape") || pLower.includes("tee-shape");
+      (/\b(t|tee)\b/i.test(pLower) && /\b(shape|shaped)\b/i.test(pLower)) ||
+      pLower.includes("t shape") || pLower.includes("t-shape") || pLower.includes("t shaped") || pLower.includes("t-shaped") || pLower.includes("t frame") || pLower.includes("t-frame") || pLower.includes("tee shape") || pLower.includes("tee-shape");
     const isHShaped = (/\b(h[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(pLower)) || (/\bh\b/i.test(pLower) && /\b(shape|shaped)\b/i.test(pLower));
     const isVShaped = (/\b(v[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(pLower)) || (/\bv\b/i.test(pLower) && /\b(shape|shaped)\b/i.test(pLower));
     const isUShaped = (/\b(u[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(pLower)) || (/\bu\b/i.test(pLower) && /\b(shape|shaped)\b/i.test(pLower)) || pLower.includes("horseshoe");
@@ -1058,7 +1058,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
           const s = JSON.parse(sessionStr);
           if (s.name) requesterName = s.name;
           if (s.role) requesterRole = s.role.replace(/-/g, " ").toUpperCase();
-        } catch (e) {}
+        } catch (e) { }
       }
 
       const selectedOrg = organizations.find((o) => o.id === targetOrgId) || {
@@ -1285,29 +1285,29 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
   const allContextText = `${promptText} ${data?.prompt || ""} ${data?.title || ""} ${data?.building3D?.facadeStyle || ""}`.toLowerCase();
 
   const isHShaped = (/\b(h[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(allContextText)) ||
-                    (/\bh\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
-                    data?.building3D?.massingForm === "H_SHAPED" ||
-                    Boolean(data?.building3D?.isHShaped);
+    (/\bh\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
+    data?.building3D?.massingForm === "H_SHAPED" ||
+    Boolean(data?.building3D?.isHShaped);
 
   const isTShaped = !isHShaped && (
-                    (/\b(t|tee)[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building|type|typed)\b/i.test(allContextText)) ||
-                    (/\b(t|tee)\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
-                    allContextText.includes("t shape") || allContextText.includes("t-shape") || allContextText.includes("t shaped") || allContextText.includes("t-shaped") || allContextText.includes("t frame") || allContextText.includes("t-frame") || allContextText.includes("tee shape") || allContextText.includes("tee-shape") ||
-                    data?.building3D?.massingForm === "T_SHAPED" ||
-                    Boolean(data?.building3D?.isTShaped));
+    (/\b(t|tee)[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building|type|typed)\b/i.test(allContextText)) ||
+    (/\b(t|tee)\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
+    allContextText.includes("t shape") || allContextText.includes("t-shape") || allContextText.includes("t shaped") || allContextText.includes("t-shaped") || allContextText.includes("t frame") || allContextText.includes("t-frame") || allContextText.includes("tee shape") || allContextText.includes("tee-shape") ||
+    data?.building3D?.massingForm === "T_SHAPED" ||
+    Boolean(data?.building3D?.isTShaped));
 
   const isVShaped = !isHShaped && !isTShaped && (
-                    (/\b(v[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(allContextText)) ||
-                    (/\bv\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
-                    data?.building3D?.massingForm === "V_SHAPED" ||
-                    Boolean(data?.building3D?.isVShaped));
+    (/\b(v[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(allContextText)) ||
+    (/\bv\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
+    data?.building3D?.massingForm === "V_SHAPED" ||
+    Boolean(data?.building3D?.isVShaped));
 
   const isUShaped = !isHShaped && !isTShaped && !isVShaped && (
-                    (/\b(u[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(allContextText)) ||
-                    (/\bu\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
-                    allContextText.includes("horseshoe") ||
-                    data?.building3D?.massingForm === "U_SHAPED" ||
-                    Boolean(data?.building3D?.isUShaped));
+    (/\b(u[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(allContextText)) ||
+    (/\bu\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
+    allContextText.includes("horseshoe") ||
+    data?.building3D?.massingForm === "U_SHAPED" ||
+    Boolean(data?.building3D?.isUShaped));
 
   const isAldarCoin = allContextText.includes("aldar") || allContextText.includes("coin shape") || allContextText.includes("standing disc") || allContextText.includes("coin building") || allContextText.includes("vertical circle") || data?.building3D?.massingForm === "ALDAR_COIN" || Boolean(data?.building3D?.isAldarCoin);
 
@@ -1320,10 +1320,10 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
   const isWideRange = allContextText.includes("wide range") || allContextText.includes("wide building") || allContextText.includes("linear campus") || allContextText.includes("wide span") || data?.building3D?.massingForm === "WIDE_LINEAR_RANGE" || Boolean(data?.building3D?.isWideRange);
 
   const isLShaped = !isHShaped && !isTShaped && !isVShaped && !isUShaped && !isSphericalBall && !isOpenSquare && !isCircularDonut && !isAldarCoin && (
-                    (/\b(l[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(allContextText)) ||
-                    (/\bl\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
-                    data?.building3D?.massingForm === "L_SHAPED" ||
-                    Boolean(data?.building3D?.isLShaped));
+    (/\b(l[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(allContextText)) ||
+    (/\bl\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
+    data?.building3D?.massingForm === "L_SHAPED" ||
+    Boolean(data?.building3D?.isLShaped));
 
   const isCurvedRounded = data?.building3D?.isCurvedRounded ?? (promptLower.includes("round") || promptLower.includes("curved") || promptLower.includes("circular") || promptLower.includes("cylinder") || promptLower.includes("cylindrical") || promptLower.includes("oval") || promptLower.includes("crescent") || promptLower.includes("arc"));
   const isHostel = data?.building3D?.isHostel ?? (promptLower.includes("hostel") || promptLower.includes("dormitory") || promptLower.includes("student") || promptLower.includes("campus") || promptLower.includes("coliving"));
@@ -1332,34 +1332,34 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
     isHShaped
       ? "H_SHAPED"
       : isTShaped
-      ? "T_SHAPED"
-      : isVShaped
-      ? "V_SHAPED"
-      : isUShaped
-      ? "U_SHAPED"
-      : isSphericalBall
-      ? "SPHERICAL_BALL"
-      : isOpenSquare
-      ? "OPEN_SQUARE_DONUT"
-      : isAldarCoin
-      ? "ALDAR_COIN"
-      : isCircularDonut
-      ? "CIRCULAR_DONUT"
-      : isWideRange
-      ? "WIDE_LINEAR_RANGE"
-      : isLShaped
-      ? "L_SHAPED"
-      : data?.building3D?.massingForm || (
-          isCurvedRounded || isHostel
-            ? "CURVED_CYLINDRICAL"
-            : promptLower.includes("stepped") || promptLower.includes("cascading") || promptLower.includes("terraced tower") || promptLower.includes("ziggurat") || promptLower.includes("setback") || promptLower.includes("pyramid")
-            ? "STEPPED_CASCADING"
-            : promptLower.includes("twist") || promptLower.includes("twisted") || promptLower.includes("spiral") || promptLower.includes("diagrid")
-            ? "TWISTED_DIAGRID"
-            : selectedPreset === "INDUSTRIAL" || promptLower.includes("warehouse") || promptLower.includes("shed")
-            ? "INDUSTRIAL_SHED"
-            : "RECTANGULAR"
-        )
+        ? "T_SHAPED"
+        : isVShaped
+          ? "V_SHAPED"
+          : isUShaped
+            ? "U_SHAPED"
+            : isSphericalBall
+              ? "SPHERICAL_BALL"
+              : isOpenSquare
+                ? "OPEN_SQUARE_DONUT"
+                : isAldarCoin
+                  ? "ALDAR_COIN"
+                  : isCircularDonut
+                    ? "CIRCULAR_DONUT"
+                    : isWideRange
+                      ? "WIDE_LINEAR_RANGE"
+                      : isLShaped
+                        ? "L_SHAPED"
+                        : data?.building3D?.massingForm || (
+                          isCurvedRounded || isHostel
+                            ? "CURVED_CYLINDRICAL"
+                            : promptLower.includes("stepped") || promptLower.includes("cascading") || promptLower.includes("terraced tower") || promptLower.includes("ziggurat") || promptLower.includes("setback") || promptLower.includes("pyramid")
+                              ? "STEPPED_CASCADING"
+                              : promptLower.includes("twist") || promptLower.includes("twisted") || promptLower.includes("spiral") || promptLower.includes("diagrid")
+                                ? "TWISTED_DIAGRID"
+                                : selectedPreset === "INDUSTRIAL" || promptLower.includes("warehouse") || promptLower.includes("shed")
+                                  ? "INDUSTRIAL_SHED"
+                                  : "RECTANGULAR"
+                        )
   );
 
   // Helper to project 3D isometric building coordinates
@@ -1417,29 +1417,29 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
     const allContextText = `${promptText} ${data?.prompt || ""} ${data?.title || ""} ${data?.building3D?.facadeStyle || ""}`.toLowerCase();
 
     const isHShaped = (/\b(h[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(allContextText)) ||
-                      (/\bh\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
-                      data?.building3D?.massingForm === "H_SHAPED" ||
-                      Boolean(data?.building3D?.isHShaped);
+      (/\bh\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
+      data?.building3D?.massingForm === "H_SHAPED" ||
+      Boolean(data?.building3D?.isHShaped);
 
     const isTShaped = !isHShaped && (
-                      (/\b(t|tee)[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building|type|typed)\b/i.test(allContextText)) ||
-                      (/\b(t|tee)\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
-                      allContextText.includes("t shape") || allContextText.includes("t-shape") || allContextText.includes("t shaped") || allContextText.includes("t-shaped") || allContextText.includes("t frame") || allContextText.includes("t-frame") || allContextText.includes("tee shape") || allContextText.includes("tee-shape") ||
-                      data?.building3D?.massingForm === "T_SHAPED" ||
-                      Boolean(data?.building3D?.isTShaped));
+      (/\b(t|tee)[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building|type|typed)\b/i.test(allContextText)) ||
+      (/\b(t|tee)\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
+      allContextText.includes("t shape") || allContextText.includes("t-shape") || allContextText.includes("t shaped") || allContextText.includes("t-shaped") || allContextText.includes("t frame") || allContextText.includes("t-frame") || allContextText.includes("tee shape") || allContextText.includes("tee-shape") ||
+      data?.building3D?.massingForm === "T_SHAPED" ||
+      Boolean(data?.building3D?.isTShaped));
 
     const isVShaped = !isHShaped && !isTShaped && (
-                      (/\b(v[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(allContextText)) ||
-                      (/\bv\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
-                      data?.building3D?.massingForm === "V_SHAPED" ||
-                      Boolean(data?.building3D?.isVShaped));
+      (/\b(v[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(allContextText)) ||
+      (/\bv\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
+      data?.building3D?.massingForm === "V_SHAPED" ||
+      Boolean(data?.building3D?.isVShaped));
 
     const isUShaped = !isHShaped && !isTShaped && !isVShaped && (
-                      (/\b(u[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(allContextText)) ||
-                      (/\bu\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
-                      allContextText.includes("horseshoe") ||
-                      data?.building3D?.massingForm === "U_SHAPED" ||
-                      Boolean(data?.building3D?.isUShaped));
+      (/\b(u[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(allContextText)) ||
+      (/\bu\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
+      allContextText.includes("horseshoe") ||
+      data?.building3D?.massingForm === "U_SHAPED" ||
+      Boolean(data?.building3D?.isUShaped));
 
     const isAldarCoin = allContextText.includes("aldar") || allContextText.includes("coin shape") || allContextText.includes("standing disc") || allContextText.includes("coin building") || allContextText.includes("vertical circle") || data?.building3D?.massingForm === "ALDAR_COIN" || Boolean(data?.building3D?.isAldarCoin);
 
@@ -1452,20 +1452,20 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
     const isWideRange = allContextText.includes("wide range") || allContextText.includes("wide building") || allContextText.includes("linear campus") || allContextText.includes("wide span") || data?.building3D?.massingForm === "WIDE_LINEAR_RANGE" || Boolean(data?.building3D?.isWideRange);
 
     const isLShaped = !isHShaped && !isTShaped && !isVShaped && !isUShaped && !isSphericalBall && !isOpenSquare && !isCircularDonut && !isAldarCoin && (
-                      (/\b(l[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(allContextText)) ||
-                      (/\bl\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
-                      data?.building3D?.massingForm === "L_SHAPED" ||
-                      Boolean(data?.building3D?.isLShaped));
+      (/\b(l[-_\s]?(shape|shaped|block|layout|plan|frame|framed|design|model|structure|tower|building))\b/i.test(allContextText)) ||
+      (/\bl\b/i.test(allContextText) && /\b(shape|shaped)\b/i.test(allContextText)) ||
+      data?.building3D?.massingForm === "L_SHAPED" ||
+      Boolean(data?.building3D?.isLShaped));
 
     const hasPlayground = data?.building3D?.hasPlayground ?? (promptLower.includes("playgroud") || promptLower.includes("playground") || promptLower.includes("play ground") || promptLower.includes("play area") || promptLower.includes("park"));
     const hasAirplaneRoof = data?.building3D?.hasAirplaneRoof ?? (promptLower.includes("aeroplan") || promptLower.includes("airplane") || promptLower.includes("aeroplane") || promptLower.includes("wing design roof") || promptLower.includes("wing roof") || promptLower.includes("aviation roof"));
     const hasSolarPanels = data?.building3D?.hasSolarPanels ?? (promptLower.includes("solar pannel") || promptLower.includes("solar panel") || promptLower.includes("solar rooftop") || promptLower.includes("solar array") || promptLower.includes("solar farm"));
     const glassDistribution = data?.building3D?.glassDistribution || (
       promptLower.includes("left front glass") || promptLower.includes("left front glassed") ? "LEFT_FRONT_GLASS" :
-      promptLower.includes("right front glass") || promptLower.includes("right front glassed") ? "RIGHT_FRONT_GLASS" :
-      promptLower.includes("one side glass") || promptLower.includes("one side glassed") ? "ONE_SIDE_GLASS" :
-      promptLower.includes("full glass") || promptLower.includes("full glassed") ? "FULL_GLASS" :
-      "BALANCED_DUAL_CURTAIN"
+        promptLower.includes("right front glass") || promptLower.includes("right front glassed") ? "RIGHT_FRONT_GLASS" :
+          promptLower.includes("one side glass") || promptLower.includes("one side glassed") ? "ONE_SIDE_GLASS" :
+            promptLower.includes("full glass") || promptLower.includes("full glassed") ? "FULL_GLASS" :
+              "BALANCED_DUAL_CURTAIN"
     );
 
     // Active Massing Form (Prompt explicit shapes take highest priority)
@@ -1473,34 +1473,34 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
       isHShaped
         ? "H_SHAPED"
         : isTShaped
-        ? "T_SHAPED"
-        : isVShaped
-        ? "V_SHAPED"
-        : isUShaped
-        ? "U_SHAPED"
-        : isSphericalBall
-        ? "SPHERICAL_BALL"
-        : isOpenSquare
-        ? "OPEN_SQUARE_DONUT"
-        : isAldarCoin
-        ? "ALDAR_COIN"
-        : isCircularDonut
-        ? "CIRCULAR_DONUT"
-        : isWideRange
-        ? "WIDE_LINEAR_RANGE"
-        : isLShaped
-        ? "L_SHAPED"
-        : data?.building3D?.massingForm || (
-            isCurvedRounded || isHostel
-              ? "CURVED_CYLINDRICAL"
-              : promptLower.includes("stepped") || promptLower.includes("cascading") || promptLower.includes("terraced tower") || promptLower.includes("ziggurat") || promptLower.includes("setback") || promptLower.includes("pyramid")
-              ? "STEPPED_CASCADING"
-              : promptLower.includes("twist") || promptLower.includes("twisted") || promptLower.includes("spiral") || promptLower.includes("diagrid")
-              ? "TWISTED_DIAGRID"
-              : selectedPreset === "INDUSTRIAL" || promptLower.includes("warehouse") || promptLower.includes("shed")
-              ? "INDUSTRIAL_SHED"
-              : "RECTANGULAR"
-          )
+          ? "T_SHAPED"
+          : isVShaped
+            ? "V_SHAPED"
+            : isUShaped
+              ? "U_SHAPED"
+              : isSphericalBall
+                ? "SPHERICAL_BALL"
+                : isOpenSquare
+                  ? "OPEN_SQUARE_DONUT"
+                  : isAldarCoin
+                    ? "ALDAR_COIN"
+                    : isCircularDonut
+                      ? "CIRCULAR_DONUT"
+                      : isWideRange
+                        ? "WIDE_LINEAR_RANGE"
+                        : isLShaped
+                          ? "L_SHAPED"
+                          : data?.building3D?.massingForm || (
+                            isCurvedRounded || isHostel
+                              ? "CURVED_CYLINDRICAL"
+                              : promptLower.includes("stepped") || promptLower.includes("cascading") || promptLower.includes("terraced tower") || promptLower.includes("ziggurat") || promptLower.includes("setback") || promptLower.includes("pyramid")
+                                ? "STEPPED_CASCADING"
+                                : promptLower.includes("twist") || promptLower.includes("twisted") || promptLower.includes("spiral") || promptLower.includes("diagrid")
+                                  ? "TWISTED_DIAGRID"
+                                  : selectedPreset === "INDUSTRIAL" || promptLower.includes("warehouse") || promptLower.includes("shed")
+                                    ? "INDUSTRIAL_SHED"
+                                    : "RECTANGULAR"
+                          )
     );
 
     // Active Rooftop Feature
@@ -1862,7 +1862,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                 {/* Stone Paver Border */}
                 <line x1={cp4.x} y1={cp4.y} x2={cp1.x} y2={cp1.y} stroke="#34D399" strokeWidth="2" strokeDasharray="6 3" />
                 <line x1={cp1.x} y1={cp1.y} x2={cp2.x} y2={cp2.y} stroke="#34D399" strokeWidth="2" strokeDasharray="6 3" />
-                
+
                 {/* Central Water Fountain & Reflection Pool */}
                 <ellipse cx={fCenter.x} cy={fCenter.y} rx="30" ry="15" fill="#0369A1" stroke="#38BDF8" strokeWidth="2" />
                 <ellipse cx={fCenter.x} cy={fCenter.y} rx="20" ry="10" fill="#0284C7" stroke="#7DD3FC" strokeWidth="1.5" />
@@ -2270,20 +2270,20 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                     massingForm === "V_SHAPED"
                       ? `${vb1.x},${vb1.y} ${vb2.x},${vb2.y} ${vb3.x},${vb3.y} ${vb4.x},${vb4.y} ${vb5.x},${vb5.y} ${vb6.x},${vb6.y}`
                       : massingForm === "U_SHAPED"
-                      ? `${ub1.x},${ub1.y} ${ub2.x},${ub2.y} ${ub3.x},${ub3.y} ${ub4.x},${ub4.y} ${ub5.x},${ub5.y} ${ub6.x},${ub6.y} ${ub7.x},${ub7.y} ${ub8.x},${ub8.y}`
-                      : massingForm === "T_SHAPED"
-                      ? `${tb1.x},${tb1.y} ${tb2.x},${tb2.y} ${tb3.x},${tb3.y} ${tb4.x},${tb4.y} ${tb5.x},${tb5.y} ${tb6.x},${tb6.y} ${tb7.x},${tb7.y} ${tb8.x},${tb8.y}`
-                      : massingForm === "H_SHAPED"
-                      ? `${hb1.x},${hb1.y} ${hb2.x},${hb2.y} ${hb3.x},${hb3.y} ${hb4.x},${hb4.y} ${hb5.x},${hb5.y} ${hb6.x},${hb6.y} ${hb7.x},${hb7.y} ${hb8.x},${hb8.y} ${hb9.x},${hb9.y} ${hb10.x},${hb10.y} ${hb11.x},${hb11.y} ${hb12.x},${hb12.y}`
-                      : massingForm === "SPHERICAL_BALL"
-                      ? sbOut.map(p => `${p.x},${p.y}`).join(" ")
-                      : massingForm === "WIDE_LINEAR_RANGE"
-                      ? `${wb1.x},${wb1.y} ${wb2.x},${wb2.y} ${wb3.x},${wb3.y} ${wb4.x},${wb4.y}`
-                      : isCurvedRounded
-                      ? [...cbOut, ...[...cbIn].reverse()].map(p => `${p.x},${p.y}`).join(" ")
-                      : isLShaped
-                      ? `${lb1.x},${lb1.y} ${lb2.x},${lb2.y} ${lb3.x},${lb3.y} ${lb4.x},${lb4.y} ${lb5.x},${lb5.y} ${lb6.x},${lb6.y}`
-                      : `${b1.x},${b1.y} ${b2.x},${b2.y} ${b3.x},${b3.y} ${b4.x},${b4.y}`
+                        ? `${ub1.x},${ub1.y} ${ub2.x},${ub2.y} ${ub3.x},${ub3.y} ${ub4.x},${ub4.y} ${ub5.x},${ub5.y} ${ub6.x},${ub6.y} ${ub7.x},${ub7.y} ${ub8.x},${ub8.y}`
+                        : massingForm === "T_SHAPED"
+                          ? `${tb1.x},${tb1.y} ${tb2.x},${tb2.y} ${tb3.x},${tb3.y} ${tb4.x},${tb4.y} ${tb5.x},${tb5.y} ${tb6.x},${tb6.y} ${tb7.x},${tb7.y} ${tb8.x},${tb8.y}`
+                          : massingForm === "H_SHAPED"
+                            ? `${hb1.x},${hb1.y} ${hb2.x},${hb2.y} ${hb3.x},${hb3.y} ${hb4.x},${hb4.y} ${hb5.x},${hb5.y} ${hb6.x},${hb6.y} ${hb7.x},${hb7.y} ${hb8.x},${hb8.y} ${hb9.x},${hb9.y} ${hb10.x},${hb10.y} ${hb11.x},${hb11.y} ${hb12.x},${hb12.y}`
+                            : massingForm === "SPHERICAL_BALL"
+                              ? sbOut.map(p => `${p.x},${p.y}`).join(" ")
+                              : massingForm === "WIDE_LINEAR_RANGE"
+                                ? `${wb1.x},${wb1.y} ${wb2.x},${wb2.y} ${wb3.x},${wb3.y} ${wb4.x},${wb4.y}`
+                                : isCurvedRounded
+                                  ? [...cbOut, ...[...cbIn].reverse()].map(p => `${p.x},${p.y}`).join(" ")
+                                  : isLShaped
+                                    ? `${lb1.x},${lb1.y} ${lb2.x},${lb2.y} ${lb3.x},${lb3.y} ${lb4.x},${lb4.y} ${lb5.x},${lb5.y} ${lb6.x},${lb6.y}`
+                                    : `${b1.x},${b1.y} ${b2.x},${b2.y} ${b3.x},${b3.y} ${b4.x},${b4.y}`
                   }
                   fill={isXRay ? "rgba(16, 185, 129, 0.15)" : (isNight ? "#334155" : "url(#slabGradient)")}
                   stroke={isXRay ? "#10B981" : (isCyberObsidian ? "#06B6D4" : (isLuxuryGold ? "#B45309" : "#475569"))}
@@ -2694,7 +2694,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                   {Array.from({ length: arcSegs }).map((_, i) => (
                     <polygon
                       key={`curved-out-${floorNum}-${i}`}
-                      points={`${cbOut[i].x},${cbOut[i].y} ${cbOut[i+1].x},${cbOut[i+1].y} ${ctOut[i+1].x},${ctOut[i+1].y} ${ctOut[i].x},${ctOut[i].y}`}
+                      points={`${cbOut[i].x},${cbOut[i].y} ${cbOut[i + 1].x},${cbOut[i + 1].y} ${ctOut[i + 1].x},${ctOut[i + 1].y} ${ctOut[i].x},${ctOut[i].y}`}
                       fill={facadeFill}
                       stroke={facadeStroke}
                       strokeWidth="1"
@@ -2723,7 +2723,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                   {Array.from({ length: arcSegs }).map((_, i) => (
                     <polygon
                       key={`curved-in-${floorNum}-${i}`}
-                      points={`${cbIn[i].x},${cbIn[i].y} ${cbIn[i+1].x},${cbIn[i+1].y} ${ctIn[i+1].x},${ctIn[i+1].y} ${ctIn[i].x},${ctIn[i].y}`}
+                      points={`${cbIn[i].x},${cbIn[i].y} ${cbIn[i + 1].x},${cbIn[i + 1].y} ${ctIn[i + 1].x},${ctIn[i + 1].y} ${ctIn[i].x},${ctIn[i].y}`}
                       fill={facadeFill}
                       stroke={facadeStroke}
                       strokeWidth="1"
@@ -2733,10 +2733,10 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
 
                   {/* Vertical Window Mullions along Inner Curved Facade */}
                   {Array.from({ length: arcSegs }).map((_, i) => {
-                    const mx1 = (cbIn[i].x + cbIn[i+1].x) / 2;
-                    const my1 = (cbIn[i].y + cbIn[i+1].y) / 2;
-                    const mx2 = (ctIn[i].x + ctIn[i+1].x) / 2;
-                    const my2 = (ctIn[i].y + ctIn[i+1].y) / 2;
+                    const mx1 = (cbIn[i].x + cbIn[i + 1].x) / 2;
+                    const my1 = (cbIn[i].y + cbIn[i + 1].y) / 2;
+                    const mx2 = (ctIn[i].x + ctIn[i + 1].x) / 2;
+                    const my2 = (ctIn[i].y + ctIn[i + 1].y) / 2;
                     return (
                       <line
                         key={`mullion-crv-${floorNum}-${i}`}
@@ -3061,7 +3061,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                         {Array.from({ length: arcSegs }).map((_, i) => (
                           <polygon
                             key={`balc-glass-${floorNum}-${i}`}
-                            points={`${cbBalc[i].x},${cbBalc[i].y} ${cbBalc[i+1].x},${cbBalc[i+1].y} ${crBalc[i+1].x},${crBalc[i+1].y} ${crBalc[i].x},${crBalc[i].y}`}
+                            points={`${cbBalc[i].x},${cbBalc[i].y} ${cbBalc[i + 1].x},${cbBalc[i + 1].y} ${crBalc[i + 1].x},${crBalc[i + 1].y} ${crBalc[i].x},${crBalc[i].y}`}
                             fill="rgba(56, 189, 248, 0.45)"
                             stroke="#38BDF8"
                             strokeWidth="1"
@@ -3073,8 +3073,8 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                             key={`handrail-${floorNum}-${i}`}
                             x1={crBalc[i].x}
                             y1={crBalc[i].y}
-                            x2={crBalc[i+1].x}
-                            y2={crBalc[i+1].y}
+                            x2={crBalc[i + 1].x}
+                            y2={crBalc[i + 1].y}
                             stroke="#FFFFFF"
                             strokeWidth="2"
                             strokeLinecap="round"
@@ -3348,20 +3348,20 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                     massingForm === "V_SHAPED"
                       ? `${vt1.x},${vt1.y} ${vt2.x},${vt2.y} ${vt3.x},${vt3.y} ${vt4.x},${vt4.y} ${vt5.x},${vt5.y} ${vt6.x},${vt6.y}`
                       : massingForm === "U_SHAPED"
-                      ? `${ut1.x},${ut1.y} ${ut2.x},${ut2.y} ${ut3.x},${ut3.y} ${ut4.x},${ut4.y} ${ut5.x},${ut5.y} ${ut6.x},${ut6.y} ${ut7.x},${ut7.y} ${ut8.x},${ut8.y}`
-                      : massingForm === "T_SHAPED"
-                      ? `${tt1.x},${tt1.y} ${tt2.x},${tt2.y} ${tt3.x},${tt3.y} ${tt4.x},${tt4.y} ${tt5.x},${tt5.y} ${tt6.x},${tt6.y} ${tt7.x},${tt7.y} ${tt8.x},${tt8.y}`
-                      : massingForm === "H_SHAPED"
-                      ? `${ht1.x},${ht1.y} ${ht2.x},${ht2.y} ${ht3.x},${ht3.y} ${ht4.x},${ht4.y} ${ht5.x},${ht5.y} ${ht6.x},${ht6.y} ${ht7.x},${ht7.y} ${ht8.x},${ht8.y} ${ht9.x},${ht9.y} ${ht10.x},${ht10.y} ${ht11.x},${ht11.y} ${ht12.x},${ht12.y}`
-                      : massingForm === "SPHERICAL_BALL"
-                      ? stOut.map(p => `${p.x},${p.y}`).join(" ")
-                      : massingForm === "WIDE_LINEAR_RANGE"
-                      ? `${wt1.x},${wt1.y} ${wt2.x},${wt2.y} ${wt3.x},${wt3.y} ${wt4.x},${wt4.y}`
-                      : isCurvedRounded
-                      ? [...ctOut, ...[...ctIn].reverse()].map(p => `${p.x},${p.y}`).join(" ")
-                      : isLShaped
-                      ? `${lt1.x},${lt1.y} ${lt2.x},${lt2.y} ${lt3.x},${lt3.y} ${lt4.x},${lt4.y} ${lt5.x},${lt5.y} ${lt6.x},${lt6.y}`
-                      : `${t1.x},${t1.y} ${t2.x},${t2.y} ${t3.x},${t3.y} ${t4.x},${t4.y}`
+                        ? `${ut1.x},${ut1.y} ${ut2.x},${ut2.y} ${ut3.x},${ut3.y} ${ut4.x},${ut4.y} ${ut5.x},${ut5.y} ${ut6.x},${ut6.y} ${ut7.x},${ut7.y} ${ut8.x},${ut8.y}`
+                        : massingForm === "T_SHAPED"
+                          ? `${tt1.x},${tt1.y} ${tt2.x},${tt2.y} ${tt3.x},${tt3.y} ${tt4.x},${tt4.y} ${tt5.x},${tt5.y} ${tt6.x},${tt6.y} ${tt7.x},${tt7.y} ${tt8.x},${tt8.y}`
+                          : massingForm === "H_SHAPED"
+                            ? `${ht1.x},${ht1.y} ${ht2.x},${ht2.y} ${ht3.x},${ht3.y} ${ht4.x},${ht4.y} ${ht5.x},${ht5.y} ${ht6.x},${ht6.y} ${ht7.x},${ht7.y} ${ht8.x},${ht8.y} ${ht9.x},${ht9.y} ${ht10.x},${ht10.y} ${ht11.x},${ht11.y} ${ht12.x},${ht12.y}`
+                            : massingForm === "SPHERICAL_BALL"
+                              ? stOut.map(p => `${p.x},${p.y}`).join(" ")
+                              : massingForm === "WIDE_LINEAR_RANGE"
+                                ? `${wt1.x},${wt1.y} ${wt2.x},${wt2.y} ${wt3.x},${wt3.y} ${wt4.x},${wt4.y}`
+                                : isCurvedRounded
+                                  ? [...ctOut, ...[...ctIn].reverse()].map(p => `${p.x},${p.y}`).join(" ")
+                                  : isLShaped
+                                    ? `${lt1.x},${lt1.y} ${lt2.x},${lt2.y} ${lt3.x},${lt3.y} ${lt4.x},${lt4.y} ${lt5.x},${lt5.y} ${lt6.x},${lt6.y}`
+                                    : `${t1.x},${t1.y} ${t2.x},${t2.y} ${t3.x},${t3.y} ${t4.x},${t4.y}`
                   }
                   fill={isXRay ? "rgba(16, 185, 129, 0.2)" : (isNight ? "#1E293B" : "url(#slabGradient)")}
                   stroke={isXRay ? "#10B981" : (isCyberObsidian ? "#06B6D4" : (isLuxuryGold ? "#D97706" : "#94A3B8"))}
@@ -3697,16 +3697,16 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                     massingForm === "V_SHAPED"
                       ? `${roof_vt1.x},${roof_vt1.y} ${roof_vt2.x},${roof_vt2.y} ${roof_vt3.x},${roof_vt3.y} ${roof_vt4.x},${roof_vt4.y} ${roof_vt5.x},${roof_vt5.y} ${roof_vt6.x},${roof_vt6.y}`
                       : massingForm === "U_SHAPED"
-                      ? `${roof_ut1.x},${roof_ut1.y} ${roof_ut2.x},${roof_ut2.y} ${roof_ut3.x},${roof_ut3.y} ${roof_ut4.x},${roof_ut4.y} ${roof_ut5.x},${roof_ut5.y} ${roof_ut6.x},${roof_ut6.y} ${roof_ut7.x},${roof_ut7.y} ${roof_ut8.x},${roof_ut8.y}`
-                      : massingForm === "T_SHAPED"
-                      ? `${roof_tt1.x},${roof_tt1.y} ${roof_tt2.x},${roof_tt2.y} ${roof_tt3.x},${roof_tt3.y} ${roof_tt4.x},${roof_tt4.y} ${roof_tt5.x},${roof_tt5.y} ${roof_tt6.x},${roof_tt6.y} ${roof_tt7.x},${roof_tt7.y} ${roof_tt8.x},${roof_tt8.y}`
-                      : massingForm === "H_SHAPED"
-                      ? `${roof_ht1.x},${roof_ht1.y} ${roof_ht2.x},${roof_ht2.y} ${roof_ht3.x},${roof_ht3.y} ${roof_ht4.x},${roof_ht4.y} ${roof_ht5.x},${roof_ht5.y} ${roof_ht6.x},${roof_ht6.y} ${roof_ht7.x},${roof_ht7.y} ${roof_ht8.x},${roof_ht8.y} ${roof_ht9.x},${roof_ht9.y} ${roof_ht10.x},${roof_ht10.y} ${roof_ht11.x},${roof_ht11.y} ${roof_ht12.x},${roof_ht12.y}`
-                      : isCurvedRounded
-                      ? [...cpTopOut, ...[...cpTopIn].reverse()].map(p => `${p.x},${p.y}`).join(" ")
-                      : isLShaped
-                      ? `${lp1.x},${lp1.y} ${lp2.x},${lp2.y} ${lp3.x},${lp3.y} ${lp4.x},${lp4.y} ${lp5.x},${lp5.y} ${lp6.x},${lp6.y}`
-                      : `${p1.x},${p1.y} ${p2.x},${p2.y} ${p3.x},${p3.y} ${p4.x},${p4.y}`
+                        ? `${roof_ut1.x},${roof_ut1.y} ${roof_ut2.x},${roof_ut2.y} ${roof_ut3.x},${roof_ut3.y} ${roof_ut4.x},${roof_ut4.y} ${roof_ut5.x},${roof_ut5.y} ${roof_ut6.x},${roof_ut6.y} ${roof_ut7.x},${roof_ut7.y} ${roof_ut8.x},${roof_ut8.y}`
+                        : massingForm === "T_SHAPED"
+                          ? `${roof_tt1.x},${roof_tt1.y} ${roof_tt2.x},${roof_tt2.y} ${roof_tt3.x},${roof_tt3.y} ${roof_tt4.x},${roof_tt4.y} ${roof_tt5.x},${roof_tt5.y} ${roof_tt6.x},${roof_tt6.y} ${roof_tt7.x},${roof_tt7.y} ${roof_tt8.x},${roof_tt8.y}`
+                          : massingForm === "H_SHAPED"
+                            ? `${roof_ht1.x},${roof_ht1.y} ${roof_ht2.x},${roof_ht2.y} ${roof_ht3.x},${roof_ht3.y} ${roof_ht4.x},${roof_ht4.y} ${roof_ht5.x},${roof_ht5.y} ${roof_ht6.x},${roof_ht6.y} ${roof_ht7.x},${roof_ht7.y} ${roof_ht8.x},${roof_ht8.y} ${roof_ht9.x},${roof_ht9.y} ${roof_ht10.x},${roof_ht10.y} ${roof_ht11.x},${roof_ht11.y} ${roof_ht12.x},${roof_ht12.y}`
+                            : isCurvedRounded
+                              ? [...cpTopOut, ...[...cpTopIn].reverse()].map(p => `${p.x},${p.y}`).join(" ")
+                              : isLShaped
+                                ? `${lp1.x},${lp1.y} ${lp2.x},${lp2.y} ${lp3.x},${lp3.y} ${lp4.x},${lp4.y} ${lp5.x},${lp5.y} ${lp6.x},${lp6.y}`
+                                : `${p1.x},${p1.y} ${p2.x},${p2.y} ${p3.x},${p3.y} ${p4.x},${p4.y}`
                   }
                   fill={hasRooftopGarden ? "rgba(5, 150, 105, 0.25)" : "none"}
                   stroke={hasRooftopGarden ? "#10B981" : (isCyberObsidian ? "#06B6D4" : (isLuxuryGold ? "#F59E0B" : "#38BDF8"))}
@@ -4196,7 +4196,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
       {/* Top Banner / Studio Header */}
       <div className="bg-gradient-to-r from-slate-900 via-[#0D1F38] to-slate-900 border border-cyan-500/30 rounded-2xl p-6 shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-        
+
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
           <div>
             <div className="flex items-center gap-2 mb-1">
@@ -4243,11 +4243,10 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                   <button
                     key={r}
                     onClick={() => handleChangeRole(r)}
-                    className={`px-2 py-0.5 rounded-lg font-semibold transition cursor-pointer ${
-                      activeRole === r
-                        ? "bg-cyan-500 text-slate-950 shadow-sm font-bold"
-                        : "text-slate-300 hover:text-white hover:bg-slate-700/60"
-                    }`}
+                    className={`px-2 py-0.5 rounded-lg font-semibold transition cursor-pointer ${activeRole === r
+                      ? "bg-cyan-500 text-slate-950 shadow-sm font-bold"
+                      : "text-slate-300 hover:text-white hover:bg-slate-700/60"
+                      }`}
                   >
                     {r.toUpperCase()}
                   </button>
@@ -4298,11 +4297,10 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
               <button
                 key={p.type}
                 onClick={() => handleSelectPreset(p)}
-                className={`p-2.5 rounded-xl border text-left transition flex items-center gap-2.5 ${
-                  isSelected
-                    ? "bg-cyan-500/15 border-cyan-400 text-white shadow-md shadow-cyan-500/10"
-                    : "bg-slate-800/60 border-slate-700/60 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
-                }`}
+                className={`p-2.5 rounded-xl border text-left transition flex items-center gap-2.5 ${isSelected
+                  ? "bg-cyan-500/15 border-cyan-400 text-white shadow-md shadow-cyan-500/10"
+                  : "bg-slate-800/60 border-slate-700/60 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                  }`}
               >
                 <span className="text-xl">{p.icon}</span>
                 <div className="overflow-hidden">
@@ -4389,11 +4387,10 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
           <div className="lg:col-span-3 flex items-center gap-2">
             <button
               onClick={handleSaveToDatabase}
-              className={`flex-1 py-2.5 px-2.5 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition ${
-                saveSuccess
-                  ? "bg-emerald-600 text-white font-bold"
-                  : "bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
-              }`}
+              className={`flex-1 py-2.5 px-2.5 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition ${saveSuccess
+                ? "bg-emerald-600 text-white font-bold"
+                : "bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+                }`}
             >
               {saveSuccess ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4 text-cyan-400" />}
               <span>{saveSuccess ? "Saved" : "Save"}</span>
@@ -4505,11 +4502,10 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
               <div className="flex items-center bg-slate-800/80 p-0.5 rounded-lg border border-slate-700">
                 <button
                   onClick={() => setViewMode("3D_MODEL")}
-                  className={`px-3 py-1.5 rounded-md font-bold text-xs flex items-center gap-1.5 transition ${
-                    viewMode === "3D_MODEL"
-                      ? "bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-sm"
-                      : "text-slate-400 hover:text-slate-200"
-                  }`}
+                  className={`px-3 py-1.5 rounded-md font-bold text-xs flex items-center gap-1.5 transition ${viewMode === "3D_MODEL"
+                    ? "bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200"
+                    }`}
                 >
                   <Building className="w-3.5 h-3.5" />
                   <span>🏢 Complete 3D Building</span>
@@ -4517,11 +4513,10 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
 
                 <button
                   onClick={() => setViewMode("BIM_XRAY")}
-                  className={`px-3 py-1.5 rounded-md font-bold text-xs flex items-center gap-1.5 transition ${
-                    viewMode === "BIM_XRAY"
-                      ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm"
-                      : "text-slate-400 hover:text-slate-200"
-                  }`}
+                  className={`px-3 py-1.5 rounded-md font-bold text-xs flex items-center gap-1.5 transition ${viewMode === "BIM_XRAY"
+                    ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200"
+                    }`}
                 >
                   <Box className="w-3.5 h-3.5" />
                   <span>🏗️ Structural BIM X-Ray</span>
@@ -4529,11 +4524,10 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
 
                 <button
                   onClick={() => setViewMode("2D_CAD")}
-                  className={`px-3 py-1.5 rounded-md font-bold text-xs flex items-center gap-1.5 transition ${
-                    viewMode === "2D_CAD"
-                      ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
-                      : "text-slate-400 hover:text-slate-200"
-                  }`}
+                  className={`px-3 py-1.5 rounded-md font-bold text-xs flex items-center gap-1.5 transition ${viewMode === "2D_CAD"
+                    ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+                    : "text-slate-400 hover:text-slate-200"
+                    }`}
                 >
                   <Grid className="w-3.5 h-3.5" />
                   <span>📐 2D CAD Blueprint</span>
@@ -4561,11 +4555,10 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                   {/* Day / Night Lighting Toggle */}
                   <button
                     onClick={() => setLightingMode(lightingMode === "DAY" ? "NIGHT" : "DAY")}
-                    className={`px-2 py-1 rounded border text-[11px] font-semibold flex items-center gap-1 transition ${
-                      lightingMode === "NIGHT"
-                        ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
-                        : "bg-slate-800 text-slate-300 border-slate-700"
-                    }`}
+                    className={`px-2 py-1 rounded border text-[11px] font-semibold flex items-center gap-1 transition ${lightingMode === "NIGHT"
+                      ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                      : "bg-slate-800 text-slate-300 border-slate-700"
+                      }`}
                   >
                     {lightingMode === "NIGHT" ? <Moon className="w-3 h-3 text-amber-400" /> : <Sun className="w-3 h-3 text-cyan-400" />}
                     <span>{lightingMode === "NIGHT" ? "Night Glow" : "Daylight"}</span>
@@ -4574,9 +4567,8 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                   {/* Auto-Rotate Switch */}
                   <button
                     onClick={() => setAutoRotate(!autoRotate)}
-                    className={`px-2 py-1 rounded border text-[11px] font-semibold transition ${
-                      autoRotate ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/40" : "bg-slate-800 text-slate-400 border-slate-700"
-                    }`}
+                    className={`px-2 py-1 rounded border text-[11px] font-semibold transition ${autoRotate ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/40" : "bg-slate-800 text-slate-400 border-slate-700"
+                      }`}
                   >
                     🔄 Auto-Spin
                   </button>
@@ -4601,25 +4593,22 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                   <span className="text-slate-400 font-semibold text-[11px] mr-1">Layers:</span>
                   <button
                     onClick={() => setLayers({ ...layers, architectural: !layers.architectural })}
-                    className={`px-2 py-1 rounded text-[11px] font-semibold transition ${
-                      layers.architectural ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30" : "bg-slate-800 text-slate-500"
-                    }`}
+                    className={`px-2 py-1 rounded text-[11px] font-semibold transition ${layers.architectural ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30" : "bg-slate-800 text-slate-500"
+                      }`}
                   >
                     📐 Arch
                   </button>
                   <button
                     onClick={() => setLayers({ ...layers, structural: !layers.structural })}
-                    className={`px-2 py-1 rounded text-[11px] font-semibold transition ${
-                      layers.structural ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" : "bg-slate-800 text-slate-500"
-                    }`}
+                    className={`px-2 py-1 rounded text-[11px] font-semibold transition ${layers.structural ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30" : "bg-slate-800 text-slate-500"
+                      }`}
                   >
                     🏗️ Struct Grid
                   </button>
                   <button
                     onClick={() => setLayers({ ...layers, mep: !layers.mep })}
-                    className={`px-2 py-1 rounded text-[11px] font-semibold transition ${
-                      layers.mep ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" : "bg-slate-800 text-slate-500"
-                    }`}
+                    className={`px-2 py-1 rounded text-[11px] font-semibold transition ${layers.mep ? "bg-amber-500/20 text-amber-300 border border-amber-500/30" : "bg-slate-800 text-slate-500"
+                      }`}
                   >
                     ❄️ MEP
                   </button>
@@ -5386,17 +5375,15 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                         setSelectedPromptCategory(cat.id as any);
                         setPromptDisplayLimit(36);
                       }}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5 shrink-0 ${
-                        isActive
-                          ? "bg-cyan-500 text-black font-bold shadow-md shadow-cyan-500/20"
-                          : "bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700/60"
-                      }`}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5 shrink-0 ${isActive
+                        ? "bg-cyan-500 text-black font-bold shadow-md shadow-cyan-500/20"
+                        : "bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700/60"
+                        }`}
                     >
                       <span>{cat.icon}</span>
                       <span>{cat.name}</span>
-                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                        isActive ? "bg-black/20 text-black font-extrabold" : "bg-slate-900 text-slate-400"
-                      }`}>
+                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${isActive ? "bg-black/20 text-black font-extrabold" : "bg-slate-900 text-slate-400"
+                        }`}>
                         {cat.count}
                       </span>
                     </button>
@@ -5529,11 +5516,10 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                                   setTimeout(() => setCopiedPromptId(null), 2000);
                                 }
                               }}
-                              className={`p-2 rounded-xl border text-xs font-semibold transition flex items-center gap-1 ${
-                                copiedPromptId === item.id
-                                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                                  : "bg-slate-800/60 hover:bg-slate-800 text-slate-400 hover:text-white border-slate-700/60"
-                              }`}
+                              className={`p-2 rounded-xl border text-xs font-semibold transition flex items-center gap-1 ${copiedPromptId === item.id
+                                ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                                : "bg-slate-800/60 hover:bg-slate-800 text-slate-400 hover:text-white border-slate-700/60"
+                                }`}
                               title="Copy Prompt to Clipboard"
                             >
                               {copiedPromptId === item.id ? (
@@ -5789,17 +5775,15 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                         setTargetOrgId(org.id);
                         setShowOrgDirectoryModal(false);
                       }}
-                      className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3 ${
-                        isSelected
-                          ? "bg-amber-500/15 border-amber-400 text-white"
-                          : "bg-slate-800/50 hover:bg-slate-800 border-slate-800 hover:border-slate-700 text-slate-300"
-                      }`}
+                      className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3 ${isSelected
+                        ? "bg-amber-500/15 border-amber-400 text-white"
+                        : "bg-slate-800/50 hover:bg-slate-800 border-slate-800 hover:border-slate-700 text-slate-300"
+                        }`}
                     >
                       <div className="flex items-center gap-3">
                         <div
-                          className={`w-8 h-8 rounded-lg flex items-center justify-center font-mono font-bold text-xs ${
-                            isSelected ? "bg-amber-500 text-slate-950" : "bg-slate-700 text-slate-300"
-                          }`}
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center font-mono font-bold text-xs ${isSelected ? "bg-amber-500 text-slate-950" : "bg-slate-700 text-slate-300"
+                            }`}
                         >
                           #{org.id}
                         </div>
@@ -5807,13 +5791,12 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                           <div className="font-bold text-xs text-white flex items-center gap-2">
                             <span>{org.name}</span>
                             <span
-                              className={`text-[9px] px-1.5 py-0.5 rounded font-semibold ${
-                                org.subscriptionTier === "Enterprise"
-                                  ? "bg-purple-500/20 text-purple-300 border border-purple-500/30"
-                                  : org.subscriptionTier === "Premium"
+                              className={`text-[9px] px-1.5 py-0.5 rounded font-semibold ${org.subscriptionTier === "Enterprise"
+                                ? "bg-purple-500/20 text-purple-300 border border-purple-500/30"
+                                : org.subscriptionTier === "Premium"
                                   ? "bg-blue-500/20 text-blue-300 border border-blue-500/30"
                                   : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                              }`}
+                                }`}
                             >
                               {org.subscriptionTier || "Enterprise"}
                             </span>
@@ -5828,11 +5811,10 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                       </div>
                       <button
                         type="button"
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition ${
-                          isSelected
-                            ? "bg-amber-500 text-slate-950 font-bold"
-                            : "bg-slate-700 hover:bg-amber-500 hover:text-slate-950 text-slate-200"
-                        }`}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition ${isSelected
+                          ? "bg-amber-500 text-slate-950 font-bold"
+                          : "bg-slate-700 hover:bg-amber-500 hover:text-slate-950 text-slate-200"
+                          }`}
                       >
                         {isSelected ? "Selected" : "Select"}
                       </button>
@@ -5870,7 +5852,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed bg-slate-900/60 p-3.5 rounded-xl border border-slate-800">
-              You have utilized all <strong>3 free AI blueprint & 3D model generations</strong> allocated to public guest users for today. 
+              You have utilized all <strong>3 free AI blueprint & 3D model generations</strong> allocated to public guest users for today.
               <br /><br />
               <strong>Organization Users</strong> (Client, Admin, Project Manager, Project Director, Contractor) have <strong>Infinity / Unlimited</strong> blueprint generations without daily caps.
             </p>
@@ -5973,11 +5955,10 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                     key={opt.hours}
                     type="button"
                     onClick={() => handleCreateShareLink(opt.hours)}
-                    className={`py-2 px-1 rounded-xl font-semibold text-center border transition cursor-pointer ${
-                      shareExpiryHours === opt.hours
-                        ? "bg-purple-600 text-white border-purple-400 shadow-sm"
-                        : "bg-slate-800/80 hover:bg-slate-800 text-slate-300 border-slate-700/80"
-                    }`}
+                    className={`py-2 px-1 rounded-xl font-semibold text-center border transition cursor-pointer ${shareExpiryHours === opt.hours
+                      ? "bg-purple-600 text-white border-purple-400 shadow-sm"
+                      : "bg-slate-800/80 hover:bg-slate-800 text-slate-300 border-slate-700/80"
+                      }`}
                   >
                     {opt.label}
                   </button>
@@ -6022,9 +6003,8 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Access Tracking & Token Security</span>
                 </span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-                  isShareRevoked ? "bg-red-500/20 text-red-300 border border-red-500/40" : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                }`}>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${isShareRevoked ? "bg-red-500/20 text-red-300 border border-red-500/40" : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                  }`}>
                   {isShareRevoked ? "STATUS: ACCESS REVOKED" : "STATUS: TOKEN ACTIVE"}
                 </span>
               </div>

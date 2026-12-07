@@ -16,10 +16,10 @@ export default function TopBar({ greeting, subtitle }: { greeting: string; subti
   }, []);
 
   return (
-    <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center gap-4">
-      <div className="flex-1">
-        <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">{greeting} <span>👋</span></h1>
-        <p className="text-sm text-slate-500">{subtitle}</p>
+    <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center gap-2 sm:gap-4">
+      <div className="flex-1 min-w-[200px]">
+        <h1 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">{greeting} <span>👋</span></h1>
+        <p className="text-xs sm:text-sm text-slate-500">{subtitle}</p>
       </div>
       <LanguageSwitcher variant="compact" />
       <div className="btn-ghost flex items-center text-xs font-semibold">
@@ -36,7 +36,7 @@ export default function TopBar({ greeting, subtitle }: { greeting: string; subti
           <Plus className="h-4 w-4 mr-1" /> Quick Action
         </button>
         {showQuick && (
-          <div className="absolute right-0 top-11 w-56 bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-2 z-50 text-xs text-slate-200">
+          <div className="absolute right-0 top-11 w-56 max-w-[calc(100vw-2rem)] bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-2 z-50 text-xs text-slate-200">
             <div className="flex items-center justify-between px-2 py-1.5 border-b border-slate-800 mb-1">
               <span className="font-bold text-slate-300">Quick Links</span>
               <button type="button" onClick={() => setShowQuick(false)} className="text-slate-400 hover:text-white">

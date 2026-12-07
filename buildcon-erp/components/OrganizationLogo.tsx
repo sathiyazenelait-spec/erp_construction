@@ -9,21 +9,45 @@ interface OrganizationLogoProps {
   roundedClass?: string;
 }
 
-const orgLogoCache = new Map<number, string | null>();
+const orgLogoCache = new Map<number, { url: string | null; ts: number }>();
 const orgNameCache = new Map<number, string | null>();
 const orgLogoInflight = new Map<number, Promise<string | null>>();
+const CACHE_TTL_MS = 30_000;
+
+function getStoredLogo(orgId: number): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const val = localStorage.getItem(`buildcon_org_logo_${orgId}`);
+    return val && val.trim() ? val.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function setStoredLogo(orgId: number, logoUrl: string | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (logoUrl && logoUrl.trim()) {
+      localStorage.setItem(`buildcon_org_logo_${orgId}`, logoUrl.trim());
+    } else {
+      localStorage.removeItem(`buildcon_org_logo_${orgId}`);
+    }
+  } catch {}
+}
 
 export function updateOrgLogoCache(orgId: number, logoUrl: string | null) {
   const cleaned = logoUrl && logoUrl.trim() ? logoUrl.trim() : null;
-  orgLogoCache.set(orgId, cleaned);
+  orgLogoCache.set(orgId, { url: cleaned, ts: Date.now() });
+  setStoredLogo(orgId, cleaned);
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("org-logo-updated", { detail: { orgId, logoUrl: cleaned } }));
   }
 }
 
-async function fetchOrgLogo(orgId: number): Promise<string | null> {
-  if (orgLogoCache.has(orgId)) {
-    return orgLogoCache.get(orgId) ?? null;
+async function fetchOrgLogo(orgId: number, force = false): Promise<string | null> {
+  const cached = orgLogoCache.get(orgId);
+  if (!force && cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+    return cached.url;
   }
   const existing = orgLogoInflight.get(orgId);
   if (existing) return existing;
@@ -33,19 +57,23 @@ async function fetchOrgLogo(orgId: number): Promise<string | null> {
       const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
       const headers: Record<string, string> = {};
       if (token) headers["Authorization"] = `Bearer ${token}`;
-      const res = await fetch(`http://localhost:8081/api/organizations/${orgId}`, { headers });
+      const res = await fetch(`http://localhost:8081/api/organizations/${orgId}`, {
+        headers,
+        cache: "no-store",
+      });
       if (!res.ok) {
-        orgLogoCache.set(orgId, null);
-        return null;
+        // Do NOT overwrite valid cached/stored logo with null on transient HTTP errors
+        return cached?.url ?? getStoredLogo(orgId);
       }
       const data = await res.json();
       const url = typeof data?.logoUrl === "string" && data.logoUrl.trim() ? data.logoUrl.trim() : null;
       const name = typeof data?.name === "string" && data.name.trim() ? data.name.trim() : null;
-      orgLogoCache.set(orgId, url);
+      orgLogoCache.set(orgId, { url, ts: Date.now() });
+      setStoredLogo(orgId, url);
       orgNameCache.set(orgId, name);
       return url;
     } catch {
-      return null;
+      return cached?.url ?? getStoredLogo(orgId);
     } finally {
       orgLogoInflight.delete(orgId);
     }
@@ -108,29 +136,45 @@ export default function OrganizationLogo({
 
   useEffect(() => {
     let active = true;
-    const targetId = resolveOrgId(orgId);
-    if (!targetId) {
-      setLogoUrl(null);
-      return;
-    }
-    fetchOrgLogo(targetId).then((url) => {
-      if (active) {
-        setImgError(false);
-        setLogoUrl(url);
+    const syncLogo = () => {
+      const targetId = resolveOrgId(orgId);
+      if (!targetId) {
+        setLogoUrl(null);
+        return;
       }
-    });
+      const warm = orgLogoCache.get(targetId)?.url ?? getStoredLogo(targetId);
+      if (warm && active) {
+        setImgError(false);
+        setLogoUrl(warm);
+      }
+      fetchOrgLogo(targetId).then((url) => {
+        if (active) {
+          setImgError(false);
+          setLogoUrl(url);
+        }
+      });
+    };
+
+    syncLogo();
 
     const onLogoUpdated = (e: Event) => {
+      const targetId = resolveOrgId(orgId);
       const detail = (e as CustomEvent<{ orgId: number; logoUrl: string | null }>).detail;
       if (detail && detail.orgId === targetId) {
         setImgError(false);
         setLogoUrl(detail.logoUrl);
       }
     };
+    const onOrgChanged = () => syncLogo();
+
     window.addEventListener("org-logo-updated", onLogoUpdated);
+    window.addEventListener("buildcon-org-state-changed", onOrgChanged);
+    window.addEventListener("storage", onOrgChanged);
     return () => {
       active = false;
       window.removeEventListener("org-logo-updated", onLogoUpdated);
+      window.removeEventListener("buildcon-org-state-changed", onOrgChanged);
+      window.removeEventListener("storage", onOrgChanged);
     };
   }, [orgId]);
 

@@ -6,13 +6,30 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 export default function ClientResponsiveHelper() {
   const [isOpen, setIsOpen] = useState(false);
+  const [hasSidebar, setHasSidebar] = useState(false);
   const pathname = usePathname();
   const [theme, setTheme] = useState("dark");
 
-  // Close sidebar automatically on route transitions
+  // Close sidebar automatically on route transitions & detect whether page has a sidebar
   useEffect(() => {
     setIsOpen(false);
+    const checkSidebar = () => {
+      setHasSidebar(document.querySelectorAll("aside").length > 0);
+    };
+    checkSidebar();
+    const t = window.setTimeout(checkSidebar, 200);
+    return () => window.clearTimeout(t);
   }, [pathname]);
+
+  // Close mobile sidebar on Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen]);
 
   // Sync state to actual sidebar components (aside tags) on the page
   useEffect(() => {
@@ -225,15 +242,17 @@ export default function ClientResponsiveHelper() {
   if (isAuthPage) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 md:right-8 z-50 flex flex-col items-end gap-3">
-      {/* Mobile Toggle Button */}
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="mobile-toggle-btn md:hidden"
-        aria-label="Toggle Menu"
-      >
-        {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-      </button>
+    <div className="fixed bottom-4 right-4 md:bottom-6 md:right-8 z-[70] flex flex-col items-end gap-2.5">
+      {/* Mobile & Tablet Drawer Toggle Button (only when page has a sidebar) */}
+      {hasSidebar && (
+        <button
+          onClick={() => setIsOpen(!isOpen)}
+          className="mobile-toggle-btn lg:hidden"
+          aria-label="Toggle Menu"
+        >
+          {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        </button>
+      )}
 
       {/* Dashboard Language Setting Menu (English / Tamil) */}
       <LanguageSwitcher variant="floating" />

@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root { --bg: #f8fafc; }
-html, body { height: 100%; }
+html, body { height: 100%; max-width: 100%; overflow-x: hidden; }
 body { background: var(--bg); color: #0f172a; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
 
 @layer components {
@@ -17,18 +17,21 @@ body { background: var(--bg); color: #0f172a; font-family: ui-sans-serif, system
   .sidebar-link.active { @apply bg-blue-600/90 text-white; }
 }
 
-/* Mobile responsive layout overrides */
-@media (max-w: 768px) {
+/* Mobile & Tablet responsive layout overrides (< 1024px) */
+@media (max-width: 1023px) {
   /* Hide sidebars offscreen and slide-in when toggled */
   aside {
     position: fixed !important;
     top: 0 !important;
     left: 0 !important;
     bottom: 0 !important;
-    z-index: 50 !important;
-    width: 256px !important;
-    transform: translateX(-100%) !important;
-    transition: transform 0.3s ease-in-out !important;
+    z-index: 60 !important;
+    width: min(272px, 84vw) !important;
+    max-width: 84vw !important;
+    height: 100dvh !important;
+    overflow-y: auto !important;
+    transform: translateX(-105%) !important;
+    transition: transform 0.28s ease-in-out !important;
   }
   
   aside.mobile-open {
@@ -36,21 +39,17 @@ body { background: var(--bg); color: #0f172a; font-family: ui-sans-serif, system
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.5) !important;
   }
 
-  /* Make sure main layout wrapper allows wrapping */
-  .flex {
-    flex-wrap: wrap;
+  /* Reset fixed desktop sidebar offsets */
+  [class*="ml-64"], [class*="ml-72"], [class*="ml-60"],
+  [class*="pl-64"], [class*="pl-72"], [class*="pl-60"] {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
   }
 
-  /* Override desktop static widths/shrink rules */
-  .w-64.shrink-0 {
-    width: 256px !important;
-    flex-shrink: initial !important;
-  }
-
-  /* Make main dashboard content full width */
-  .flex-1 {
-    width: 100% !important;
-    flex: none !important;
+  /* Make main dashboard content full width without horizontal overflow */
+  main, .flex-1 {
+    min-width: 0 !important;
+    max-width: 100% !important;
   }
 
   /* Stacking dashboard headers */
@@ -94,20 +93,27 @@ body { background: var(--bg); color: #0f172a; font-family: ui-sans-serif, system
     white-space: nowrap !important;
   }
 
-  /* Floating hamburger/toggle button styling */
+  /* Keep charts, canvases, and modals within viewport */
+  .recharts-wrapper, canvas {
+    max-width: 100% !important;
+  }
+
+  .fixed.inset-0 > div {
+    max-width: calc(100vw - 1.5rem) !important;
+    max-height: 92dvh !important;
+    overflow-y: auto !important;
+  }
+
+  /* Floating hamburger/toggle button styling (stacked inside dock, never overlapping) */
   .mobile-toggle-btn {
     display: flex !important;
     align-items: center;
     justify-content: center;
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
     width: 52px;
     height: 52px;
     border-radius: 50%;
     background: linear-gradient(135deg, #3b82f6, #2563eb);
     color: white;
-    z-index: 9999;
     border: none;
     box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.4), 0 4px 6px -2px rgba(37, 99, 235, 0.2);
     cursor: pointer;
@@ -124,8 +130,35 @@ body { background: var(--bg); color: #0f172a; font-family: ui-sans-serif, system
     inset: 0;
     background-color: rgba(0, 0, 0, 0.6);
     backdrop-filter: blur(4px);
-    z-index: 49;
+    z-index: 55;
     animation: fadeIn 0.2s ease-out;
+  }
+}
+
+/* Tablet 2-column collapse for dense grids (640px - 1023px) */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .grid-cols-3, .grid-cols-4, .grid-cols-5, .grid-cols-6,
+  .lg\:grid-cols-3, .lg\:grid-cols-4, .lg\:grid-cols-5, .xl\:grid-cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Phone 1-column collapse & compact padding (< 640px) */
+@media (max-width: 639px) {
+  .grid-cols-2, .grid-cols-3, .grid-cols-4, .grid-cols-5, .grid-cols-6,
+  .sm\:grid-cols-2, .md\:grid-cols-2, .md\:grid-cols-3, .md\:grid-cols-4,
+  .lg\:grid-cols-2, .lg\:grid-cols-3, .lg\:grid-cols-4, .lg\:grid-cols-5, .xl\:grid-cols-4 {
+    grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  }
+
+  [class*="min-w-["]:not(table):not(th):not(td):not(.min-w-\[16px\]) {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  main {
+    padding-left: 0.875rem !important;
+    padding-right: 0.875rem !important;
   }
 }
 
