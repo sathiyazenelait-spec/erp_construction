@@ -1368,6 +1368,8 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
     const floorHeight = 36; // px per floor
     const buildingWidth = 260; // px
     const buildingDepth = 190; // px
+    const svgHeight = Math.max(640, 220 + totalFlrs * floorHeight + 210);
+    const baseScreenY = svgHeight - 210;
     const rad = (orbitAngle * Math.PI) / 180;
     const cosO = Math.cos(rad);
     const sinO = Math.sin(rad);
@@ -1380,7 +1382,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
       const rotY = x * sinO + y * cosO;
       // Project to 2D screen
       const screenX = 400 + rotX;
-      const screenY = 430 + rotY * 0.55 * tiltFactor - z;
+      const screenY = baseScreenY + rotY * 0.55 * tiltFactor - z;
       return { x: screenX, y: screenY, depth: rotY };
     };
 
@@ -1521,8 +1523,8 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
     return (
       <svg
         width="800"
-        height="640"
-        viewBox="0 0 800 640"
+        height={svgHeight}
+        viewBox={`0 0 800 ${svgHeight}`}
         className="select-none cursor-grab active:cursor-grabbing w-full h-auto"
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
@@ -4625,7 +4627,12 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
             </div>
 
             {/* Canvas Viewport */}
-            <div className={`relative rounded-2xl border border-slate-800 overflow-hidden flex items-center justify-center min-h-[580px] ${viewMode === "2D_CAD" ? themeColors.bg : (lightingMode === "NIGHT" ? "bg-[#060A14]" : "bg-[#0A1222]")} transition-colors duration-200 shadow-2xl`}>
+            <div
+              style={{
+                minHeight: viewMode !== "2D_CAD" && floors > 14 ? `${Math.min(1800, 620 + (floors - 14) * 36)}px` : undefined,
+              }}
+              className={`relative rounded-2xl border border-slate-800 overflow-hidden flex items-center justify-center min-h-[580px] ${viewMode === "2D_CAD" ? themeColors.bg : (lightingMode === "NIGHT" ? "bg-[#060A14]" : "bg-[#0A1222]")} transition-colors duration-200 shadow-2xl`}
+            >
               {viewMode !== "2D_CAD" ? (
                 /* 3D BUILDING MODEL RENDERER */
                 <div className="w-full h-full flex flex-col items-center justify-center p-2 relative">

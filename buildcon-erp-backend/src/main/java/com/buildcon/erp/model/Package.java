@@ -24,10 +24,17 @@ public class Package {
 
     private String themeColor;
 
+    private Boolean isCustomizable = false;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "package_features", joinColumns = @JoinColumn(name = "package_id"))
     @Column(name = "feature")
     private List<String> features = new ArrayList<>();
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "package_roles", joinColumns = @JoinColumn(name = "package_id"))
+    @Column(name = "role_name")
+    private List<String> allowedRoles = new ArrayList<>();
 
     public Package() {
     }
@@ -95,5 +102,21 @@ public class Package {
 
     public void setFeatures(List<String> features) {
         this.features = features;
+    }
+
+    public Boolean getIsCustomizable() {
+        return isCustomizable;
+    }
+
+    public void setIsCustomizable(Boolean isCustomizable) {
+        this.isCustomizable = isCustomizable;
+    }
+
+    public List<String> getAllowedRoles() {
+        return allowedRoles;
+    }
+
+    public void setAllowedRoles(List<String> allowedRoles) {
+        this.allowedRoles = allowedRoles;
     }
 }

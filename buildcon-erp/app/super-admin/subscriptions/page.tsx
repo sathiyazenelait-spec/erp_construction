@@ -1,18 +1,20 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { 
-  CreditCard, Search, ArrowUpRight, DollarSign, CheckCircle2, 
-  AlertCircle, RefreshCcw, Plus, Trash2, Edit2, X, Save, Sparkles 
+import {
+  CreditCard, Search, ArrowUpRight, DollarSign, CheckCircle2,
+  AlertCircle, RefreshCcw, Plus, Trash2, Edit2, X, Save, Sparkles, Sliders, Users
 } from "lucide-react";
+import { ERP_ROLES_CATALOG, ERP_FEATURES_CATALOG } from "@/lib/erpCatalog";
+import OrgRoleFeatureModal, { CustomizableOrg } from "@/components/OrgRoleFeatureModal";
 
-interface Subscription {
-  id: string;
-  orgName: string;
-  plan: string;
-  price: string;
-  billingCycle: "Yearly" | "Monthly";
-  renewalDate: string;
-  status: "Active" | "Past Due" | "Canceled";
+interface DbOrganization {
+  id: number;
+  name: string;
+  subscriptionTier: string;
+  status: string;
+  createdAt?: string;
+  customRoles?: string[];
+  customFeatures?: string[];
 }
 
 interface Package {
@@ -22,20 +24,16 @@ interface Package {
   price: string;
   description: string;
   themeColor: string;
+  isCustomizable?: boolean;
   features: string[];
+  allowedRoles?: string[];
 }
 
-const INITIAL_SUBS: Subscription[] = [
-  { id: "sub-1", orgName: "Zenelait ERP", plan: "Enterprise", price: "₹ 1,50,000", billingCycle: "Yearly", renewalDate: "2026-12-15", status: "Active" },
-  { id: "sub-2", orgName: "Apex Builders Group", plan: "Premium", price: "₹ 15,000", billingCycle: "Monthly", renewalDate: "2026-06-25", status: "Active" },
-  { id: "sub-3", orgName: "Metro Infrastructure Ltd", plan: "Enterprise", price: "₹ 1,80,000", billingCycle: "Yearly", renewalDate: "2027-01-10", status: "Active" },
-  { id: "sub-4", orgName: "Skyline Realty & Housing", plan: "Growth", price: "₹ 5,000", billingCycle: "Monthly", renewalDate: "2026-06-12", status: "Past Due" },
-];
-
 export default function ManageSubscriptions() {
-  const [subs, setSubs] = useState<Subscription[]>(INITIAL_SUBS);
+  const [orgs, setOrgs] = useState<DbOrganization[]>([]);
+  const [customizingOrg, setCustomizingOrg] = useState<CustomizableOrg | null>(null);
   const [search, setSearch] = useState("");
-  
+
   // Package states
   const [packages, setPackages] = useState<Package[]>([]);
   const [loadingPkgs, setLoadingPkgs] = useState(true);
@@ -49,7 +47,9 @@ export default function ManageSubscriptions() {
   const [formPrice, setFormPrice] = useState("");
   const [formDescription, setFormDescription] = useState("");
   const [formThemeColor, setFormThemeColor] = useState("blue");
+  const [formIsCustomizable, setFormIsCustomizable] = useState(false);
   const [formFeatures, setFormFeatures] = useState<string[]>([]);
+  const [formAllowedRoles, setFormAllowedRoles] = useState<string[]>([]);
   const [newFeatureText, setNewFeatureText] = useState("");
 
   const getHeaders = () => {
@@ -63,12 +63,17 @@ export default function ManageSubscriptions() {
   const fetchPackages = async () => {
     try {
       setLoadingPkgs(true);
-      const res = await fetch("http://localhost:8081/api/packages", {
-        headers: getHeaders()
-      });
-      if (!res.ok) throw new Error("Failed to load packages.");
-      const data = await res.json();
-      setPackages(data);
+      const [pkgRes, orgRes] = await Promise.all([
+        fetch("http://localhost:8081/api/packages", { headers: getHeaders() }),
+        fetch("http://localhost:8081/api/organizations", { headers: getHeaders() }),
+      ]);
+      if (!pkgRes.ok) throw new Error("Failed to load packages.");
+      const pkgData = await pkgRes.json();
+      setPackages(pkgData);
+      if (orgRes.ok) {
+        const orgData = await orgRes.json();
+        if (Array.isArray(orgData)) setOrgs(orgData);
+      }
     } catch (err: any) {
       setError(err.message || "An error occurred loading packages.");
     } finally {
@@ -87,7 +92,9 @@ export default function ManageSubscriptions() {
     setFormPrice("");
     setFormDescription("");
     setFormThemeColor("blue");
+    setFormIsCustomizable(false);
     setFormFeatures([]);
+    setFormAllowedRoles([]);
     setNewFeatureText("");
     setShowModal(true);
   };
@@ -99,9 +106,23 @@ export default function ManageSubscriptions() {
     setFormPrice(pkg.price);
     setFormDescription(pkg.description);
     setFormThemeColor(pkg.themeColor);
-    setFormFeatures([...pkg.features]);
+    setFormIsCustomizable(Boolean(pkg.isCustomizable || pkg.name.toLowerCase().includes("custom")));
+    setFormFeatures([...(pkg.features || [])]);
+    setFormAllowedRoles([...(pkg.allowedRoles || [])]);
     setNewFeatureText("");
     setShowModal(true);
+  };
+
+  const toggleRole = (role: string) => {
+    setFormAllowedRoles((prev) =>
+      prev.includes(role) ? prev.filter((r) => r !== role) : [...prev, role]
+    );
+  };
+
+  const toggleCatalogFeature = (feat: string) => {
+    setFormFeatures((prev) =>
+      prev.includes(feat) ? prev.filter((f) => f !== feat) : [...prev, feat]
+    );
   };
 
   const addFeature = () => {
@@ -123,7 +144,9 @@ export default function ManageSubscriptions() {
       price: formPrice,
       description: formDescription,
       themeColor: formThemeColor,
-      features: formFeatures
+      isCustomizable: formIsCustomizable,
+      features: formFeatures,
+      allowedRoles: formAllowedRoles
     };
 
     try {
@@ -163,9 +186,37 @@ export default function ManageSubscriptions() {
     }
   };
 
-  const updateStatus = (id: string, nextStatus: "Active" | "Past Due" | "Canceled") => {
-    setSubs(subs.map(s => s.id === id ? { ...s, status: nextStatus } : s));
+  const toggleOrgStatus = async (orgId: number, currentStatus: string) => {
+    const nextStatus = currentStatus === "Active" ? "Inactive" : "Active";
+    try {
+      const res = await fetch(`http://localhost:8081/api/organizations/${orgId}/status?status=${nextStatus}`, {
+        method: "PUT",
+        headers: getHeaders(),
+      });
+      if (!res.ok) throw new Error("Failed to update organization billing status.");
+      await fetchPackages();
+    } catch (err: any) {
+      alert(err.message);
+    }
   };
+
+  const getPackagePrice = (tierName: string) => {
+    const matched = packages.find((p) => p.name.toLowerCase() === (tierName || "").toLowerCase());
+    return matched?.price || "Custom Quote";
+  };
+
+  const getNextRenewal = (createdAt?: string) => {
+    const d = createdAt ? new Date(createdAt) : new Date();
+    if (Number.isNaN(d.getTime())) return "Monthly";
+    d.setMonth(d.getMonth() + 1);
+    return d.toISOString().slice(0, 10);
+  };
+
+  const filteredOrgs = orgs.filter(
+    (o) =>
+      o.name.toLowerCase().includes(search.toLowerCase()) ||
+      (o.subscriptionTier || "").toLowerCase().includes(search.toLowerCase())
+  );
 
   // Helper to resolve card color themes dynamically
   const getThemeClasses = (color: string) => {
@@ -234,8 +285,8 @@ export default function ManageSubscriptions() {
           {packages.map((p) => {
             const theme = getThemeClasses(p.themeColor);
             return (
-              <div 
-                key={p.id} 
+              <div
+                key={p.id}
                 className={`bg-[#0e1628] border rounded-xl p-5 relative overflow-hidden flex flex-col justify-between hover:scale-[1.01] transition-all duration-300 ${theme.border}`}
               >
                 <div>
@@ -244,14 +295,14 @@ export default function ManageSubscriptions() {
                       {p.badge}
                     </span>
                     <div className="flex gap-2">
-                      <button 
+                      <button
                         onClick={() => openEditModal(p)}
                         className="p-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded transition-colors"
                         title="Edit Plan"
                       >
                         <Edit2 className="h-3.5 w-3.5" />
                       </button>
-                      <button 
+                      <button
                         onClick={() => p.id && handleDeletePackage(p.id)}
                         className="p-1 text-slate-400 hover:text-rose-400 hover:bg-rose-950/30 rounded transition-colors"
                         title="Delete Plan"
@@ -260,20 +311,43 @@ export default function ManageSubscriptions() {
                       </button>
                     </div>
                   </div>
-                  
+
                   <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">{p.name} Plan</div>
                   <div className="text-2xl font-bold text-white mb-2">{p.price}</div>
                   <p className="text-xs text-slate-400 mb-4 min-h-[32px]">{p.description}</p>
-                  
-                  <ul className="text-xs text-slate-350 space-y-2 mb-6 border-t border-slate-800/80 pt-4">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block mb-1">Features included:</span>
-                    {p.features.map((feat, idx) => (
+
+                  <ul className="text-xs text-slate-350 space-y-2 mb-4 border-t border-slate-800/80 pt-4">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block mb-1">
+                      {p.isCustomizable ? "Customizable Features:" : "Features included:"}
+                    </span>
+                    {(p.features || []).map((feat, idx) => (
                       <li key={idx} className="flex items-start gap-2.5 text-xs text-slate-300">
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
                         <span>{feat}</span>
                       </li>
                     ))}
                   </ul>
+
+                  {(p.isCustomizable || (p.allowedRoles && p.allowedRoles.length > 0)) && (
+                    <div className="border-t border-slate-800/80 pt-3 mt-2">
+                      <div className="text-[10px] uppercase font-bold text-amber-400 tracking-wider mb-1.5 flex items-center gap-1">
+                        <Users className="h-3 w-3" />
+                        {p.isCustomizable ? "Customizable Roles" : "Included Roles"} ({p.allowedRoles?.length || 0})
+                      </div>
+                      <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+                        {(p.allowedRoles || []).slice(0, 8).map((r) => (
+                          <span key={r} className="px-1.5 py-0.5 rounded bg-slate-800/90 text-[10px] text-slate-300 border border-slate-700/60">
+                            {r}
+                          </span>
+                        ))}
+                        {(p.allowedRoles?.length || 0) > 8 && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-[10px] text-amber-300 border border-amber-500/20">
+                            +{(p.allowedRoles?.length || 0) - 8} more
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -310,49 +384,85 @@ export default function ManageSubscriptions() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-850">
-              {subs.filter(s => s.orgName.toLowerCase().includes(search.toLowerCase())).map((s) => (
-                <tr key={s.id} className="hover:bg-slate-800/20 transition-colors">
-                  <td className="p-3 font-medium text-white">{s.orgName}</td>
-                  <td className="p-3">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                      {s.plan}
-                    </span>
-                  </td>
-                  <td className="p-3 font-semibold text-slate-200">{s.price}</td>
-                  <td className="p-3 text-slate-400">{s.billingCycle}</td>
-                  <td className="p-3 text-slate-300">{s.renewalDate}</td>
-                  <td className="p-3">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 w-fit ${
-                      s.status === "Active" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" :
-                      s.status === "Past Due" ? "bg-red-500/10 text-red-400 border border-red-500/20 animate-pulse" :
-                      "bg-slate-500/10 text-slate-400 border border-slate-500/20"
-                    }`}>
-                      {s.status === "Active" ? <CheckCircle2 className="h-3 w-3 text-emerald-400" /> : <AlertCircle className="h-3 w-3 text-red-400" />}
-                      {s.status}
-                    </span>
-                  </td>
-                  <td className="p-3 text-right">
-                    <div className="flex gap-2 justify-end">
-                      {s.status !== "Active" && (
-                        <button
-                          onClick={() => updateStatus(s.id, "Active")}
-                          className="bg-emerald-600/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-600 hover:text-white rounded px-2.5 py-1 text-[10px] font-bold transition-all"
-                        >
-                          Resolve Past Due
-                        </button>
-                      )}
-                      {s.status === "Active" && (
-                        <button
-                          onClick={() => updateStatus(s.id, "Past Due")}
-                          className="bg-red-500/15 border border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white rounded px-2.5 py-1 text-[10px] font-bold transition-all"
-                        >
-                          Trigger Late Alert
-                        </button>
-                      )}
-                    </div>
+              {filteredOrgs.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-6 text-center text-slate-400">
+                    No organization billing contracts found in MySQL.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filteredOrgs.map((o) => {
+                  const isCustom = (o.subscriptionTier || "").toLowerCase().includes("custom");
+                  return (
+                    <tr
+                      key={o.id}
+                      onClick={() => {
+                        if (isCustom) setCustomizingOrg(o);
+                      }}
+                      className={`hover:bg-slate-800/30 transition-colors ${isCustom ? "cursor-pointer" : ""}`}
+                    >
+                      <td className="p-3 font-medium text-white">
+                        <div className="flex items-center gap-2">
+                          <span>{o.name}</span>
+                          {isCustom && (
+                            <span className="text-[10px] text-amber-400 underline">
+                              (Click to edit roles &amp; features)
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-3">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${isCustom
+                          ? "bg-amber-500/10 text-amber-300 border-amber-500/30"
+                          : "bg-blue-500/10 text-blue-400 border-blue-500/20"
+                          }`}>
+                          {o.subscriptionTier || "Growth"}
+                        </span>
+                      </td>
+                      <td className="p-3 font-semibold text-slate-200">{getPackagePrice(o.subscriptionTier)}</td>
+                      <td className="p-3 text-slate-400">Monthly</td>
+                      <td className="p-3 text-slate-300">{getNextRenewal(o.createdAt)}</td>
+                      <td className="p-3">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 w-fit ${o.status === "Active" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" :
+                          "bg-red-500/10 text-red-400 border border-red-500/20"
+                          }`}>
+                          {o.status === "Active" ? <CheckCircle2 className="h-3 w-3 text-emerald-400" /> : <AlertCircle className="h-3 w-3 text-red-400" />}
+                          {o.status}
+                        </span>
+                      </td>
+                      <td className="p-3 text-right">
+                        <div className="flex gap-2 justify-end">
+                          {isCustom && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCustomizingOrg(o);
+                              }}
+                              className="bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500 hover:text-white rounded px-2.5 py-1 text-[10px] font-bold transition-all flex items-center gap-1"
+                            >
+                              <Sliders className="h-3 w-3" /> Customize
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleOrgStatus(o.id, o.status);
+                            }}
+                            className={`border rounded px-2.5 py-1 text-[10px] font-bold transition-all ${o.status === "Active"
+                              ? "bg-red-500/15 border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white"
+                              : "bg-emerald-600/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-600 hover:text-white"
+                              }`}
+                          >
+                            {o.status === "Active" ? "Deactivate" : "Activate"}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -368,7 +478,7 @@ export default function ManageSubscriptions() {
                 <Sparkles className="h-4.5 w-4.5 text-emerald-400" />
                 {editPkg ? "Edit Package Plan" : "Create Subscription Package"}
               </h3>
-              <button 
+              <button
                 onClick={() => setShowModal(false)}
                 className="text-slate-400 hover:text-white transition-colors"
               >
@@ -443,10 +553,88 @@ export default function ManageSubscriptions() {
                 />
               </div>
 
+              {/* Customizable Package Toggle */}
+              <label className="flex items-center gap-2.5 bg-[#080d18] border border-amber-500/30 rounded-lg p-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formIsCustomizable}
+                  onChange={(e) => setFormIsCustomizable(e.target.checked)}
+                  className="rounded border-slate-700 bg-slate-900 text-amber-500 focus:ring-amber-500"
+                />
+                <div>
+                  <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                    <Sliders className="h-3.5 w-3.5" /> Customizable Organization Package
+                  </div>
+                  <div className="text-[10px] text-slate-400">
+                    Allows Super Admin to select custom roles and features per organization.
+                  </div>
+                </div>
+              </label>
+
+              {/* Selectable ERP Roles */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="block text-[10px] uppercase font-bold text-slate-400">
+                    Allowed Roles ({formAllowedRoles.length}/{ERP_ROLES_CATALOG.length})
+                  </label>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setFormAllowedRoles([...ERP_ROLES_CATALOG])}
+                      className="text-[10px] text-emerald-400 hover:underline font-semibold"
+                    >
+                      Select All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormAllowedRoles([])}
+                      className="text-[10px] text-slate-400 hover:underline"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 bg-[#080d18] border border-slate-800 rounded-lg p-2.5 max-h-36 overflow-y-auto">
+                  {ERP_ROLES_CATALOG.map((role) => (
+                    <label key={role} className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer hover:text-white">
+                      <input
+                        type="checkbox"
+                        checked={formAllowedRoles.includes(role)}
+                        onChange={() => toggleRole(role)}
+                        className="rounded border-slate-700 bg-slate-900 text-emerald-500"
+                      />
+                      <span className="truncate">{role}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
               {/* Dynamic features checklist builder */}
               <div className="space-y-2">
-                <label className="block text-[10px] uppercase font-bold text-slate-400">Manage Included Features</label>
-                
+                <div className="flex items-center justify-between">
+                  <label className="block text-[10px] uppercase font-bold text-slate-400">Manage Included Features</label>
+                  <button
+                    type="button"
+                    onClick={() => setFormFeatures([...ERP_FEATURES_CATALOG])}
+                    className="text-[10px] text-emerald-400 hover:underline font-semibold"
+                  >
+                    Select All Standard
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-[#080d18] border border-slate-800 rounded-lg p-2.5 max-h-32 overflow-y-auto">
+                  {ERP_FEATURES_CATALOG.map((feat) => (
+                    <label key={feat} className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer hover:text-white">
+                      <input
+                        type="checkbox"
+                        checked={formFeatures.includes(feat)}
+                        onChange={() => toggleCatalogFeature(feat)}
+                        className="rounded border-slate-700 bg-slate-900 text-emerald-500"
+                      />
+                      <span className="truncate">{feat}</span>
+                    </label>
+                  ))}
+                </div>
+
                 {/* Feature Add Input */}
                 <div className="flex gap-2">
                   <input
@@ -513,6 +701,11 @@ export default function ManageSubscriptions() {
           </div>
         </div>
       )}
+      <OrgRoleFeatureModal
+        org={customizingOrg}
+        onClose={() => setCustomizingOrg(null)}
+        onSaved={fetchPackages}
+      />
     </div>
   );
 }

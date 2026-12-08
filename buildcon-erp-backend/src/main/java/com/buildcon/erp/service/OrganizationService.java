@@ -12,4 +12,5 @@ public interface OrganizationService {
     Organization updateOrganizationStatus(Long id, String status);
     Organization updateOrganizationSubscription(Long id, String tier);
     Organization updateOrganizationLogo(Long id, String logoUrl);
+    Organization updateOrganizationCustomization(Long id, String tier, List<String> customRoles, List<String> customFeatures);
 }

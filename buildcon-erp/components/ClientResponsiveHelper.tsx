@@ -14,11 +14,17 @@ export default function ClientResponsiveHelper() {
   useEffect(() => {
     setIsOpen(false);
     const checkSidebar = () => {
-      setHasSidebar(document.querySelectorAll("aside").length > 0);
+      const found = document.querySelectorAll("aside").length > 0;
+      setHasSidebar(found);
+      document.body.classList.toggle("has-mobile-sidebar", found);
     };
     checkSidebar();
-    const t = window.setTimeout(checkSidebar, 200);
-    return () => window.clearTimeout(t);
+    const obs = new MutationObserver(checkSidebar);
+    obs.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      obs.disconnect();
+      document.body.classList.remove("has-mobile-sidebar");
+    };
   }, [pathname]);
 
   // Close mobile sidebar on Escape key
@@ -242,33 +248,36 @@ export default function ClientResponsiveHelper() {
   if (isAuthPage) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 md:bottom-6 md:right-8 z-[70] flex flex-col items-end gap-2.5">
-      {/* Mobile & Tablet Drawer Toggle Button (only when page has a sidebar) */}
+    <>
+      {/* Top-Left Mobile & Tablet Drawer Toggle Button (only when page has a sidebar) */}
       {hasSidebar && (
         <button
           onClick={() => setIsOpen(!isOpen)}
           className="mobile-toggle-btn lg:hidden"
           aria-label="Toggle Menu"
         >
-          {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          {isOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          <span>{isOpen ? "Close" : "Menu"}</span>
         </button>
       )}
 
-      {/* Dashboard Language Setting Menu (English / Tamil) */}
-      <LanguageSwitcher variant="floating" />
+      <div className="fixed bottom-4 right-4 md:bottom-6 md:right-8 z-[70] flex flex-col items-end gap-2.5">
+        {/* Dashboard Language Setting Menu (English / Tamil) */}
+        <LanguageSwitcher variant="floating" />
 
-      {/* Floating Theme Toggle */}
-      <button
-        onClick={toggleTheme}
-        className="h-[52px] w-[52px] rounded-full bg-slate-900 border border-white/10 text-slate-300 hover:text-white hover:bg-slate-800 shadow-xl shadow-black/40 flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95"
-        title={theme === "dark" ? "Switch to Light Theme" : "Switch to Dark Theme"}
-      >
-        {theme === "dark" ? (
-          <Sun className="h-5 w-5 text-yellow-400" />
-        ) : (
-          <Moon className="h-5 w-5 text-[#FF2E93]" />
-        )}
-      </button>
-    </div>
+        {/* Floating Theme Toggle */}
+        <button
+          onClick={toggleTheme}
+          className="h-[52px] w-[52px] rounded-full bg-slate-900 border border-white/10 text-slate-300 hover:text-white hover:bg-slate-800 shadow-xl shadow-black/40 flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95"
+          title={theme === "dark" ? "Switch to Light Theme" : "Switch to Dark Theme"}
+        >
+          {theme === "dark" ? (
+            <Sun className="h-5 w-5 text-yellow-400" />
+          ) : (
+            <Moon className="h-5 w-5 text-[#FF2E93]" />
+          )}
+        </button>
+      </div>
+    </>
   );
 }

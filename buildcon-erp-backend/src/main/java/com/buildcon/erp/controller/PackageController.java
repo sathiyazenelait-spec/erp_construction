@@ -35,7 +35,9 @@ public class PackageController {
             pack.setPrice(packageDetails.getPrice());
             pack.setDescription(packageDetails.getDescription());
             pack.setThemeColor(packageDetails.getThemeColor());
-            pack.setFeatures(packageDetails.getFeatures());
+            pack.setIsCustomizable(packageDetails.getIsCustomizable() != null ? packageDetails.getIsCustomizable() : false);
+            pack.setFeatures(packageDetails.getFeatures() != null ? packageDetails.getFeatures() : new java.util.ArrayList<>());
+            pack.setAllowedRoles(packageDetails.getAllowedRoles() != null ? packageDetails.getAllowedRoles() : new java.util.ArrayList<>());
             Package updated = packageRepository.save(pack);
             return ResponseEntity.ok(updated);
         }).orElse(ResponseEntity.notFound().build());

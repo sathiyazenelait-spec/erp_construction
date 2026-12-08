@@ -8,6 +8,7 @@ import {
   BarChart3, Bot, Trophy, Settings, LogOut, Building2, Bell, Calendar, X, CheckCheck, Clock, ShieldAlert
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
+import { fetchOrgCustomFeatures, isHrefAllowedForCustomOrg } from "@/lib/orgRolesHelper";
 import { TimeGreeting } from "@/components/TimeGreeting";
 import OrganizationLogo, { OrganizationName } from "@/components/OrganizationLogo";
 import { HeaderFilterButton } from "@/components/HeaderControls";
@@ -32,6 +33,7 @@ export default function BDDLayout({ children }: { children: React.ReactNode }) {
   const [headerDate, setHeaderDate] = useState("28 November 2026, Saturday");
   const [loading, setLoading] = useState(true);
   const [tier, setTier] = useState<string>("");
+  const [customFeatures, setCustomFeatures] = useState<string[] | null>(null);
 
   // Notification States
   const [showNotifications, setShowNotifications] = useState(false);
@@ -105,6 +107,10 @@ export default function BDDLayout({ children }: { children: React.ReactNode }) {
 
     const orgId = s?.organizationId || 1;
     const token = localStorage.getItem("buildcon_token");
+    fetchOrgCustomFeatures(orgId).then((cfg) => {
+      if (cfg.subscriptionTier) setTier(cfg.subscriptionTier.toLowerCase());
+      setCustomFeatures(cfg.customFeatures);
+    });
     fetch(`http://localhost:8081/api/business-director/dashboard/org/${orgId}`, {
       headers: { "Authorization": `Bearer ${token}` }
     })
@@ -187,7 +193,8 @@ export default function BDDLayout({ children }: { children: React.ReactNode }) {
 
   const visibleSidebarList = sidebarList.filter(item => {
     const isAi = item.toLowerCase().includes("ai");
-    return !(isAi && tier === "growth");
+    if (isAi && tier === "growth") return false;
+    return isHrefAllowedForCustomOrg(getSidebarHref(item), tier, customFeatures);
   });
 
   const isLinkActive = (href: string) => {

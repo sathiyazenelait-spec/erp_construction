@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import ZenelaitHoverLogo from "@/components/ZenelaitHoverLogo";
 import { login, homeForRole } from "@/lib/auth";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 
@@ -23,13 +24,14 @@ export default function SuperAdminLogin() {
   return (
     <main className="min-h-screen grid lg:grid-cols-2">
       <div id="login-brand-panel" className="login-brand-panel hidden lg:flex flex-col justify-between bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white p-12">
-        <div className="flex items-center gap-3">
-          <img
-            src="/logo.jpeg"
+        <div className="group/brand flex items-center gap-3">
+          <ZenelaitHoverLogo
+            sizeClass="h-10 w-10"
+            hoverSizeClass="group-hover/brand:w-[200px] group-hover/brand:h-[50px] hover:w-[200px] hover:h-[50px]"
+            className="border border-white/10 shadow-md"
             alt="Zenelait Infotech logo"
-            className="h-10 w-10 rounded-lg object-cover border border-white/10 shadow-md"
           />
-          <div><div className="font-bold">Zenelait <span className="text-orange-500">ERP</span></div><div className="text-xs text-slate-300">Platform Admin</div></div>
+          <div className="group-hover/brand:hidden"><div className="font-bold">Zenelait <span className="text-orange-500">ERP</span></div><div className="text-xs text-slate-300">Platform Admin</div></div>
         </div>
         <div>
           <ShieldCheck className="h-12 w-12 text-emerald-400 mb-4" />

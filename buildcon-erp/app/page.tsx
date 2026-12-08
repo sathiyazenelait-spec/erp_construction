@@ -4,10 +4,11 @@ import Link from "next/link";
 import {
   Building2, Crown, Users, Wrench, ShieldCheck,
   ArrowRight, Landmark, Info, KeyRound, Timer, AlertCircle, Sparkles,
-  Sun, Moon, User, Lock, GraduationCap, TrendingUp, UserCheck, Bus, ExternalLink
+  Sun, Moon, User, Lock, GraduationCap, TrendingUp, UserCheck, Bus, ExternalLink, Menu, X
 } from "lucide-react";
 import DemoModal from "@/components/DemoModal";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import ZenelaitHoverLogo from "@/components/ZenelaitHoverLogo";
 import { useLanguage } from "@/lib/i18n";
 
 // Curated high-resolution construction & modern enterprise backgrounds
@@ -23,12 +24,14 @@ interface Organization {
   id: number;
   name: string;
   subscriptionTier?: string;
+  customRoles?: string[];
 }
 
 export default function Home() {
   const { unlockOrganization, resetLanguageOnOrgLogout } = useLanguage();
   const [bgImage, setBgImage] = useState("");
   const [theme, setTheme] = useState("dark");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -75,8 +78,8 @@ export default function Home() {
     const randomImg = HERO_BG_IMAGES[Math.floor(Math.random() * HERO_BG_IMAGES.length)];
     setBgImage(randomImg);
 
-    // Fetch organizations from the backend
-    fetch("http://localhost:8081/api/organizations")
+    // Fetch organizations from the backend (no-store so tier & customRoles are always live)
+    fetch("http://localhost:8081/api/organizations", { cache: "no-store" })
       .then(res => res.json())
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
@@ -86,10 +89,19 @@ export default function Home() {
       .catch(err => console.log("Backend not reachable, using fallback organizations.", err));
   }, []);
 
+  // Get current matched organization
+  const getSelectedOrgObj = () =>
+    organizations.find(o => o.name.toLowerCase() === selectedOrg.trim().toLowerCase());
+
   // Get current tier of selected organization
   const getSelectedOrgTier = () => {
-    const org = organizations.find(o => o.name.toLowerCase() === selectedOrg.trim().toLowerCase());
-    return org && org.subscriptionTier ? org.subscriptionTier : "Enterprise";
+    const org = getSelectedOrgObj();
+    if (org && org.subscriptionTier) return org.subscriptionTier;
+    if (typeof window !== "undefined") {
+      const savedTier = localStorage.getItem("selected_login_tier");
+      if (savedTier) return savedTier;
+    }
+    return "Enterprise";
   };
 
   // Get current ID of selected organization
@@ -98,18 +110,43 @@ export default function Home() {
     return org ? org.id.toString() : "";
   };
 
-  // Automatically sync selected organization and tier to localStorage
+  // Automatically sync selected organization and tier to localStorage once loaded
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && organizations.length > 0 && selectedOrg) {
+      const matchedId = getSelectedOrgId();
       localStorage.setItem("selected_login_org", selectedOrg);
       localStorage.setItem("selected_login_tier", getSelectedOrgTier());
-      localStorage.setItem("selected_login_org_id", getSelectedOrgId());
+      if (matchedId) {
+        localStorage.setItem("selected_login_org_id", matchedId);
+      }
     }
   }, [selectedOrg, organizations]);
 
   // Helper to determine role lists based on portal type and organization tier
   const getRolesForPortal = (portalType: 'chairman' | 'director' | 'manager') => {
     const tier = getSelectedOrgTier().toLowerCase();
+    const orgObj = getSelectedOrgObj();
+
+    if (tier.includes("custom") && Array.isArray(orgObj?.customRoles)) {
+      const activeSet = new Set(orgObj.customRoles.map((r) => r.trim().toLowerCase()));
+      if (portalType === 'chairman') {
+        return activeSet.has("chairman") ? ["Chairman"] : [];
+      }
+      if (portalType === 'director') {
+        return ["Managing Director", "Project Director", "Business Development Director", "Finance Director"]
+          .filter((r) => activeSet.has(r.toLowerCase()));
+      }
+      if (portalType === 'manager') {
+        const managerRoles = [
+          "Project Manager", "Construction Manager", "Quantity Surveyor", "Procurement Manager", "Store Manager",
+          "QA/QC Engineer", "Finance & Accounts", "HR Manager", "Site Management", "Senior Site Engineer",
+          "Subcontractor", "Workforce Manager", "Digital Marketing TL", "Digital Marketing Executive",
+          "Sales Executive", "Marketing Manager", "Vendor Portal", "Client Portal"
+        ];
+        return managerRoles.filter((r) => activeSet.has(r.toLowerCase()));
+      }
+      return [];
+    }
 
     if (portalType === 'chairman') {
       return ["Chairman"];
@@ -169,6 +206,16 @@ export default function Home() {
 
       if (res.ok) {
         const orgData = await res.json();
+        setSelectedOrg(orgData.name);
+        setOrganizations((prev) => {
+          const idx = prev.findIndex((o) => o.id === orgData.id);
+          if (idx >= 0) {
+            const next = [...prev];
+            next[idx] = orgData;
+            return next;
+          }
+          return [...prev, orgData];
+        });
         setIsUnlocked(true);
         setShowOtpModal(false);
         setAuthError("");
@@ -193,15 +240,14 @@ export default function Home() {
       {!isUnlocked && (
         <nav className={`border-b backdrop-blur-md sticky top-0 z-40 transition-all duration-300 ${theme === "light" ? "border-slate-200 bg-white/90 text-black" : "border-white/10 bg-[#070b13]/80 text-white"}`}>
           <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl overflow-hidden bg-gradient-to-br from-[#FF2E93] to-[#0A2540] flex items-center justify-center shadow-lg shadow-pink-500/20">
-                <img 
-                  src="/logo.jpeg" 
-                  alt="logo" 
-                  className="h-full w-full object-cover transition-transform duration-300 hover:scale-110" 
-                />
-              </div>
-              <div>
+            <div className="group/brand flex items-center gap-3">
+              <ZenelaitHoverLogo
+                sizeClass="h-10 w-10"
+                hoverSizeClass="group-hover/brand:w-[200px] group-hover/brand:h-[50px] hover:w-[200px] hover:h-[50px]"
+                className="bg-gradient-to-br from-[#FF2E93] to-[#0A2540] shadow-lg shadow-pink-500/20"
+                alt="logo"
+              />
+              <div className="group-hover/brand:hidden">
                 <div
                   className={`font-extrabold tracking-wide text-lg text-transparent bg-clip-text bg-gradient-to-r ${
                     theme === "light"
@@ -216,13 +262,25 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-6">
-              <a href="#about" className="text-slate-300 hover:text-white text-xs font-semibold tracking-wider uppercase transition">
-                About
-              </a>
-              <a href="#products" className="text-slate-300 hover:text-white text-xs font-semibold tracking-wider uppercase transition">
+            <div className="hidden md:flex items-center gap-5">
+              <Link href="/" className="text-[#FF2E93] text-xs font-semibold tracking-wider uppercase transition">
+                Home
+              </Link>
+              <Link href="/products" className="text-slate-300 hover:text-white text-xs font-semibold tracking-wider uppercase transition">
                 Our Products
-              </a>
+              </Link>
+              <Link href="/industries" className="text-slate-300 hover:text-white text-xs font-semibold tracking-wider uppercase transition">
+                Industries
+              </Link>
+              <Link href="/services" className="text-slate-300 hover:text-white text-xs font-semibold tracking-wider uppercase transition">
+                Services
+              </Link>
+              <Link href="/about" className="text-slate-300 hover:text-white text-xs font-semibold tracking-wider uppercase transition">
+                About
+              </Link>
+              <Link href="/contact" className="text-slate-300 hover:text-white text-xs font-semibold tracking-wider uppercase transition">
+                Contact
+              </Link>
               
               {/* Theme Toggle Button */}
               <button
@@ -258,66 +316,160 @@ export default function Home() {
                 </button>
               )}
             </div>
+
+            {/* Mobile Menu Button */}
+            <div className="flex md:hidden items-center gap-2">
+              <button
+                onClick={toggleTheme}
+                className="p-2 rounded-xl border border-white/10 bg-white/5 text-slate-300 hover:text-white transition"
+                aria-label="Toggle Theme"
+              >
+                {theme === "dark" ? <Sun className="h-4 w-4 text-yellow-400" /> : <Moon className="h-4 w-4 text-[#FF2E93]" />}
+              </button>
+              <button
+                onClick={() => setMobileNavOpen((v) => !v)}
+                className="p-2 rounded-xl border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition"
+                aria-label="Toggle Mobile Menu"
+              >
+                {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+            </div>
           </div>
+
+          {mobileNavOpen && (
+            <div className={`md:hidden border-t px-6 py-4 space-y-3 ${theme === "light" ? "border-slate-200 bg-white text-black" : "border-white/10 bg-[#070b13] text-white"}`}>
+              <Link href="/" onClick={() => setMobileNavOpen(false)} className="block py-1.5 text-xs font-semibold tracking-wider uppercase text-[#FF2E93]">
+                Home
+              </Link>
+              <Link href="/products" onClick={() => setMobileNavOpen(false)} className="block py-1.5 text-xs font-semibold tracking-wider uppercase">
+                Our Products
+              </Link>
+              <Link href="/industries" onClick={() => setMobileNavOpen(false)} className="block py-1.5 text-xs font-semibold tracking-wider uppercase">
+                Industries
+              </Link>
+              <Link href="/services" onClick={() => setMobileNavOpen(false)} className="block py-1.5 text-xs font-semibold tracking-wider uppercase">
+                Services
+              </Link>
+              <Link href="/about" onClick={() => setMobileNavOpen(false)} className="block py-1.5 text-xs font-semibold tracking-wider uppercase">
+                About
+              </Link>
+              <Link href="/contact" onClick={() => setMobileNavOpen(false)} className="block py-1.5 text-xs font-semibold tracking-wider uppercase">
+                Contact
+              </Link>
+              {!isUnlocked ? (
+                <button
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    setShowOtpModal(true);
+                  }}
+                  className="w-full py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-gradient-to-r from-[#FF2E93] to-[#FF4E6B] flex items-center justify-center gap-2"
+                >
+                  Get Into <ArrowRight className="h-3 w-3" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    setIsUnlocked(false);
+                    resetLanguageOnOrgLogout();
+                  }}
+                  className="w-full py-2 border border-red-500/30 text-red-400 rounded-xl text-xs font-bold uppercase"
+                >
+                  Lock Portals
+                </button>
+              )}
+            </div>
+          )}
         </nav>
       )}
 
-      {/* HERO SECTION */}
+      {/* HERO SECTION — ARCHITECTURAL COMMAND SPLIT */}
       {!isUnlocked && (
         <section
-          className="relative min-h-[75vh] flex items-center justify-center bg-cover bg-center overflow-hidden py-20 px-6"
+          id="home"
+          className="relative min-h-[82vh] flex items-center justify-center bg-cover bg-center overflow-hidden py-16 px-6 scroll-mt-20"
           style={{
             backgroundImage: bgImage
               ? theme === "light"
-                ? `linear-gradient(to bottom, rgba(248, 250, 252, 0.88), rgba(248, 250, 252, 0.96)), url(${bgImage})`
-                : `linear-gradient(to bottom, rgba(7, 11, 19, 0.85), rgba(7, 11, 19, 0.95)), url(${bgImage})`
+                ? `linear-gradient(to bottom, rgba(248, 250, 252, 0.90), rgba(248, 250, 252, 0.97)), url(${bgImage})`
+                : `linear-gradient(to bottom, rgba(7, 11, 19, 0.86), rgba(7, 11, 19, 0.96)), url(${bgImage})`
               : "none",
           }}
         >
-          <div className={`absolute inset-0 pointer-events-none ${theme === "light" ? "bg-gradient-to-r from-slate-50/90 via-transparent to-slate-50/90" : "bg-gradient-to-r from-[#070b13]/90 via-transparent to-[#070b13]/90"}`} />
-          <div className="max-w-4xl mx-auto text-center relative z-10">
-            <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-[#FF2E93] mb-6 tracking-wide ${theme === "light" ? "bg-white border border-slate-200 shadow-sm" : "bg-white/5 border border-white/10"}`}>
-              <Sparkles className="h-3.5 w-3.5" /> Next-Generation Construction ERP
-            </div>
-            <h1 className={`text-4xl md:text-6xl font-extrabold tracking-tight mb-6 leading-tight ${theme === "light" ? "text-black" : "text-white"}`}>
-              Zenelait Infotech <br />
-              <span
-                className={`text-transparent bg-clip-text bg-gradient-to-r drop-shadow-md ${
-                  theme === "light"
-                    ? "from-red-600 via-red-700 to-black"
-                    : "from-[#FF2E93] via-pink-200 to-white"
-                }`}
-              >
-                Private Limited Corporations
-              </span>
-            </h1>
-            <p className={`text-base md:text-lg mb-10 max-w-2xl mx-auto leading-relaxed ${theme === "light" ? "!text-black font-medium" : "text-slate-300"}`}>
-              Revolutionizing project controls, real-time site engineering data, subcontractor billing, progress claims, concrete compression tests, and generative AI execution tools on a unified workspace.
-            </p>
+          {/* Subtle CAD Blueprint Grid Overlay */}
+          <div
+            className="absolute inset-0 pointer-events-none opacity-40"
+            style={{
+              backgroundImage:
+                theme === "light"
+                  ? "linear-gradient(to right, rgba(15,23,42,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(15,23,42,0.06) 1px, transparent 1px)"
+                  : "linear-gradient(to right, rgba(56,189,248,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(56,189,248,0.07) 1px, transparent 1px)",
+              backgroundSize: "38px 38px",
+            }}
+          />
+          <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative z-10">
+            {/* Left Copy */}
+            <div className="lg:col-span-7 text-center lg:text-left">
+              <div className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-bold text-[#FF2E93] mb-5 tracking-wider uppercase ${theme === "light" ? "bg-white border border-slate-200 shadow-sm" : "bg-white/5 border border-white/10"}`}>
+                <Sparkles className="h-3.5 w-3.5" /> Zenelait Construction ERP • 24 Role Portals
+              </div>
+              <h1 className={`text-4xl sm:text-5xl xl:text-6xl font-extrabold tracking-tight mb-5 leading-[1.1] ${theme === "light" ? "text-black" : "text-white"}`}>
+                Engineering Control From{" "}
+                <span
+                  className={`text-transparent bg-clip-text bg-gradient-to-r drop-shadow-md ${
+                    theme === "light"
+                      ? "from-red-600 via-red-700 to-black"
+                      : "from-[#FF2E93] via-pink-200 to-cyan-300"
+                  }`}
+                >
+                  Groundbreak to Handover
+                </span>
+              </h1>
+              <p className={`text-sm sm:text-base mb-8 max-w-2xl mx-auto lg:mx-0 leading-relaxed ${theme === "light" ? "!text-slate-700 font-medium" : "text-slate-300"}`}>
+                Unify BoQ &amp; rate analysis, Daily Site Reports (DSR), 7/14/28-day concrete cube strength tests,
+                3-way PO–GRN–Invoice matching, subcontractor progress claims, and AI 3D architectural blueprints on one multi-tenant MySQL platform.
+              </p>
 
-            {!isUnlocked ? (
-              <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+              <div className="flex flex-col sm:flex-row gap-3.5 justify-center lg:justify-start items-center">
                 <button
                   onClick={() => setShowOtpModal(true)}
-                  className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-[#FF2E93] to-[#FF4E6B] rounded-xl text-sm font-bold tracking-widest uppercase transition-all duration-300 hover:scale-[1.05] shadow-xl shadow-[#FF2E93]/20 hover:shadow-[#FF2E93]/40 active:scale-[0.98]"
+                  className="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-[#FF2E93] to-[#FF4E6B] rounded-xl text-xs sm:text-sm font-bold tracking-widest uppercase text-white transition-all duration-300 hover:scale-[1.03] shadow-xl shadow-[#FF2E93]/25 hover:shadow-[#FF2E93]/40 active:scale-[0.98]"
                 >
                   Get Into Portal
                 </button>
                 <button
                   onClick={() => setShowDemoModal(true)}
-                  className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-650 rounded-xl text-sm font-bold tracking-widest uppercase transition-all duration-300 hover:scale-[1.05] shadow-xl shadow-blue-500/20 hover:shadow-blue-500/40 active:scale-[0.98] border border-blue-500/30"
+                  className="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl text-xs sm:text-sm font-bold tracking-widest uppercase text-white transition-all duration-300 hover:scale-[1.03] shadow-xl shadow-blue-500/20 active:scale-[0.98] border border-blue-400/30"
                 >
                   Start Demo
                 </button>
+                <Link
+                  href="/products"
+                  className={`w-full sm:w-auto px-6 py-3.5 rounded-xl text-xs font-bold tracking-wider uppercase border transition text-center ${
+                    theme === "light"
+                      ? "border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
+                      : "border-white/15 bg-white/5 text-slate-200 hover:bg-white/10"
+                  }`}
+                >
+                  Explore Modules
+                </Link>
               </div>
-            ) : (
-              <a
-                href="#portals"
-                className="px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-650 rounded-xl text-sm font-bold tracking-widest uppercase transition-all duration-300 hover:scale-[1.05] shadow-xl shadow-blue-500/20 active:scale-[0.98] inline-flex items-center gap-2"
-              >
-                Enter Portals <ArrowRight className="h-4 w-4" />
-              </a>
-            )}
+            </div>
+
+            {/* Right Architectural Construction Hero Image */}
+            <div className="lg:col-span-5">
+              <div className={`relative rounded-3xl border overflow-hidden shadow-2xl ${
+                theme === "light"
+                  ? "bg-white border-slate-200 shadow-slate-300/60"
+                  : "bg-[#0c1322] border-cyan-500/20 shadow-black/60"
+              }`}>
+                <img
+                  src="/hero-construction.jpg"
+                  alt="Zenelait Construction ERP architectural engineering and 3D blueprint"
+                  className="w-full h-[360px] sm:h-[420px] object-cover"
+                />
+              </div>
+            </div>
           </div>
         </section>
       )}
@@ -327,20 +479,56 @@ export default function Home() {
         <section className="border-y border-white/5 bg-slate-950/40 py-10">
           <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             <div>
-              <div className="text-3xl font-extrabold text-[#FF2E93] mb-1">50+</div>
-              <div className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Enterprise Clients</div>
+              <div className="text-3xl font-extrabold text-[#FF2E93] mb-1">24+</div>
+              <div className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Dedicated Role Portals</div>
             </div>
             <div>
               <div className="text-3xl font-extrabold text-blue-400 mb-1">120+</div>
-              <div className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Active Projects</div>
+              <div className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Active Sites Tracked</div>
             </div>
             <div>
               <div className="text-3xl font-extrabold text-[#FF2E93] mb-1">15,000+</div>
-              <div className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Workforce Tracked</div>
+              <div className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Muster &amp; Crew Logs</div>
             </div>
             <div>
-              <div className="text-3xl font-extrabold text-[#00E5FF] mb-1">99.9%</div>
-              <div className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Platform Uptime</div>
+              <div className="text-3xl font-extrabold text-[#00E5FF] mb-1">100%</div>
+              <div className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Live MySQL Multi-Tenancy</div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* REAL CONSTRUCTION EXECUTION PIPELINE */}
+      {!isUnlocked && (
+        <section className="py-16 border-b border-white/5 px-6">
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center mb-10">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-[10px] font-bold text-cyan-400 uppercase tracking-widest mb-3">
+                Site-to-Boardroom Execution Flow
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">How Real Construction Projects Run on Zenelait ERP</h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+              {[
+                { step: "01", title: "Tenders, BoQ & Estimation", detail: "BD & QS teams prepare tender bids, rate analysis, and AI pre-project cost estimates." },
+                { step: "02", title: "Procurement & GRN Stores", detail: "Site indents convert to RFQs, Vendor POs, Goods Receipt Notes, and inter-site stock transfers." },
+                { step: "03", title: "Field DSR & QA/QC Tests", detail: "Senior Site Engineers log Daily Site Reports, PPE safety checklists, and 7/14/28-day concrete cubes." },
+                { step: "04", title: "QS Claims & 3-Way Billing", detail: "Subcontractor progress claims are measured by QS and settled by Finance with GST/TDS compliance." },
+                { step: "05", title: "Executive & Client Portal", detail: "Chairman approves CapEx & 3D blueprints while clients view live site photos and payment schedules." },
+              ].map((item) => (
+                <div
+                  key={item.step}
+                  className={`rounded-2xl p-5 border transition-all duration-300 ${
+                    theme === "light"
+                      ? "bg-white border-slate-200 shadow-sm"
+                      : "bg-[#0d1424]/75 border-white/10 hover:border-cyan-500/40"
+                  }`}
+                >
+                  <div className="text-xs font-mono font-extrabold text-cyan-400 mb-2">STAGE {item.step}</div>
+                  <h3 className={`text-sm font-bold mb-2 ${theme === "light" ? "text-black" : "text-white"}`}>{item.title}</h3>
+                  <p className={`text-xs leading-relaxed ${theme === "light" ? "text-slate-600" : "text-slate-400"}`}>{item.detail}</p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
@@ -520,6 +708,208 @@ export default function Home() {
                   Launch School Cab <ArrowRight className="h-3 w-3" />
                 </span>
               </a>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* INDUSTRIES SECTION */}
+      {!isUnlocked && (
+        <section id="industries" className="py-20 border-t border-white/5 px-6 scroll-mt-20">
+          <div className="max-w-6xl mx-auto">
+            <div className="text-center mb-12">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FF2E93]/10 border border-[#FF2E93]/20 text-[10px] font-bold text-[#FF2E93] uppercase tracking-widest mb-3">
+                Industries We Serve
+              </div>
+              <h2 className="text-3xl font-bold tracking-tight">Built for Every Construction Vertical</h2>
+              <p className={`text-xs mt-2 max-w-2xl mx-auto ${theme === "light" ? "!text-slate-600" : "text-slate-400"}`}>
+                Purpose-built workflows, role permissions, and real-time MySQL telemetry tailored for modern engineering and infrastructure enterprises.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {[
+                { title: "Real Estate & High-Rise Developers", desc: "End-to-end RERA milestones, unit sales CRM, client portals, and snagging workflows.", icon: <Building2 className="h-5 w-5 text-pink-400" /> },
+                { title: "Infrastructure & Civil EPC", desc: "Multi-site Gantt tracking, predictive delay alerts, BoQ reconciliation, and CapEx control.", icon: <Landmark className="h-5 w-5 text-blue-400" /> },
+                { title: "Commercial & Industrial Contractors", desc: "Daily Site Reports (DSR), concrete cube QA/QC logs, and equipment fleet monitoring.", icon: <Wrench className="h-5 w-5 text-emerald-400" /> },
+                { title: "MEP & Trade Subcontractors", desc: "Dedicated subcontractor portal for crew headcount, scope progress, and certified claims.", icon: <Users className="h-5 w-5 text-amber-400" /> },
+                { title: "Architectural & PMC Studios", desc: "AI 3D blueprint generation, drawing revision control, and Chairman board approvals.", icon: <Sparkles className="h-5 w-5 text-purple-400" /> },
+                { title: "Material Suppliers & Ready-Mix", desc: "Vendor RFQ bidding, Purchase Order fulfillment, GRN store ledgers, and settlement tracking.", icon: <ShieldCheck className="h-5 w-5 text-cyan-400" /> },
+              ].map((ind) => (
+                <div
+                  key={ind.title}
+                  className={`rounded-2xl p-6 border transition-all duration-300 hover:-translate-y-1 ${
+                    theme === "light"
+                      ? "bg-white border-slate-200 shadow-sm hover:border-[#FF2E93]/40"
+                      : "bg-[#0d1424]/80 border-white/10 hover:border-[#FF2E93]/40"
+                  }`}
+                >
+                  <div className="h-10 w-10 rounded-xl bg-white/5 border border-white/10 grid place-items-center mb-4">
+                    {ind.icon}
+                  </div>
+                  <h3 className={`text-sm font-bold mb-2 ${theme === "light" ? "text-black" : "text-white"}`}>{ind.title}</h3>
+                  <p className={`text-xs leading-relaxed ${theme === "light" ? "text-slate-600" : "text-slate-400"}`}>{ind.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* SERVICES SECTION */}
+      {!isUnlocked && (
+        <section id="services" className="py-20 border-t border-white/5 bg-slate-950/40 px-6 scroll-mt-20">
+          <div className="max-w-6xl mx-auto">
+            <div className="text-center mb-12">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-bold text-emerald-400 uppercase tracking-widest mb-3">
+                Enterprise Services
+              </div>
+              <h2 className="text-3xl font-bold tracking-tight">Implementation, AI &amp; Cloud Services</h2>
+              <p className={`text-xs mt-2 max-w-2xl mx-auto ${theme === "light" ? "!text-slate-600" : "text-slate-400"}`}>
+                From custom role-based ERP onboarding to AI-assisted estimation and 24/7 cloud operations.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+              {[
+                { title: "Multi-Tenant ERP Setup", desc: "Dedicated tenant isolation, custom branding, and live MySQL migration for your organization." },
+                { title: "Custom Roles & Workflows", desc: "Tailor-made Customizable Packages enabling exact roles and per-role features on demand." },
+                { title: "AI Estimation & 3D CAD", desc: "Automated pre-project cost estimation, predictive delay modeling, and 3D blueprint studio." },
+                { title: "24/7 Support & Training", desc: "Role-specific onboarding for Chairman, Directors, PMs, QS, Site Engineers, and Vendors." },
+              ].map((srv, idx) => (
+                <div
+                  key={srv.title}
+                  className={`rounded-2xl p-5 border transition-all duration-300 ${
+                    theme === "light"
+                      ? "bg-white border-slate-200 shadow-sm hover:border-emerald-500/40"
+                      : "bg-[#0d1424]/80 border-white/10 hover:border-emerald-500/40"
+                  }`}
+                >
+                  <div className="text-[10px] font-mono font-extrabold text-emerald-400 mb-2">0{idx + 1} • SERVICE</div>
+                  <h3 className={`text-sm font-bold mb-2 ${theme === "light" ? "text-black" : "text-white"}`}>{srv.title}</h3>
+                  <p className={`text-xs leading-relaxed ${theme === "light" ? "text-slate-600" : "text-slate-400"}`}>{srv.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* WHY CHOOSE ZENELAIT ERP + TECHNOLOGIES WE USE (TECH4LYF-INSPIRED EDITORIAL BAND) */}
+      {!isUnlocked && (
+        <section className="py-20 border-t border-white/5 px-6">
+          <div className="max-w-7xl mx-auto space-y-16">
+            {/* Why Choose Zenelait ERP */}
+            <div className={`rounded-3xl border p-8 md:p-10 ${
+              theme === "light"
+                ? "bg-white border-slate-200 shadow-lg shadow-slate-200/60"
+                : "bg-gradient-to-br from-[#0c1324] via-[#0a101d] to-[#11192e] border-white/10"
+            }`}>
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div className="lg:col-span-5 space-y-3">
+                  <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#FF2E93]">
+                    WHY CHOOSE ZENELAIT ERP?
+                  </div>
+                  <h2 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${theme === "light" ? "text-black" : "text-white"}`}>
+                    Built in Chennai, Delivered Across India &amp; Worldwide
+                  </h2>
+                  <p className={`text-xs sm:text-sm leading-relaxed ${theme === "light" ? "text-slate-600" : "text-slate-400"}`}>
+                    Trusted by high-rise builders, infrastructure EPCs, and PMC teams to eliminate manual spreadsheets,
+                    prevent cost overruns, and synchronize site execution with boardroom decisions.
+                  </p>
+                </div>
+                <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  {[
+                    { metric: "99%", label: "BoQ & Billing Accuracy", color: "text-emerald-400" },
+                    { metric: "98%", label: "On-Time Site Reporting", color: "text-cyan-400" },
+                    { metric: "24+", label: "Dedicated Role Portals", color: "text-[#FF2E93]" },
+                    { metric: "4.98★", label: "Enterprise Client Rating", color: "text-amber-400" },
+                  ].map((m) => (
+                    <div
+                      key={m.label}
+                      className={`rounded-2xl p-4 border text-center ${
+                        theme === "light"
+                          ? "bg-slate-50 border-slate-200"
+                          : "bg-[#070b13]/80 border-white/10"
+                      }`}
+                    >
+                      <div className={`text-2xl sm:text-3xl font-extrabold ${m.color}`}>{m.metric}</div>
+                      <div className={`text-[11px] mt-1 font-medium ${theme === "light" ? "text-slate-600" : "text-slate-400"}`}>{m.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Technologies We Use & Trusted Leaders */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
+              <div className={`rounded-2xl border p-7 ${
+                theme === "light" ? "bg-white border-slate-200" : "bg-[#0d1424]/75 border-white/10"
+              }`}>
+                <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-cyan-400 mb-2">
+                  ENTERPRISE ARCHITECTURE
+                </div>
+                <h3 className={`text-xl font-bold mb-4 ${theme === "light" ? "text-black" : "text-white"}`}>
+                  Technologies We Use
+                </h3>
+                <div className="flex flex-wrap gap-2.5">
+                  {[
+                    "Next.js 15 App Router",
+                    "Spring Boot 3.2",
+                    "MySQL / TiDB Cloud",
+                    "FastAPI AI Engine",
+                    "Three.js 3D CAD",
+                    "JWT Multi-Tenancy",
+                    "Tailwind CSS",
+                    "REST & Real-Time Alerts",
+                  ].map((tech) => (
+                    <span
+                      key={tech}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border ${
+                        theme === "light"
+                          ? "bg-slate-50 border-slate-200 text-slate-800"
+                          : "bg-white/5 border-white/10 text-slate-200"
+                      }`}
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className={`rounded-2xl border p-7 flex flex-col justify-between ${
+                theme === "light" ? "bg-white border-slate-200" : "bg-[#0d1424]/75 border-white/10"
+              }`}>
+                <div>
+                  <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#FF2E93] mb-2">
+                    TRUSTED BY INDUSTRY LEADERS
+                  </div>
+                  <h3 className={`text-xl font-bold mb-3 ${theme === "light" ? "text-black" : "text-white"}`}>
+                    Powering Multi-Tenant Construction Groups
+                  </h3>
+                  <p className={`text-xs leading-relaxed mb-4 ${theme === "light" ? "text-slate-600" : "text-slate-400"}`}>
+                    Every organization operates in an isolated MySQL workspace with custom branding, role governance, and real-time executive telemetry.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <button
+                    onClick={() => setShowDemoModal(true)}
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#FF4E6B] text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-pink-500/20 hover:brightness-110 transition"
+                  >
+                    Schedule Live Walkthrough
+                  </button>
+                  <button
+                    onClick={() => setShowOtpModal(true)}
+                    className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider border transition ${
+                      theme === "light"
+                        ? "border-slate-300 text-slate-800 hover:bg-slate-100"
+                        : "border-white/15 text-slate-200 hover:bg-white/10"
+                    }`}
+                  >
+                    Organization Login
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -857,22 +1247,21 @@ export default function Home() {
 
       <DemoModal isOpen={showDemoModal} onClose={() => setShowDemoModal(false)} theme={theme} />
 
-      {/* FOOTER */}
+      {/* FOOTER & CONTACT */}
       {!isUnlocked && (
-        <footer className="border-t border-white/10 bg-[#040810]/95 backdrop-blur-md pt-16 pb-0 text-slate-400">
+        <footer id="contact" className="border-t border-white/10 bg-[#040810]/95 backdrop-blur-md pt-16 pb-0 text-slate-400 scroll-mt-20">
           <div className="max-w-7xl mx-auto px-6">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
               {/* Column 1: Logo & Brand Description */}
               <div className="flex flex-col gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl overflow-hidden bg-gradient-to-br from-[#FF2E93] to-[#0A2540] flex items-center justify-center shadow-lg shadow-pink-500/20">
-                    <img 
-                      src="/logo.jpeg" 
-                      alt="logo" 
-                      className="h-full w-full object-cover transition-transform duration-300 hover:scale-110" 
-                    />
-                  </div>
-                  <div>
+                <div className="group/brand flex items-center gap-3">
+                  <ZenelaitHoverLogo
+                    sizeClass="h-10 w-10"
+                    hoverSizeClass="group-hover/brand:w-[200px] group-hover/brand:h-[50px] hover:w-[200px] hover:h-[50px]"
+                    className="bg-gradient-to-br from-[#FF2E93] to-[#0A2540] shadow-lg shadow-pink-500/20"
+                    alt="logo"
+                  />
+                  <div className="group-hover/brand:hidden">
                     <div className={`font-extrabold tracking-wide text-base ${theme === "light" ? "!text-black" : "text-white"}`}>
                       Zenelait Infotech
                     </div>
@@ -981,15 +1370,16 @@ export default function Home() {
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ color: theme === "light" ? "#ffffff" : "#000000" }}
-                  className="font-bold hover:text-[#FF2E93] transition inline-flex items-center gap-2"
+                  className="group/brand font-bold hover:text-[#FF2E93] transition inline-flex items-center gap-2"
                 >
-                  <img
-                    src="/logo.jpeg"
+                  <ZenelaitHoverLogo
+                    sizeClass="h-5 w-5"
+                    hoverSizeClass="group-hover/brand:w-[200px] group-hover/brand:h-[30px] hover:w-[200px] hover:h-[30px]"
+                    className="border border-white/10 shadow-sm"
                     alt="Zenelait Infotech logo"
-                    className="h-5 w-5 rounded-md object-cover border border-white/10 shadow-sm"
                   />
-                  <span style={{ color: theme === "light" ? "#ffffff" : "#000000" }}>Zenelait Infotech</span>
-                  <ExternalLink className="h-3 w-3" />
+                  <span style={{ color: theme === "light" ? "#ffffff" : "#000000" }} className="group-hover/brand:hidden">Zenelait Infotech</span>
+                  <ExternalLink className="h-3 w-3 group-hover/brand:hidden" />
                 </a>
               </div>
               <div className="text-center md:text-right">

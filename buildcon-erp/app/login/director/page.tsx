@@ -6,7 +6,15 @@ import { Users, Building2, ShieldAlert, ArrowLeft } from "lucide-react";
 import { login, homeForRole, Role, getLastAuthError } from "@/lib/auth";
 import ForgotPasswordModal from "@/components/ForgotPasswordModal";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import OrganizationLogo from "@/components/OrganizationLogo";
+import OrganizationLogo, { OrganizationName } from "@/components/OrganizationLogo";
+import { loadActiveOrgContext } from "@/lib/orgRolesHelper";
+
+const DIRECTOR_SEATS: { value: Role; label: string }[] = [
+  { value: "md", label: "Managing Director" },
+  { value: "project-director", label: "Project Director" },
+  { value: "business-director", label: "Business Development Director" },
+  { value: "finance-director", label: "Finance Director" },
+];
 
 const ALLOWED: Role[] = ["md", "project-director", "business-director", "finance-director"];
 
@@ -15,17 +23,26 @@ export default function DirectorLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [orgName, setOrgName] = useState<string>("");
+  const [orgId, setOrgId] = useState<number | null>(null);
+  const [activeSlugs, setActiveSlugs] = useState<Set<string> | null>(null);
   const [err, setErr] = useState("");
   const [showForgotModal, setShowForgotModal] = useState(false);
 
   const [selectedSeat, setSelectedSeat] = useState<Role>("md");
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const savedOrg = localStorage.getItem("selected_login_org") || "";
-      setOrgName(savedOrg);
-    }
+    loadActiveOrgContext().then((ctx) => {
+      if (ctx.orgId) setOrgId(ctx.orgId);
+      if (ctx.orgName) setOrgName(ctx.orgName);
+      setActiveSlugs(ctx.activePortalSlugs);
+      const firstActive = DIRECTOR_SEATS.find((s) => ctx.activePortalSlugs.has(s.value));
+      if (firstActive) setSelectedSeat(firstActive.value);
+    });
   }, []);
+
+  const visibleSeats = activeSlugs
+    ? DIRECTOR_SEATS.filter((s) => activeSlugs.has(s.value))
+    : DIRECTOR_SEATS;
 
   function handleSeatChange(seat: Role) {
     setSelectedSeat(seat);
@@ -59,13 +76,13 @@ export default function DirectorLogin() {
       {/* BRANDING LEFT BAR */}
       <div id="login-brand-panel" className="login-brand-panel hidden lg:flex flex-col justify-between bg-gradient-to-br from-slate-950 via-blue-950/80 to-slate-900 text-white p-12 border-r border-slate-800">
         <div className="flex items-center gap-3">
-          <OrganizationLogo sizeClass="h-10 w-10" roundedClass="rounded-xl" iconClass="text-slate-950 h-5 w-5 font-bold" />
+          <OrganizationLogo orgId={orgId} sizeClass="h-10 w-10" roundedClass="rounded-xl" iconClass="text-slate-950 h-5 w-5 font-bold" />
           <div>
             <div className="font-bold text-white tracking-wide">
-              {orgName ? orgName.split(" ")[0] : "BuildWell"}
+              <OrganizationName orgId={orgId} fallback={orgName || "Zenelait ERP"} />
             </div>
             <div className="text-[10px] text-slate-400 font-semibold tracking-widest uppercase font-mono">
-              {orgName ? orgName.split(" ").slice(1).join(" ") : "Constructions"}
+              Directors Portal
             </div>
           </div>
         </div>
@@ -88,7 +105,7 @@ export default function DirectorLogin() {
             </ul>
           </div>
         </div>
-        <p className="text-xs text-slate-500">© 2026 BuildWell ERP Platform</p>
+        <p className="text-xs text-slate-500">© 2026 Zenelait ERP Platform</p>
       </div>
 
       {/* LOGIN FORM RIGHT BAR */}
@@ -110,11 +127,15 @@ export default function DirectorLogin() {
                 className="w-full bg-[#111C30] border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 outline-none cursor-pointer focus:ring-1 focus:ring-blue-500"
                 value={selectedSeat}
                 onChange={(e) => handleSeatChange(e.target.value as Role)}
+                disabled={visibleSeats.length === 0}
               >
-                <option value="md">Managing Director</option>
-                <option value="project-director">Project Director</option>
-                <option value="business-director">Business Development Director</option>
-                <option value="finance-director">Finance Director</option>
+                {visibleSeats.length === 0 ? (
+                  <option value="">No active director roles for this organization</option>
+                ) : (
+                  visibleSeats.map((s) => (
+                    <option key={s.value} value={s.value}>{s.label}</option>
+                  ))
+                )}
               </select>
             </div>
 

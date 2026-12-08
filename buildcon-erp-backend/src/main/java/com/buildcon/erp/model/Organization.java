@@ -34,6 +34,16 @@ public class Organization {
     @Column(name = "logo_url", columnDefinition = "LONGTEXT")
     private String logoUrl;
 
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "organization_custom_roles", joinColumns = @JoinColumn(name = "organization_id"))
+    @Column(name = "role_name")
+    private java.util.List<String> customRoles = new java.util.ArrayList<>();
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "organization_custom_features", joinColumns = @JoinColumn(name = "organization_id"))
+    @Column(name = "feature_name")
+    private java.util.List<String> customFeatures = new java.util.ArrayList<>();
+
     @Column(name = "created_at")
     private java.time.LocalDateTime createdAt = java.time.LocalDateTime.now();
 
@@ -144,5 +154,21 @@ public class Organization {
 
     public void setCreatedAt(java.time.LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public java.util.List<String> getCustomRoles() {
+        return customRoles;
+    }
+
+    public void setCustomRoles(java.util.List<String> customRoles) {
+        this.customRoles = customRoles;
+    }
+
+    public java.util.List<String> getCustomFeatures() {
+        return customFeatures;
+    }
+
+    public void setCustomFeatures(java.util.List<String> customFeatures) {
+        this.customFeatures = customFeatures;
     }
 }

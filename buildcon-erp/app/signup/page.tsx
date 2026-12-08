@@ -2,9 +2,11 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Users, Building2, ShieldAlert, CheckCircle } from "lucide-react";
+import { Users, ShieldAlert, CheckCircle } from "lucide-react";
+import OrganizationLogo, { OrganizationName } from "@/components/OrganizationLogo";
+import { loadActiveOrgContext } from "@/lib/orgRolesHelper";
 
-const ROLES_MAP = {
+const ROLES_MAP: Record<string, string> = {
   "ROLE_CHAIRMAN": "Chairman",
   "ROLE_MD": "Managing Director",
   "ROLE_PROJECT_DIRECTOR": "Project Director",
@@ -16,7 +18,7 @@ const ROLES_MAP = {
   "ROLE_PROCUREMENT_MANAGER": "Procurement Manager",
   "ROLE_FINANCE_ACCOUNTS": "Finance & Accounts",
   "ROLE_SITE_MANAGEMENT": "Site Management",
-  "ROLE_WORKFORCE_MANAGER": "Workforce & Labour",
+  "ROLE_WORKFORCE_MANAGER": "Workforce Manager",
   "ROLE_SUBCONTRACTOR": "Subcontractor",
   "ROLE_SENIOR_SITE_ENGINEER": "Senior Site Engineer",
   "ROLE_DIGITAL_MARKETING_TL": "Digital Marketing TL",
@@ -26,8 +28,37 @@ const ROLES_MAP = {
   "ROLE_HR_MANAGER": "HR Manager",
   "ROLE_QA_QC_ENGINEER": "QA/QC Engineer",
   "ROLE_STORE_MANAGER": "Store Manager",
-  "ROLE_CUSTOMER": "Customer / Client Portal",
-  "ROLE_VENDOR": "Vendor / Material Supplier"
+  "ROLE_CUSTOMER": "Client Portal",
+  "ROLE_VENDOR": "Vendor Portal"
+};
+
+const LABEL_TO_ROLE_KEY: Record<string, string> = {
+  "chairman": "ROLE_CHAIRMAN",
+  "managing director": "ROLE_MD",
+  "project director": "ROLE_PROJECT_DIRECTOR",
+  "business development director": "ROLE_BUSINESS_DIRECTOR",
+  "finance director": "ROLE_FINANCE_DIRECTOR",
+  "construction manager": "ROLE_CONSTRUCTION_MANAGER",
+  "project manager": "ROLE_PROJECT_MANAGER",
+  "quantity surveyor": "ROLE_QUANTITY_SURVEYOR",
+  "procurement manager": "ROLE_PROCUREMENT_MANAGER",
+  "finance & accounts": "ROLE_FINANCE_ACCOUNTS",
+  "site management": "ROLE_SITE_MANAGEMENT",
+  "workforce manager": "ROLE_WORKFORCE_MANAGER",
+  "workforce & labour": "ROLE_WORKFORCE_MANAGER",
+  "subcontractor": "ROLE_SUBCONTRACTOR",
+  "senior site engineer": "ROLE_SENIOR_SITE_ENGINEER",
+  "digital marketing tl": "ROLE_DIGITAL_MARKETING_TL",
+  "digital marketing executive": "ROLE_DIGITAL_MARKETING_EXECUTIVE",
+  "sales executive": "ROLE_SALES_EXECUTIVE",
+  "marketing manager": "ROLE_MARKETING_MANAGER",
+  "hr manager": "ROLE_HR_MANAGER",
+  "qa/qc engineer": "ROLE_QA_QC_ENGINEER",
+  "store manager": "ROLE_STORE_MANAGER",
+  "client portal": "ROLE_CUSTOMER",
+  "customer / client portal": "ROLE_CUSTOMER",
+  "vendor portal": "ROLE_VENDOR",
+  "vendor / material supplier": "ROLE_VENDOR",
 };
 
 export default function Signup() {
@@ -42,57 +73,36 @@ export default function Signup() {
   const [organizationId, setOrganizationId] = useState<number | null>(null);
   const [tier, setTier] = useState<string>("Enterprise");
   const [orgName, setOrgName] = useState<string>("");
+  const [activeRoleEnums, setActiveRoleEnums] = useState<Set<string> | null>(null);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const savedId = localStorage.getItem("selected_login_org_id");
-      if (savedId) {
-        setOrganizationId(parseInt(savedId, 10));
-      }
-      const savedTier = localStorage.getItem("selected_login_tier") || "Enterprise";
-      const savedOrg = localStorage.getItem("selected_login_org") || "";
-      setTier(savedTier);
-      setOrgName(savedOrg);
-
-      const filtered = getFilteredRoles(savedTier);
-      const keys = Object.keys(filtered);
-      if (keys.length > 0) {
-        setRole(keys[0]);
-      }
-    }
+    loadActiveOrgContext().then((ctx) => {
+      if (ctx.orgId) setOrganizationId(ctx.orgId);
+      if (ctx.orgName) setOrgName(ctx.orgName);
+      if (ctx.subscriptionTier) setTier(ctx.subscriptionTier);
+      setActiveRoleEnums(ctx.activeRoleEnums);
+    });
   }, []);
 
-  function getFilteredRoles(currentTier: string) {
-    const t = (currentTier || "Enterprise").toLowerCase();
-    if (t === "growth") {
-      return {
-        "ROLE_CHAIRMAN": "Chairman",
-        "ROLE_PROJECT_MANAGER": "Project Manager",
-        "ROLE_SENIOR_SITE_ENGINEER": "Senior Site Engineer",
-        "ROLE_SITE_MANAGEMENT": "Site Management",
-        "ROLE_CONSTRUCTION_MANAGER": "Construction Manager",
-        "ROLE_SUBCONTRACTOR": "Subcontractor",
-        "ROLE_WORKFORCE_MANAGER": "Workforce & Labour"
-      };
-    }
-    if (t === "premium") {
-      return {
-        "ROLE_CHAIRMAN": "Chairman",
-        "ROLE_MD": "Managing Director",
-        "ROLE_PROJECT_DIRECTOR": "Project Director",
-        "ROLE_PROJECT_MANAGER": "Project Manager",
-        "ROLE_CONSTRUCTION_MANAGER": "Construction Manager",
-        "ROLE_QUANTITY_SURVEYOR": "Quantity Surveyor",
-        "ROLE_PROCUREMENT_MANAGER": "Procurement Manager",
-        "ROLE_FINANCE_ACCOUNTS": "Finance & Accounts",
-        "ROLE_HR_MANAGER": "HR Manager",
-        "ROLE_SALES_EXECUTIVE": "Sales Executive",
-        "ROLE_SITE_MANAGEMENT": "Site Management",
-        "ROLE_SUBCONTRACTOR": "Subcontractor"
-      };
+  function getFilteredRoles(): Record<string, string> {
+    if (activeRoleEnums) {
+      const out: Record<string, string> = {};
+      for (const [k, v] of Object.entries(ROLES_MAP)) {
+        if (activeRoleEnums.has(k)) out[k] = v;
+      }
+      return out;
     }
     return ROLES_MAP;
   }
+
+  const availableRoles = getFilteredRoles();
+  const availableRoleKeys = Object.keys(availableRoles);
+
+  useEffect(() => {
+    if (availableRoleKeys.length > 0 && !availableRoles[role]) {
+      setRole(availableRoleKeys[0]);
+    }
+  }, [activeRoleEnums]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -147,12 +157,14 @@ export default function Signup() {
       {/* BRANDING LEFT BAR */}
       <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-slate-950 via-blue-950/80 to-slate-900 text-white p-12 border-r border-slate-800">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-yellow-500 to-orange-600 grid place-items-center shadow-lg shadow-yellow-500/20">
-            <Building2 className="text-slate-950 h-5 w-5 font-bold" />
-          </div>
+          <OrganizationLogo orgId={organizationId} sizeClass="h-10 w-10" roundedClass="rounded-xl" />
           <div>
-            <div className="font-bold text-white tracking-wide">BuildWell</div>
-            <div className="text-[10px] text-slate-400 font-semibold tracking-widest uppercase font-mono">Constructions</div>
+            <div className="font-bold text-white tracking-wide">
+              <OrganizationName orgId={organizationId} fallback={orgName || "Zenelait ERP"} />
+            </div>
+            <div className="text-[10px] text-slate-400 font-semibold tracking-widest uppercase font-mono">
+              {tier} Tier
+            </div>
           </div>
         </div>
 
@@ -160,10 +172,10 @@ export default function Signup() {
           <Users className="h-8 w-8 text-blue-500 mb-4" />
           <h2 className="text-2xl font-bold mb-3 tracking-wide">Unified Registration</h2>
           <p className="text-slate-400 text-xs leading-relaxed max-w-sm">
-            Create an account to join the BuildWell ERP ecosystem. Setup your credentials for directors, managers, chairman team, and staff roles.
+            Create an account to join {orgName || "Zenelait ERP"}. Setup your credentials for active organizational roles.
           </p>
         </div>
-        <p className="text-xs text-slate-500">© 2026 BuildWell ERP Platform</p>
+        <p className="text-xs text-slate-500">© 2026 Zenelait ERP Platform</p>
       </div>
 
       {/* SIGNUP FORM RIGHT BAR */}
@@ -181,10 +193,15 @@ export default function Signup() {
                 className="w-full bg-[#111C30] border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 outline-none cursor-pointer focus:ring-1 focus:ring-blue-500"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
+                disabled={availableRoleKeys.length === 0}
               >
-                {Object.entries(getFilteredRoles(tier)).map(([key, val]) => (
-                  <option key={key} value={key}>{val}</option>
-                ))}
+                {availableRoleKeys.length === 0 ? (
+                  <option value="">No active roles enabled for this organization</option>
+                ) : (
+                  Object.entries(availableRoles).map(([key, val]) => (
+                    <option key={key} value={key}>{val}</option>
+                  ))
+                )}
               </select>
             </div>
 

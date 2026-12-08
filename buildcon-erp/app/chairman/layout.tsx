@@ -13,6 +13,7 @@ import {
 import { logout, getSession } from "@/lib/auth";
 import { TimeGreeting } from "@/components/TimeGreeting";
 import OrganizationLogo from "@/components/OrganizationLogo";
+import { fetchOrgCustomFeatures, isHrefAllowedForCustomOrg } from "@/lib/orgRolesHelper";
 
 export interface NavItem {
   href: string;
@@ -27,6 +28,7 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const [tier, setTier] = useState("Enterprise");
+  const [customFeatures, setCustomFeatures] = useState<string[] | null>(null);
 
   // Dynamic states
   const [profileName, setProfileName] = useState("");
@@ -70,6 +72,10 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
       }
       const orgId = s?.organizationId || 1;
       const token = localStorage.getItem("buildcon_token");
+      fetchOrgCustomFeatures(orgId).then((cfg) => {
+        if (cfg.subscriptionTier) setTier(cfg.subscriptionTier);
+        setCustomFeatures(cfg.customFeatures);
+      });
       fetch(`http://localhost:8081/api/chairman/dashboard/org/${orgId}`, {
         headers: { "Authorization": `Bearer ${token}` }
       })
@@ -250,8 +256,19 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
     } else if (normalizedTier === "premium") {
       return ["/chairman", "/chairman/portfolio", "/chairman/financial", "/chairman/safety", "/chairman/workforce", "/chairman/approvals", "/chairman/ai", "/chairman/settings", "/chairman/subscription", "/chairman/communication", "/chairman/forgot-passwords"].includes(href);
     }
+    if (normalizedTier.includes("custom")) {
+      return isHrefAllowedForCustomOrg(href, tier, customFeatures);
+    }
     return true;
   });
+
+  useEffect(() => {
+    if (!loading && tier.toLowerCase().includes("custom") && customFeatures !== null) {
+      if (pathname !== "/chairman" && !isHrefAllowedForCustomOrg(pathname, tier, customFeatures)) {
+        router.replace("/chairman");
+      }
+    }
+  }, [loading, pathname, tier, customFeatures, router]);
 
   const isLinkActive = (href: string) => {
     if (href === "/chairman") {

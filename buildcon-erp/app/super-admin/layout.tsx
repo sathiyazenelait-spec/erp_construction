@@ -4,10 +4,11 @@ import AuthGuard from "@/components/AuthGuard";
 import { usePathname, useRouter } from "next/navigation";
 import LinkComponent from "next/link";
 import {
-  LayoutDashboard, Building2, CreditCard, Box, Activity, Cpu, LogOut, Calendar, Bell, KeyRound
+  LayoutDashboard, Building2, CreditCard, Box, Activity, Cpu, LogOut, Calendar, Bell, KeyRound, MessageSquare
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
 import { HeaderNotificationBell } from "@/components/HeaderControls";
+import ZenelaitHoverLogo from "@/components/ZenelaitHoverLogo";
 
 export interface NavItem {
   href: string;
@@ -42,6 +43,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
     { href: "/super-admin/ai", label: "AI Configuration", icon: <Cpu className="h-4 w-4" /> },
     { href: "/super-admin/health", label: "System Health", icon: <Activity className="h-4 w-4" />, badge: 0 },
     { href: "/super-admin/forgot-passwords", label: "Forgot Passwords", icon: <KeyRound className="h-4 w-4" /> },
+    { href: "/super-admin/inquiries", label: "Contact Queries", icon: <MessageSquare className="h-4 w-4" /> },
 
   ];
 
@@ -58,13 +60,14 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
         {/* Sidebar */}
         <aside className="w-64 shrink-0 bg-[#0c1220] border-r border-slate-800/80 flex flex-col justify-between">
           <div>
-            <div className="p-5 border-b border-slate-800/80 flex items-center gap-3">
-              <img
-                src="/logo.jpeg"
+            <div className="group/brand p-5 border-b border-slate-800/80 flex items-center gap-3">
+              <ZenelaitHoverLogo
+                sizeClass="h-9 w-9"
+                hoverSizeClass="group-hover/brand:w-[200px] group-hover/brand:h-[46px] hover:w-[200px] hover:h-[46px]"
+                className="border border-white/10 shadow-lg shadow-emerald-500/20"
                 alt="Zenelait Infotech logo"
-                className="h-9 w-9 rounded-lg object-cover border border-white/10 shadow-lg shadow-emerald-500/20"
               />
-              <div>
+              <div className="group-hover/brand:hidden">
                 <div className="font-bold text-white tracking-wide">Zenelait Admin</div>
                 <div className="text-[10px] text-emerald-400 font-semibold tracking-widest uppercase">System Console</div>
               </div>

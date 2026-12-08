@@ -1,6 +1,8 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { Building2, Plus, Search, ShieldCheck, Mail, MapPin, Globe, Sparkles, Trash2, Upload, Link2, X } from "lucide-react";
+import { Building2, Plus, Search, ShieldCheck, Mail, MapPin, Globe, Sparkles, Trash2, Upload, Link2, X, Sliders } from "lucide-react";
+import { ERP_ROLES_CATALOG, ERP_FEATURES_CATALOG, buildAllRoleFeatureKeys } from "@/lib/erpCatalog";
+import OrgRoleFeatureModal, { CustomizableOrg } from "@/components/OrgRoleFeatureModal";
 
 interface Org {
   id: number;
@@ -12,6 +14,16 @@ interface Org {
   status: string;
   subscriptionTier: string;
   logoUrl?: string;
+  customRoles?: string[];
+  customFeatures?: string[];
+}
+
+interface PackageOption {
+  id?: number;
+  name: string;
+  isCustomizable?: boolean;
+  features?: string[];
+  allowedRoles?: string[];
 }
 
 export default function ManageOrganizations() {
@@ -34,6 +46,12 @@ export default function ManageOrganizations() {
   const [search, setSearch] = useState("");
   const [selectedTier, setSelectedTier] = useState<string>("All");
   const [sortBy, setSortBy] = useState<"latest" | "name">("latest");
+  const [packages, setPackages] = useState<PackageOption[]>([]);
+  const [customRoles, setCustomRoles] = useState<string[]>([...ERP_ROLES_CATALOG]);
+  const [customFeatures, setCustomFeatures] = useState<string[]>(() => buildAllRoleFeatureKeys());
+
+  // Customize existing org modal
+  const [editingOrg, setEditingOrg] = useState<CustomizableOrg | null>(null);
 
   const getHeaders = () => {
     const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
@@ -59,9 +77,34 @@ export default function ManageOrganizations() {
     }
   };
 
+  const loadPackages = async () => {
+    try {
+      const res = await fetch("http://localhost:8081/api/packages", { headers: getHeaders() });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) setPackages(data);
+      }
+    } catch {}
+  };
+
   useEffect(() => {
     loadOrgs();
+    loadPackages();
   }, []);
+
+  const isCustomizableTier = (tierName: string) => {
+    if (tierName.toLowerCase().includes("custom")) return true;
+    const pkg = packages.find((p) => p.name.toLowerCase() === tierName.toLowerCase());
+    return Boolean(pkg?.isCustomizable);
+  };
+
+  const toggleArr = (arr: string[], setArr: React.Dispatch<React.SetStateAction<string[]>>, val: string) => {
+    setArr(arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val]);
+  };
+
+  const openCustomizeModal = (o: Org) => {
+    setEditingOrg(o);
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,7 +129,8 @@ export default function ManageOrganizations() {
         phone: phone || "N/A",
         chairmanEmail,
         chairmanPassword,
-        logoUrl: logoUrl.trim()
+        logoUrl: logoUrl.trim(),
+        ...(isCustomizableTier(tier) ? { customRoles, customFeatures } : {}),
       };
 
       const res = await fetch("http://localhost:8081/api/organizations", {
@@ -219,6 +263,7 @@ export default function ManageOrganizations() {
             <option value="Enterprise">Enterprise</option>
             <option value="Premium">Premium</option>
             <option value="Growth">Growth</option>
+            <option value="Customizable">Customizable</option>
           </select>
         </div>
 
@@ -260,7 +305,17 @@ export default function ManageOrganizations() {
               </thead>
               <tbody className="divide-y divide-slate-850">
                 {filteredOrgs.map((o) => (
-                  <tr key={o.id} className="hover:bg-slate-800/20 transition-colors">
+                  <tr
+                    key={o.id}
+                    onClick={() => {
+                      if ((o.subscriptionTier || "").toLowerCase().includes("custom")) {
+                        openCustomizeModal(o);
+                      }
+                    }}
+                    className={`hover:bg-slate-800/20 transition-colors ${
+                      (o.subscriptionTier || "").toLowerCase().includes("custom") ? "cursor-pointer" : ""
+                    }`}
+                  >
                     <td className="p-4 font-semibold text-white flex items-center gap-2.5">
                       {o.logoUrl ? (
                         <img
@@ -286,10 +341,16 @@ export default function ManageOrganizations() {
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                         o.subscriptionTier === "Enterprise" ? "bg-purple-500/10 text-purple-400 border border-purple-500/20" :
                         o.subscriptionTier === "Premium" ? "bg-blue-500/10 text-blue-400 border border-blue-500/20" :
+                        o.subscriptionTier === "Customizable" ? "bg-amber-500/10 text-amber-300 border border-amber-500/30" :
                         "bg-yellow-500/10 text-yellow-400 border border-yellow-500/20"
                       }`}>
                         {o.subscriptionTier}
                       </span>
+                      {o.subscriptionTier === "Customizable" && (
+                        <div className="text-[10px] text-slate-400 mt-1">
+                          {o.customRoles?.length || 0} roles • {o.customFeatures?.length || 0} features
+                        </div>
+                      )}
                     </td>
                     <td className="p-4 text-slate-400">
                       <span className="flex items-center gap-1">
@@ -306,7 +367,16 @@ export default function ManageOrganizations() {
                       </span>
                     </td>
                     <td className="p-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
+                        {isCustomizableTier(o.subscriptionTier || "") && (
+                          <button
+                            onClick={() => openCustomizeModal(o)}
+                            className="px-2 py-1 rounded text-[10px] font-bold border bg-amber-500/10 text-amber-300 border-amber-500/30 hover:bg-amber-500/20 transition-colors flex items-center gap-1"
+                            title="Customize Roles & Features"
+                          >
+                            <Sliders className="h-3 w-3" /> Customize
+                          </button>
+                        )}
                         <button
                           onClick={() => handleToggleStatus(o.id, o.status)}
                           className={`px-2 py-1 rounded text-[10px] font-bold border transition-colors ${
@@ -413,6 +483,7 @@ export default function ManageOrganizations() {
                     <option value="Enterprise">Enterprise</option>
                     <option value="Premium">Premium</option>
                     <option value="Growth">Growth</option>
+                    <option value="Customizable">Customizable (Roles &amp; Features)</option>
                   </select>
                 </div>
                 <div>
@@ -522,6 +593,56 @@ export default function ManageOrganizations() {
                 )}
               </div>
 
+                {isCustomizableTier(tier) && (
+                  <div className="bg-[#080d18] border border-amber-500/30 rounded-lg p-3 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] uppercase font-bold text-amber-300 flex items-center gap-1">
+                        <Sliders className="h-3.5 w-3.5" /> Customizable Roles ({customRoles.length}/{ERP_ROLES_CATALOG.length})
+                      </span>
+                      <div className="flex gap-2 text-[10px]">
+                        <button type="button" onClick={() => setCustomRoles([...ERP_ROLES_CATALOG])} className="text-emerald-400 hover:underline">All</button>
+                        <button type="button" onClick={() => setCustomRoles([])} className="text-slate-400 hover:underline">None</button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 max-h-28 overflow-y-auto">
+                      {ERP_ROLES_CATALOG.map((r) => (
+                        <label key={r} className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={customRoles.includes(r)}
+                            onChange={() => toggleArr(customRoles, setCustomRoles, r)}
+                            className="rounded border-slate-700 bg-slate-900 text-amber-500"
+                          />
+                          <span className="truncate">{r}</span>
+                        </label>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-800">
+                      <span className="text-[10px] uppercase font-bold text-amber-300">
+                        Customizable Features ({customFeatures.length}/{ERP_FEATURES_CATALOG.length})
+                      </span>
+                      <div className="flex gap-2 text-[10px]">
+                        <button type="button" onClick={() => setCustomFeatures([...ERP_FEATURES_CATALOG])} className="text-emerald-400 hover:underline">All</button>
+                        <button type="button" onClick={() => setCustomFeatures([])} className="text-slate-400 hover:underline">None</button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 gap-1.5 max-h-28 overflow-y-auto">
+                      {ERP_FEATURES_CATALOG.map((f) => (
+                        <label key={f} className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={customFeatures.includes(f)}
+                            onChange={() => toggleArr(customFeatures, setCustomFeatures, f)}
+                            className="rounded border-slate-700 bg-slate-900 text-amber-500"
+                          />
+                          <span className="truncate">{f}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
               <div className="flex gap-3 justify-end pt-2">
                 <button
                   type="button"
@@ -542,6 +663,12 @@ export default function ManageOrganizations() {
           </div>
         </div>
       )}
+      {/* Customize Organization Package, Roles & Per-Role Features Modal */}
+      <OrgRoleFeatureModal
+        org={editingOrg}
+        onClose={() => setEditingOrg(null)}
+        onSaved={loadOrgs}
+      />
     </div>
   );
 }

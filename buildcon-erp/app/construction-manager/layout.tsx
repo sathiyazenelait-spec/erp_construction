@@ -13,6 +13,7 @@ import { logout, getSession } from "@/lib/auth";
 import { TimeGreeting } from "@/components/TimeGreeting";
 import OrganizationLogo, { OrganizationName } from "@/components/OrganizationLogo";
 import { HeaderFilterButton } from "@/components/HeaderControls";
+import { fetchOrgCustomFeatures, isHrefAllowedForCustomOrg } from "@/lib/orgRolesHelper";
 
 export default function ConstructionManagerLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -28,6 +29,7 @@ export default function ConstructionManagerLayout({ children }: { children: Reac
   const [loading, setLoading] = useState(true);
 
   const [tier, setTier] = useState<string>("");
+  const [customFeatures, setCustomFeatures] = useState<string[] | null>(null);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -62,6 +64,11 @@ export default function ConstructionManagerLayout({ children }: { children: Reac
     const s = getSession();
     const orgId = s?.organizationId || 1;
     const token = localStorage.getItem("buildcon_token");
+
+    fetchOrgCustomFeatures(orgId).then((cfg) => {
+      if (cfg.subscriptionTier) setTier(cfg.subscriptionTier.toLowerCase());
+      setCustomFeatures(cfg.customFeatures);
+    });
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, unread: false } : n));
     try {
       await fetch(`http://localhost:8081/api/construction-manager/notifications/${id}/read?orgId=${orgId}`, {
@@ -77,6 +84,11 @@ export default function ConstructionManagerLayout({ children }: { children: Reac
     const s = getSession();
     const orgId = s?.organizationId || 1;
     const token = localStorage.getItem("buildcon_token");
+
+    fetchOrgCustomFeatures(orgId).then((cfg) => {
+      if (cfg.subscriptionTier) setTier(cfg.subscriptionTier.toLowerCase());
+      setCustomFeatures(cfg.customFeatures);
+    });
     setNotifications(prev => prev.map(n => ({ ...n, unread: false })));
     try {
       await fetch(`http://localhost:8081/api/construction-manager/notifications/mark-all-read/org/${orgId}`, {
@@ -97,6 +109,11 @@ export default function ConstructionManagerLayout({ children }: { children: Reac
     setTier((localStorage.getItem("selected_login_tier") || "Enterprise").toLowerCase());
     const orgId = s?.organizationId || 1;
     const token = localStorage.getItem("buildcon_token");
+
+    fetchOrgCustomFeatures(orgId).then((cfg) => {
+      if (cfg.subscriptionTier) setTier(cfg.subscriptionTier.toLowerCase());
+      setCustomFeatures(cfg.customFeatures);
+    });
 
     loadNotifications(orgId, token);
 
@@ -182,7 +199,8 @@ export default function ConstructionManagerLayout({ children }: { children: Reac
 
   const visibleSidebarList = sidebarList.filter(item => {
     const isAi = item.toLowerCase().includes("ai");
-    return !(isAi && tier === "growth");
+    if (isAi && tier === "growth") return false;
+    return isHrefAllowedForCustomOrg(getSidebarHref(item), tier, customFeatures);
   });
 
   const isLinkActive = (href: string) => {

@@ -290,6 +290,41 @@ public class DatabaseInitializer implements CommandLineRunner {
             ));
         }
 
+        // Ensure Customizable Package always exists for organization-specific role & feature selection
+        boolean hasCustomizable = packageRepository.findAll().stream()
+                .anyMatch(p -> "Customizable".equalsIgnoreCase(p.getName()));
+        if (!hasCustomizable) {
+            Package customPkg = new Package(
+                "Customizable",
+                "Custom Roles & Features",
+                "Custom Quote",
+                "Tailored organization package — choose exact ERP roles and feature modules per tenant.",
+                "amber",
+                Arrays.asList(
+                    "Executive Summary & Board Approvals",
+                    "Project Management & Gantt Milestones",
+                    "Site Management & Daily Site Reports (DSR)",
+                    "Quantity Surveying, BoQ & Progress Claims",
+                    "Procurement, Vendors & Store Inventory (GRN)",
+                    "Finance, Accounts & GST/TDS Billing",
+                    "QA/QC Concrete Cube Testing & NCRs",
+                    "HR, Attendance & Workforce Headcount",
+                    "Sales CRM, Leads & Digital Marketing",
+                    "Client Portal & 3D Blueprints Studio"
+                )
+            );
+            customPkg.setIsCustomizable(true);
+            customPkg.setAllowedRoles(Arrays.asList(
+                "Chairman", "Managing Director", "Project Director", "Business Development Director",
+                "Finance Director", "Construction Manager", "Project Manager", "Quantity Surveyor",
+                "Procurement Manager", "Finance & Accounts", "Site Management", "Workforce Manager",
+                "Subcontractor", "Senior Site Engineer", "Digital Marketing TL",
+                "Digital Marketing Executive", "Sales Executive", "Marketing Manager",
+                "HR Manager", "QA/QC Engineer", "Store Manager", "Client Portal", "Vendor Portal"
+            ));
+            packageRepository.save(customPkg);
+        }
+
         // Seed default admin user if none exist
         if (adminUserRepository.count() == 0) {
             AdminUser admin = new AdminUser(

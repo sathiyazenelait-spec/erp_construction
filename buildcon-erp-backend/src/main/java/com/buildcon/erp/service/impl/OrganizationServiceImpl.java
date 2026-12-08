@@ -137,6 +137,12 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (request.getLogoUrl() != null && !request.getLogoUrl().trim().isEmpty()) {
             org.setLogoUrl(request.getLogoUrl().trim());
         }
+        if (request.getCustomRoles() != null) {
+            org.setCustomRoles(new java.util.ArrayList<>(request.getCustomRoles()));
+        }
+        if (request.getCustomFeatures() != null) {
+            org.setCustomFeatures(new java.util.ArrayList<>(request.getCustomFeatures()));
+        }
         org = repository.save(org);
 
         // 2. Create and save Chairman
@@ -245,6 +251,19 @@ public class OrganizationServiceImpl implements OrganizationService {
                 .orElseThrow(() -> new CustomValidationException("Error: Organization not found with ID: " + id));
         String cleaned = (logoUrl != null && !logoUrl.trim().isEmpty()) ? logoUrl.trim() : null;
         org.setLogoUrl(cleaned);
+        return repository.save(org);
+    }
+
+    @Override
+    @Transactional
+    public Organization updateOrganizationCustomization(Long id, String tier, List<String> customRoles, List<String> customFeatures) {
+        Organization org = repository.findById(id)
+                .orElseThrow(() -> new CustomValidationException("Error: Organization not found with ID: " + id));
+        if (tier != null && !tier.trim().isEmpty()) {
+            org.setSubscriptionTier(tier.trim());
+        }
+        org.setCustomRoles(customRoles != null ? new java.util.ArrayList<>(customRoles) : new java.util.ArrayList<>());
+        org.setCustomFeatures(customFeatures != null ? new java.util.ArrayList<>(customFeatures) : new java.util.ArrayList<>());
         return repository.save(org);
     }
 }

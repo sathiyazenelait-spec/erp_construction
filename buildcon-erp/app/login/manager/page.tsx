@@ -6,12 +6,13 @@ import { Wrench, Building2, Megaphone, Users, User, ShieldAlert, ArrowLeft } fro
 import { login, homeForRole, Role, getLastAuthError } from "@/lib/auth";
 import ForgotPasswordModal from "@/components/ForgotPasswordModal";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import OrganizationLogo from "@/components/OrganizationLogo";
+import OrganizationLogo, { OrganizationName } from "@/components/OrganizationLogo";
+import { loadActiveOrgContext } from "@/lib/orgRolesHelper";
 
 interface RoleOption {
   value: Role;
   label: string;
-  group: "Post-Sales Operations" | "Sales & Marketing" | "Corporate & HR Support";
+  group: "Post-Sales Operations" | "Sales & Marketing" | "Corporate & HR Support" | "Client & Vendor Portals";
 }
 
 const ALL_ROLE_OPTIONS: RoleOption[] = [
@@ -25,14 +26,14 @@ const ALL_ROLE_OPTIONS: RoleOption[] = [
   { value: "procurement-manager", label: "Procurement Manager", group: "Post-Sales Operations" },
   { value: "store-manager", label: "Store Manager", group: "Post-Sales Operations" },
   { value: "qa-qc-engineer", label: "QA/QC Engineer", group: "Post-Sales Operations" },
-  { value: "vendor-portal", label: "Vendor / Supplier Portal", group: "Post-Sales Operations" },
-  { value: "client-portal", label: "Customer / Client Portal", group: "Sales & Marketing" },
   { value: "finance-accounts", label: "Finance & Accounts", group: "Post-Sales Operations" },
   { value: "digital-marketing-tl", label: "Digital Marketing TL", group: "Sales & Marketing" },
   { value: "digital-marketing-executive", label: "Digital Marketing Executive", group: "Sales & Marketing" },
   { value: "sales-executive", label: "Sales Executive", group: "Sales & Marketing" },
   { value: "marketing-manager", label: "Marketing Manager", group: "Sales & Marketing" },
-  { value: "hr-manager", label: "HR Manager", group: "Corporate & HR Support" }
+  { value: "hr-manager", label: "HR Manager", group: "Corporate & HR Support" },
+  { value: "client-portal", label: "Client Portal", group: "Client & Vendor Portals" },
+  { value: "vendor-portal", label: "Vendor Portal", group: "Client & Vendor Portals" }
 ];
 
 export default function CentralizedManagerLogin() {
@@ -42,25 +43,29 @@ export default function CentralizedManagerLogin() {
   const [selectedRole, setSelectedRole] = useState<Role>("project-manager");
   const [tier, setTier] = useState<string>("Enterprise");
   const [orgName, setOrgName] = useState<string>("");
+  const [orgId, setOrgId] = useState<number | null>(null);
+  const [activeSlugs, setActiveSlugs] = useState<Set<string> | null>(null);
   const [err, setErr] = useState("");
   const [showForgotModal, setShowForgotModal] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const savedTier = localStorage.getItem("selected_login_tier") || "Enterprise";
-      const savedOrg = localStorage.getItem("selected_login_org") || "";
-      setTier(savedTier);
-      setOrgName(savedOrg);
+    loadActiveOrgContext().then((ctx) => {
+      if (ctx.orgId) setOrgId(ctx.orgId);
+      if (ctx.orgName) setOrgName(ctx.orgName);
+      if (ctx.subscriptionTier) setTier(ctx.subscriptionTier);
+      setActiveSlugs(ctx.activePortalSlugs);
 
-      // Select first allowed role dynamically
-      const allowed = getFilteredOptions(savedTier);
+      const allowed = ALL_ROLE_OPTIONS.filter((o) => ctx.activePortalSlugs.has(o.value));
       if (allowed.length > 0) {
         setSelectedRole(allowed[0].value);
       }
-    }
+    });
   }, []);
 
   function getFilteredOptions(currentTier: string) {
+    if (activeSlugs) {
+      return ALL_ROLE_OPTIONS.filter((o) => activeSlugs.has(o.value));
+    }
     const t = (currentTier || "Enterprise").toLowerCase();
     if (t === "growth") {
       return ALL_ROLE_OPTIONS.filter(o =>
@@ -90,7 +95,11 @@ export default function CentralizedManagerLogin() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr("");
-    const allowedRoles = filteredOptions.map(o => o.value);
+    const allowedRoles = filteredOptions.flatMap((o): Role[] => {
+      if (o.value === "client-portal") return ["client-portal", "customer"];
+      if (o.value === "vendor-portal") return ["vendor-portal", "vendor"];
+      return [o.value];
+    });
     const s = await login(email, password, allowedRoles);
     if (!s) { setErr(getLastAuthError() || "Invalid staff credentials or role mismatch."); return; }
     router.push(homeForRole(s.role));
@@ -104,13 +113,13 @@ export default function CentralizedManagerLogin() {
       {/* BRANDING LEFT BAR */}
       <div id="login-brand-panel" className="login-brand-panel hidden lg:flex flex-col justify-between bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950/40 text-white p-12 border-r border-slate-800">
         <div className="flex items-center gap-3">
-          <OrganizationLogo sizeClass="h-10 w-10" roundedClass="rounded-xl" iconClass="text-slate-950 h-5 w-5 font-bold" />
+          <OrganizationLogo orgId={orgId} sizeClass="h-10 w-10" roundedClass="rounded-xl" iconClass="text-slate-950 h-5 w-5 font-bold" />
           <div>
             <div className="font-bold text-white tracking-wide">
-              {orgName ? orgName.split(" ")[0] : "BuildWell"}
+              <OrganizationName orgId={orgId} fallback={orgName || "Zenelait ERP"} />
             </div>
             <div className="text-[10px] text-slate-400 font-semibold tracking-widest uppercase font-mono">
-              {orgName ? orgName.split(" ").slice(1).join(" ") : "Constructions"}
+              {tier} Tier
             </div>
           </div>
         </div>
@@ -138,7 +147,7 @@ export default function CentralizedManagerLogin() {
             </ul>
           </div>
         </div>
-        <p className="text-xs text-slate-500">© 2026 BuildWell ERP Platform</p>
+        <p className="text-xs text-slate-500">© 2026 Zenelait ERP Platform</p>
       </div>
 
       {/* LOGIN VIEW RIGHT BAR */}

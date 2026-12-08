@@ -6,6 +6,7 @@ import { logout, getSession } from "@/lib/auth";
 import { useEffect, useState } from "react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import OrganizationLogo, { OrganizationName } from "@/components/OrganizationLogo";
+import { fetchOrgCustomFeatures, isHrefAllowedForCustomOrg } from "@/lib/orgRolesHelper";
 
 export interface NavItem { href: string; label: string; icon: React.ReactNode; badge?: number; }
 
@@ -15,7 +16,23 @@ export default function Sidebar({ brand, items, footer }: { brand: string; items
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const [orgId, setOrgId] = useState<number | null>(null);
-  useEffect(() => { const s = getSession(); if (s) { setName(s.name); setRole(s.role); if (s.organizationId) setOrgId(s.organizationId); } }, []);
+  const [orgTier, setOrgTier] = useState<string>("Enterprise");
+  const [customFeatures, setCustomFeatures] = useState<string[] | null>(null);
+  useEffect(() => {
+    const s = getSession();
+    if (s) {
+      setName(s.name);
+      setRole(s.role);
+      if (s.organizationId) {
+        setOrgId(s.organizationId);
+        fetchOrgCustomFeatures(s.organizationId).then((cfg) => {
+          if (cfg.subscriptionTier) setOrgTier(cfg.subscriptionTier);
+          setCustomFeatures(cfg.customFeatures);
+        });
+      }
+    }
+  }, []);
+  const visibleItems = items.filter((it) => isHrefAllowedForCustomOrg(it.href, orgTier, customFeatures));
 
   return (
     <aside className="w-64 shrink-0 bg-slate-900 text-slate-100 min-h-screen flex flex-col">
@@ -28,7 +45,7 @@ export default function Sidebar({ brand, items, footer }: { brand: string; items
       </div>
 
       <nav className="p-3 space-y-1 flex-1 overflow-y-auto">
-        {items.map((it) => {
+        {visibleItems.map((it) => {
           const active = pathname === it.href || pathname.startsWith(it.href + "/");
           return (
             <Link key={it.href} href={it.href} className={`sidebar-link ${active ? "active" : ""}`}>

@@ -81,4 +81,14 @@ public class OrganizationController {
         Organization res = service.updateOrganizationLogo(id, payload != null ? payload.get("logoUrl") : null);
         return ResponseEntity.ok(res);
     }
+
+    @PutMapping("/{id}/customization")
+    @SuppressWarnings("unchecked")
+    public ResponseEntity<?> updateCustomization(@PathVariable Long id, @RequestBody java.util.Map<String, Object> payload) {
+        String tier = payload != null && payload.get("subscriptionTier") != null ? payload.get("subscriptionTier").toString() : null;
+        List<String> roles = payload != null && payload.get("customRoles") instanceof List ? (List<String>) payload.get("customRoles") : java.util.Collections.emptyList();
+        List<String> features = payload != null && payload.get("customFeatures") instanceof List ? (List<String>) payload.get("customFeatures") : java.util.Collections.emptyList();
+        Organization res = service.updateOrganizationCustomization(id, tier, roles, features);
+        return ResponseEntity.ok(res);
+    }
 }

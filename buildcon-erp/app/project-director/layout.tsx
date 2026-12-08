@@ -8,6 +8,7 @@ import {
   AlertTriangle, Clock, FileEdit, FileText, Bot, Settings, LogOut, Building2, Bell, Calendar
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
+import { fetchOrgCustomFeatures, isHrefAllowedForCustomOrg } from "@/lib/orgRolesHelper";
 import { TimeGreeting } from "@/components/TimeGreeting";
 import OrganizationLogo from "@/components/OrganizationLogo";
 import { HeaderFilterButton, HeaderNotificationBell } from "@/components/HeaderControls";
@@ -26,7 +27,8 @@ export default function PDLayout({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const [tier, setTier] = useState<string>("");
-  const [brandName, setBrandName] = useState("BuildWell");
+  const [customFeatures, setCustomFeatures] = useState<string[] | null>(null);
+  const [brandName, setBrandName] = useState("Zenelait ERP");
   useEffect(() => {
     const s = getSession();
     if (s) {
@@ -39,6 +41,10 @@ export default function PDLayout({ children }: { children: React.ReactNode }) {
     }
     setTier((localStorage.getItem("selected_login_tier") || "Enterprise").toLowerCase());
     const orgId = s?.organizationId || 1;
+    fetchOrgCustomFeatures(orgId).then((cfg) => {
+      if (cfg.subscriptionTier) setTier(cfg.subscriptionTier.toLowerCase());
+      setCustomFeatures(cfg.customFeatures);
+    });
     const token = localStorage.getItem("buildcon_token");
     fetch(`http://localhost:8081/api/project-director/dashboard/org/${orgId}`, {
       headers: { "Authorization": `Bearer ${token}` }
@@ -143,7 +149,8 @@ export default function PDLayout({ children }: { children: React.ReactNode }) {
 
   const visibleSidebarList = sidebarList.filter(item => {
     const isAi = item.toLowerCase().includes("ai");
-    return !(isAi && tier === "growth");
+    if (isAi && tier === "growth") return false;
+    return isHrefAllowedForCustomOrg(getSidebarHref(item), tier, customFeatures);
   });
 
   const isLinkActive = (href: string) => {

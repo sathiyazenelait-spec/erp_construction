@@ -17,6 +17,8 @@ public class OrgCreationRequest {
     private String chairmanName;
     private String chairmanPhone;
     private String logoUrl;
+    private java.util.List<String> customRoles;
+    private java.util.List<String> customFeatures;
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
@@ -50,4 +52,10 @@ public class OrgCreationRequest {
 
     public String getLogoUrl() { return logoUrl; }
     public void setLogoUrl(String logoUrl) { this.logoUrl = logoUrl; }
+
+    public java.util.List<String> getCustomRoles() { return customRoles; }
+    public void setCustomRoles(java.util.List<String> customRoles) { this.customRoles = customRoles; }
+
+    public java.util.List<String> getCustomFeatures() { return customFeatures; }
+    public void setCustomFeatures(java.util.List<String> customFeatures) { this.customFeatures = customFeatures; }
 }

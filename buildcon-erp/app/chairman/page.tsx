@@ -165,9 +165,9 @@ export default function ChairmanDashboard() {
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-bold text-white flex items-center justify-between">
-              <span>{stats.totalProjects}</span>
-              <span className="text-[10px] text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity font-normal">View details →</span>
+            <div className="text-lg xl:text-xl font-bold text-white flex items-center justify-between gap-1.5">
+              <span className="whitespace-nowrap">{stats.totalProjects}</span>
+              <span className="text-[10px] text-blue-400 hidden group-hover:inline shrink-0 font-normal">View details →</span>
             </div>
             <div className="text-[10px] text-slate-400 flex flex-wrap gap-1.5 mt-1 font-mono">
               <span className="text-emerald-400 font-semibold">{stats.activeProjects} Active</span>
@@ -189,9 +189,9 @@ export default function ChairmanDashboard() {
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-bold text-white flex items-center justify-between">
-              <span>₹ {(stats.totalBudget / 10000000).toFixed(2)} Cr</span>
-              <span className="text-[10px] text-emerald-400 opacity-0 group-hover:opacity-100 transition-opacity font-normal">Breakdown →</span>
+            <div className="text-lg xl:text-xl font-bold text-white flex items-center justify-between gap-1.5">
+              <span className="whitespace-nowrap">₹ {(stats.totalBudget / 10000000).toFixed(2)} Cr</span>
+              <span className="text-[10px] text-emerald-400 hidden group-hover:inline shrink-0 font-normal">Breakdown →</span>
             </div>
             <div className="text-[10px] text-slate-400 mt-1 font-mono">From active project profiles</div>
           </div>
@@ -209,9 +209,9 @@ export default function ChairmanDashboard() {
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-bold text-white flex items-center justify-between">
-              <span>₹ {(stats.totalExpenses / 10000000).toFixed(2)} Cr</span>
-              <span className="text-[10px] text-red-400 opacity-0 group-hover:opacity-100 transition-opacity font-normal">View bills →</span>
+            <div className="text-lg xl:text-xl font-bold text-white flex items-center justify-between gap-1.5">
+              <span className="whitespace-nowrap">₹ {(stats.totalExpenses / 10000000).toFixed(2)} Cr</span>
+              <span className="text-[10px] text-red-400 hidden group-hover:inline shrink-0 font-normal">View bills →</span>
             </div>
             <div className="text-[10px] text-slate-400 mt-1">Sum of approved subcontractor claims</div>
           </div>
@@ -229,9 +229,9 @@ export default function ChairmanDashboard() {
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-bold text-white flex items-center justify-between">
-              <span>{stats.staffCount}</span>
-              <span className="text-[10px] text-purple-400 opacity-0 group-hover:opacity-100 transition-opacity font-normal">Staff list →</span>
+            <div className="text-lg xl:text-xl font-bold text-white flex items-center justify-between gap-1.5">
+              <span className="whitespace-nowrap">{stats.staffCount}</span>
+              <span className="text-[10px] text-purple-400 hidden group-hover:inline shrink-0 font-normal">Staff list →</span>
             </div>
             <div className="text-[10px] text-emerald-400 font-semibold mt-1">94% active on-site</div>
           </div>
@@ -249,9 +249,9 @@ export default function ChairmanDashboard() {
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-2xl font-bold text-white flex items-center justify-between">
-              <span>{stats.equipmentTotal - stats.equipmentUnderService} / {stats.equipmentTotal} ({stats.equipmentOperationalPct}%)</span>
-              <span className="text-[10px] text-yellow-400 opacity-0 group-hover:opacity-100 transition-opacity font-normal">Fleet →</span>
+            <div className="text-base xl:text-lg font-bold text-white flex items-center justify-between gap-1.5">
+              <span className="whitespace-nowrap">{stats.equipmentTotal - stats.equipmentUnderService} / {stats.equipmentTotal} ({stats.equipmentOperationalPct}%)</span>
+              <span className="text-[10px] text-yellow-400 hidden group-hover:inline shrink-0 font-normal">Fleet →</span>
             </div>
             <div className="text-[10px] text-yellow-400 font-semibold mt-1">{stats.equipmentUnderService} cranes under service</div>
           </div>

@@ -87,6 +87,19 @@ function resolveOrgId(explicitOrgId?: number | null): number | null {
   if (explicitOrgId && !Number.isNaN(Number(explicitOrgId))) return Number(explicitOrgId);
   if (typeof window === "undefined") return null;
 
+  const isAuthRoute =
+    window.location.pathname === "/signup" ||
+    window.location.pathname.startsWith("/login");
+
+  const selectedRaw = localStorage.getItem("selected_login_org_id");
+  const selectedId = selectedRaw && !Number.isNaN(Number(selectedRaw)) && Number(selectedRaw) > 0
+    ? Number(selectedRaw)
+    : null;
+
+  if (isAuthRoute && selectedId) {
+    return selectedId;
+  }
+
   try {
     const sessRaw = localStorage.getItem("buildcon_session");
     if (sessRaw) {
@@ -95,10 +108,7 @@ function resolveOrgId(explicitOrgId?: number | null): number | null {
     }
   } catch {}
 
-  const selectedRaw = localStorage.getItem("selected_login_org_id");
-  if (selectedRaw && !Number.isNaN(Number(selectedRaw))) return Number(selectedRaw);
-
-  return null;
+  return selectedId;
 }
 
 export function OrganizationName({ orgId, fallback = "BuildWell" }: { orgId?: number | null; fallback?: string }) {
