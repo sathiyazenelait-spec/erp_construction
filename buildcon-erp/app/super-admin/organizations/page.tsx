@@ -209,16 +209,17 @@ export default function ManageOrganizations() {
 
   const filteredOrgs = orgs
     .filter(o => {
-      const matchesSearch = o.name.toLowerCase().includes(search.toLowerCase()) ||
-                            o.domain.toLowerCase().includes(search.toLowerCase());
-      const matchesTier = selectedTier === "All" || o.subscriptionTier === selectedTier;
+      const q = (search || "").toLowerCase();
+      const matchesSearch = (o.name || "").toLowerCase().includes(q) ||
+                            (o.domain || "").toLowerCase().includes(q);
+      const matchesTier = selectedTier === "All" || (o.subscriptionTier || "") === selectedTier;
       return matchesSearch && matchesTier;
     })
     .sort((a, b) => {
       if (sortBy === "latest") {
         return b.id - a.id;
       } else {
-        return a.name.localeCompare(b.name);
+        return (a.name || "").localeCompare(b.name || "");
       }
     });
 
