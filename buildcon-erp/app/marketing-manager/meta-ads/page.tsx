@@ -169,7 +169,7 @@ export default function MetaAdsConsole() {
                 <div className="space-y-4 text-xs">
                   <div className="flex justify-between items-center p-3 rounded bg-[#0e1628] border border-slate-800">
                     <div className="flex items-center gap-2">
-                      <Instagram className="h-4 w-4 text-pink-400" />
+                      <Instagram className="h-4 w-4 text-red-400" />
                       <span className="text-slate-200 font-semibold">Instagram Feed &amp; Stories</span>
                     </div>
                     <span className="text-white font-mono font-bold">{instaLeads} Leads</span>

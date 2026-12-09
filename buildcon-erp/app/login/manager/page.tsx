@@ -161,7 +161,7 @@ export default function CentralizedManagerLogin() {
           </div>
           <h1 className="text-xl font-bold mb-1 tracking-wide text-white">Teams & Staff Sign in</h1>
           <p className="text-xs text-slate-400 mb-6">
-            Logging in to: <span className="text-yellow-400 font-semibold">{orgName || "Zenelait Infotech"}</span> ({tier} Tier)
+            Logging in to: <span className="text-yellow-400 font-semibold">{orgName || "Zenelait InfoTech"}</span> ({tier} Tier)
           </p>
 
           <form onSubmit={submit} className="space-y-4">

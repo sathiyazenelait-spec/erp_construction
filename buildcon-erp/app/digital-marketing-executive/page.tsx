@@ -922,7 +922,7 @@ export default function DigitalMarketingExecutiveDashboard() {
                       { label: "Total Leads", val: String(Math.round(leadSourceData.reduce((acc, curr) => acc + curr.value, 0))), color: "text-white" },
                       { label: "Website", val: String(Math.round(getMetricValue("website", 540))), color: "text-emerald-400" },
                       { label: "Google Ads", val: String(Math.round(getMetricValue("google_ads", 320))), color: "text-blue-400" },
-                      { label: "Instagram", val: String(Math.round(getMetricValue("instagram", 180))), color: "text-pink-400" },
+                      { label: "Instagram", val: String(Math.round(getMetricValue("instagram", 180))), color: "text-red-400" },
                       { label: "Facebook", val: String(Math.round(getMetricValue("facebook", 120))), color: "text-cyan-400" }
                     ].map((s, idx) => (
                       <div key={idx} className="bg-[#111C30] border border-slate-800 rounded-xl p-4">

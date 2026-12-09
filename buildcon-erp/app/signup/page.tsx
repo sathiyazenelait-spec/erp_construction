@@ -183,7 +183,7 @@ export default function Signup() {
         <div className="w-full max-w-md bg-[#0F182A] border border-slate-800 rounded-2xl p-8 shadow-xl shadow-black/30">
           <h1 className="text-xl font-bold mb-1 tracking-wide text-white">Create Account</h1>
           <p className="text-xs text-slate-400 mb-6">
-            Signing up for: <span className="text-yellow-400 font-semibold">{orgName || "Zenelait Infotech"}</span> ({tier} Tier)
+            Signing up for: <span className="text-yellow-400 font-semibold">{orgName || "Zenelait InfoTech"}</span> ({tier} Tier)
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">

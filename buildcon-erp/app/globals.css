@@ -301,7 +301,7 @@ body.light-theme {
 
 /* Fix text gradients in light theme, excluding nav */
 .light-theme main [class*="bg-gradient-to-r"][class*="from-white"] {
-  background-image: linear-gradient(to right, #000000, #334155, #FF2E93) !important;
+  background-image: linear-gradient(to right, #000000, #334155, #dc2626) !important;
 }
 
 .light-theme main .border-white\/10, 
@@ -841,8 +841,8 @@ main.light-theme a:not([class*="bg-gradient"]):not([class*="text-[#"]):not([clas
   color: #1d4ed8 !important;
 }
 
-.light-theme .text-pink-300,
-.light-theme .text-pink-400 {
+.light-theme .text-red-300,
+.light-theme .text-red-400 {
   color: #be185d !important;
 }
 
@@ -1132,4 +1132,20 @@ html body.light-theme main .dark-delay-risk-box > div,
 html body.light-theme main .dark-delay-risk-box > span,
 html body.light-theme main .dark-delay-risk-box p {
   color: #ffffff !important;
+}
+
+/* Preserve white typography inside dark photo cards & architectural hero even in light theme */
+html.light-theme main .keep-dark-surface,
+html.light-theme main .keep-dark-surface *:not(.bg-clip-text):not(svg):not(path),
+body.light-theme main .keep-dark-surface,
+body.light-theme main .keep-dark-surface *:not(.bg-clip-text):not(svg):not(path),
+html body.light-theme main .keep-dark-surface,
+html body.light-theme main .keep-dark-surface *:not(.bg-clip-text):not(svg):not(path) {
+  color: #ffffff !important;
+}
+
+html.light-theme main .keep-dark-surface .bg-clip-text,
+body.light-theme main .keep-dark-surface .bg-clip-text {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
 }

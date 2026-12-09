@@ -26,8 +26,8 @@ export default function AboutModal({ isOpen, onClose, theme = "dark" }: AboutMod
         {/* Header */}
         <div className={`px-6 py-4 border-b flex items-center justify-between ${isLight ? "border-slate-200 bg-slate-50" : "border-slate-800 bg-[#080d18]"}`}>
           <div>
-            <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#FF2E93]">
-              Zenelait Infotech Private Limited
+            <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-red-500">
+              Zenelait InfoTech
             </div>
             <h2 className="text-lg font-extrabold tracking-tight">About Us — Vision, Mission &amp; Craft</h2>
           </div>
@@ -54,7 +54,7 @@ export default function AboutModal({ isOpen, onClose, theme = "dark" }: AboutMod
               </p>
             </div>
             <div className={`p-5 rounded-2xl border ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#11192d] border-white/10"}`}>
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#FF2E93] mb-2">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-red-500 mb-2">
                 <Target className="h-4 w-4" /> Our Mission
               </div>
               <p className={`text-xs sm:text-sm leading-relaxed ${isLight ? "text-slate-700" : "text-slate-300"}`}>
@@ -143,7 +143,7 @@ export default function AboutModal({ isOpen, onClose, theme = "dark" }: AboutMod
                     <div>
                       <div className="font-bold text-xs flex items-center justify-between gap-1">
                         <span>{prod.name}</span>
-                        {isExternal ? <ExternalLink className="h-3 w-3 text-slate-400 shrink-0" /> : <Sparkles className="h-3 w-3 text-[#FF2E93] shrink-0" />}
+                        {isExternal ? <ExternalLink className="h-3 w-3 text-slate-400 shrink-0" /> : <Sparkles className="h-3 w-3 text-red-500 shrink-0" />}
                       </div>
                       <p className={`text-[11px] mt-1 ${isLight ? "text-slate-600" : "text-slate-400"}`}>{prod.desc}</p>
                     </div>

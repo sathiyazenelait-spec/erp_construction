@@ -125,7 +125,7 @@ export default function SuperAdminInquiries() {
                     )}
                     {q.company && (
                       <span className="flex items-center gap-1">
-                        <Building2 className="h-3 w-3 text-[#FF2E93]" /> {q.company}
+                        <Building2 className="h-3 w-3 text-red-500" /> {q.company}
                       </span>
                     )}
                     {q.createdAt && (

@@ -186,7 +186,7 @@ export default function SalesOpportunities() {
         <div className="flex items-center gap-2">
           <span className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-emerald-400 font-mono font-bold flex items-center gap-1.5">
             <TrendingUp className="w-3.5 h-3.5" />
-            <span>₹ 98.5 Cr Active Pipeline Value</span>
+            <span>{salesStats.pipelineValueTotal.replace(/^Total:\s*/i, "")} Active Pipeline Value</span>
           </span>
         </div>
       </div>
@@ -409,13 +409,13 @@ export default function SalesOpportunities() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-base font-bold text-white tracking-wide">
-                      {activeModal === "NEW_LEADS" && "New Leads Inflow & Acquisition Channels (1,250 MTD)"}
-                      {activeModal === "QUALIFIED_LEADS" && "Qualified Enterprise Leads & Budget Readiness (520 Leads)"}
-                      {activeModal === "PROPOSALS" && "Proposals & Commercial Bids Sent Audit (180 Bids)"}
-                      {activeModal === "WON_PROJECTS" && "Closed Won Projects & EPC Contract Awards (42 Projects)"}
-                      {activeModal === "CONVERSION_RATE" && "Lead-to-Project Conversion Benchmarks (23.3%)"}
-                      {activeModal === "FUNNEL" && "Sales Pipeline Funnel Audit (12,000 Visitors → 42 Won)"}
-                      {activeModal === "PIPELINE_VALUE" && "Pipeline Valuation by Stage Breakdown (₹ 98.5 Cr)"}
+                      {activeModal === "NEW_LEADS" && `New Leads Inflow & Acquisition Channels (${salesStats.newLeadsMTD} MTD)`}
+                      {activeModal === "QUALIFIED_LEADS" && `Qualified Enterprise Leads & Budget Readiness (${salesStats.qualifiedLeads} Leads)`}
+                      {activeModal === "PROPOSALS" && `Proposals & Commercial Bids Sent Audit (${salesStats.proposalsSent} Bids)`}
+                      {activeModal === "WON_PROJECTS" && `Closed Won Projects & EPC Contract Awards (${salesStats.wonProjects} Projects)`}
+                      {activeModal === "CONVERSION_RATE" && `Lead-to-Project Conversion Benchmarks (${salesStats.conversionRate}%)`}
+                      {activeModal === "FUNNEL" && `Sales Pipeline Funnel Audit (${salesStats.newLeadsMTD} Leads → ${salesStats.wonProjects} Won)`}
+                      {activeModal === "PIPELINE_VALUE" && `Pipeline Valuation by Stage Breakdown (${salesStats.pipelineValueTotal.replace(/^Total:\s*/i, "")})`}
                       {activeModal === "OPPORTUNITIES" && "High-Value Enterprise Opportunities Pipeline"}
                       {activeModal === "SALES_REP" && `Sales Executive Performance: ${selectedRep?.name || "Representative"}`}
                     </h3>
@@ -441,23 +441,23 @@ export default function SalesOpportunities() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div className="p-2.5 rounded-xl bg-[#111A2E] border border-slate-800">
                   <span className="text-slate-400 block text-[10px]">Total Pipeline Value</span>
-                  <span className="text-base font-bold text-white font-mono">₹ 98.5 Cr</span>
-                  <span className="text-[10px] text-slate-400 block mt-0.5">Across 4 Deal Stages</span>
+                  <span className="text-base font-bold text-white font-mono">{salesStats.pipelineValueTotal.replace(/^Total:\s*/i, "")}</span>
+                  <span className="text-[10px] text-slate-400 block mt-0.5">Across {pipelineValue.length || 4} Deal Stages</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#111A2E] border border-slate-800">
                   <span className="text-slate-400 block text-[10px]">Total Closed Won</span>
-                  <span className="text-base font-bold text-emerald-400 font-mono">42 Projects</span>
-                  <span className="text-[10px] text-emerald-400/80 block mt-0.5 font-semibold">↑ 10% vs target</span>
+                  <span className="text-base font-bold text-emerald-400 font-mono">{salesStats.wonProjects} Projects</span>
+                  <span className="text-[10px] text-emerald-400/80 block mt-0.5 font-semibold">{salesStats.wonProjectsGrowthSub}</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#111A2E] border border-slate-800">
                   <span className="text-slate-400 block text-[10px]">Win Conversion Rate</span>
-                  <span className="text-base font-bold text-violet-400 font-mono">23.3%</span>
-                  <span className="text-[10px] text-emerald-400/80 block mt-0.5 font-semibold">Beat 20.0% target</span>
+                  <span className="text-base font-bold text-violet-400 font-mono">{salesStats.conversionRate}%</span>
+                  <span className="text-[10px] text-emerald-400/80 block mt-0.5 font-semibold">{salesStats.targetConversionSub}</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#111A2E] border border-slate-800">
                   <span className="text-slate-400 block text-[10px]">Active Proposals Out</span>
-                  <span className="text-base font-bold text-blue-400 font-mono">180 Bids</span>
-                  <span className="text-[10px] text-blue-300/80 block mt-0.5 font-semibold">Turnaround: 3 days</span>
+                  <span className="text-base font-bold text-blue-400 font-mono">{salesStats.proposalsSent} Bids</span>
+                  <span className="text-[10px] text-blue-300/80 block mt-0.5 font-semibold">{salesStats.avgTurnaroundSub}</span>
                 </div>
               </div>
 

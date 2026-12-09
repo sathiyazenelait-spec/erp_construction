@@ -488,7 +488,7 @@ export default function InvestmentTracker() {
                           inv.assetClass === "Fixed Deposits" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" :
                           inv.assetClass === "Equity Markets" ? "bg-purple-500/10 text-purple-400 border border-purple-500/30" :
                           inv.assetClass === "Debt Funds" ? "bg-amber-500/10 text-amber-400 border border-amber-500/30" :
-                          "bg-pink-500/10 text-pink-400 border border-pink-500/30"
+                          "bg-red-500/10 text-red-400 border border-red-500/30"
                         }`}>
                           {inv.assetClass}
                         </span>

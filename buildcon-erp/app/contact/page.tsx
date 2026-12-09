@@ -82,7 +82,7 @@ export default function ContactPage() {
           Direct To Super Admin
         </div>
         <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight mb-3">
-          Contact Zenelait Infotech
+          Contact Zenelait InfoTech
         </h1>
         <p className={`text-sm max-w-2xl ${isLight ? "text-slate-700" : "text-slate-300"}`}>
           Reach out for customizable organization packages, enterprise onboarding, or technical inquiries. Your message goes directly to our Super Admin console.
@@ -94,10 +94,10 @@ export default function ContactPage() {
         {/* Company Details */}
         <div className={`lg:col-span-5 p-6 rounded-2xl border space-y-5 h-fit public-smooth-card ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0d1424] border-white/10"}`}>
           <div>
-            <div className="inline-flex items-center gap-2 text-xs font-bold text-[#FF2E93] uppercase tracking-wider mb-1">
+            <div className="inline-flex items-center gap-2 text-xs font-bold text-red-500 uppercase tracking-wider mb-1">
               <Building2 className="h-4 w-4" /> Company Details
             </div>
-            <h2 className="text-lg font-extrabold">Zenelait Infotech Private Limited</h2>
+            <h2 className="text-lg font-extrabold">Zenelait InfoTech</h2>
             <p className={`text-xs mt-1 leading-relaxed ${isLight ? "text-slate-600" : "text-slate-400"}`}>
               Enterprise Construction ERP, AI Engineering Suites &amp; Multi-Tenant Cloud Solutions.
             </p>
@@ -112,7 +112,7 @@ export default function ContactPage() {
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <Mail className="h-4 w-4 text-[#FF2E93] shrink-0 mt-0.5" />
+              <Mail className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
               <div>
                 <div className="font-semibold">Email</div>
                 <a href="mailto:info@zenelaitinfotech.com" className="text-cyan-400 hover:underline">
@@ -164,7 +164,7 @@ export default function ContactPage() {
                   <p className={`text-[11px] leading-relaxed ${isLight ? "text-slate-600" : "text-slate-400"}`}>
                     Point your mobile camera or Google Scan to open our official website directly.
                   </p>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#FF2E93] group-hover:underline">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-500 group-hover:underline">
                     https://zenelaitinfotech.com/ <ExternalLink className="h-3 w-3" />
                   </span>
                 </div>
@@ -268,7 +268,7 @@ export default function ContactPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#FF4E6B] text-white font-bold flex items-center gap-2 hover:brightness-110 transition disabled:opacity-60"
+              className="px-6 py-3 rounded-xl bg-gradient-to-r from-red-600 via-red-700 to-black text-white font-bold flex items-center gap-2 hover:brightness-110 transition disabled:opacity-60"
             >
               <Send className="h-4 w-4" />
               {submitting ? "Sending..." : "Send Query to Super Admin"}

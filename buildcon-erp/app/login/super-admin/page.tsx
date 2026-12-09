@@ -29,7 +29,7 @@ export default function SuperAdminLogin() {
             sizeClass="h-10 w-10"
             hoverSizeClass="group-hover/brand:w-[200px] group-hover/brand:h-[50px] hover:w-[200px] hover:h-[50px]"
             className="border border-white/10 shadow-md"
-            alt="Zenelait Infotech logo"
+            alt="Zenelait InfoTech logo"
           />
           <div className="group-hover/brand:hidden"><div className="font-bold">Zenelait <span className="text-orange-500">ERP</span></div><div className="text-xs text-slate-300">Platform Admin</div></div>
         </div>

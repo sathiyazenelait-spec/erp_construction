@@ -28,9 +28,9 @@ export default function ProductsPage() {
   const products = [
     {
       num: "01",
-      name: "Hospital HRMS",
+      name: "Hospital HMS",
       tag: "Healthcare Suite",
-      desc: "Shift scheduling, doctor & nursing roster management, hospital payroll, and compliance tracking for clinics and multi-specialty hospitals.",
+      desc: "Complete hospital management system for OPD/IPD admissions, patient medical records, doctor & nursing rosters, pharmacy stock, and automated billing.",
       href: "#",
       cta: "Demo Link (Coming Soon)",
       external: false,
@@ -47,8 +47,8 @@ export default function ProductsPage() {
       cta: "Open ERP Construction",
       external: false,
       isDummy: false,
-      icon: <Building2 className="h-6 w-6 text-[#FF2E93]" />,
-      accent: "hover:border-[#FF2E93]/50",
+      icon: <Building2 className="h-6 w-6 text-red-500" />,
+      accent: "hover:border-red-600/50",
     },
     {
       num: "03",
@@ -83,8 +83,8 @@ export default function ProductsPage() {
       cta: "Launch AI CRM",
       external: true,
       isDummy: false,
-      icon: <TrendingUp className="h-6 w-6 text-[#FF2E93]" />,
-      accent: "hover:border-[#FF2E93]/50",
+      icon: <TrendingUp className="h-6 w-6 text-red-500" />,
+      accent: "hover:border-red-600/50",
     },
     {
       num: "06",
@@ -100,7 +100,7 @@ export default function ProductsPage() {
     },
     {
       num: "07",
-      name: "Ridu App",
+      name: "Rideuu",
       tag: "Mobile & Mobility",
       desc: "Smart on-demand ride & field mobility application with live route dispatch, trip telemetry, and instant rider notifications.",
       href: "#",
@@ -135,7 +135,7 @@ export default function ProductsPage() {
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight mb-4">Our Products</h1>
           <p className={`text-sm sm:text-base max-w-2xl mb-10 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
-            A unified suite of cloud-native enterprise applications engineered by Zenelait Infotech for healthcare, construction, learning, billing, CRM, HR, and smart mobility.
+            A unified suite of cloud-native enterprise applications engineered by Zenelait InfoTech for healthcare, construction, learning, billing, CRM, HR, and smart mobility.
           </p>
         </div>
 
@@ -158,7 +158,7 @@ export default function ProductsPage() {
                   <h2 className="text-lg font-bold mb-2">{p.name}</h2>
                   <p className={`text-xs leading-relaxed ${isLight ? "text-slate-600" : "text-slate-400"}`}>{p.desc}</p>
                 </div>
-                <div className={`mt-6 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${p.isDummy ? "text-amber-400" : "text-[#FF2E93]"}`}>
+                <div className={`mt-6 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${p.isDummy ? "text-amber-400" : "text-red-500"}`}>
                   {p.cta} {p.external ? <ExternalLink className="h-3.5 w-3.5" /> : <ArrowRight className="h-3.5 w-3.5" />}
                 </div>
               </>

@@ -65,7 +65,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
                 sizeClass="h-10 w-14"
                 hoverSizeClass="group-hover/brand:w-[220px] group-hover/brand:h-[50px] hover:w-[220px] hover:h-[50px]"
                 className="border border-white/10 shadow-lg shadow-emerald-500/20"
-                alt="Zenelait Infotech logo"
+                alt="Zenelait InfoTech logo"
               />
               <div className="group-hover/brand:hidden">
                 <div className="font-bold text-white tracking-wide">Zenelait Admin</div>

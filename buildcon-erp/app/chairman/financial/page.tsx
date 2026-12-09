@@ -75,7 +75,7 @@ export default function FinancialCommand() {
           try {
             const s = JSON.parse(sessionStr);
             if (s.organizationId) currentOrgId = s.organizationId;
-          } catch (e) {}
+          } catch (e) { }
         }
         setOrgId(currentOrgId);
 
@@ -211,7 +211,7 @@ export default function FinancialCommand() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {/* Clickable Revenue (YTD) Card with Detailed Modal */}
-        <div 
+        <div
           onClick={() => setShowRevenueModal(true)}
           className="bg-[#111A2E] hover:bg-[#15223e] border border-slate-800 hover:border-blue-500/50 rounded-xl p-4 cursor-pointer transition-all duration-200 group shadow-lg hover:shadow-blue-500/10"
           title="Click to view Project-Wise YTD Revenue & Realization Audit"
@@ -448,21 +448,21 @@ export default function FinancialCommand() {
                 </tr>
               ) : (
                 topCostOverruns.map((item, idx) => (
-                <tr 
-                  key={idx}
-                  onClick={() => setSelectedProjectModal(item)}
-                  className="hover:bg-slate-800/50 transition-colors cursor-pointer group"
-                >
-                  <td className="py-2.5 font-sans font-medium text-white group-hover:text-blue-400 transition-colors flex items-center gap-1.5">
-                    <span>{item.name}</span>
-                    <span className="text-[10px] text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity">🔍</span>
-                  </td>
-                  <td className="py-2.5 text-right">{item.budget.toFixed(1)}</td>
-                  <td className="py-2.5 text-right">{item.actual.toFixed(1)}</td>
-                  <td className={`py-2.5 text-right font-bold ${item.overrun > 0 ? "text-red-400" : "text-emerald-400"}`}>
-                    {item.overrun > 0 ? `+${item.overrun.toFixed(1)}` : item.overrun.toFixed(1)}
-                  </td>
-                </tr>
+                  <tr
+                    key={idx}
+                    onClick={() => setSelectedProjectModal(item)}
+                    className="hover:bg-slate-800/50 transition-colors cursor-pointer group"
+                  >
+                    <td className="py-2.5 font-sans font-medium text-white group-hover:text-blue-400 transition-colors flex items-center gap-1.5">
+                      <span>{item.name}</span>
+                      <span className="text-[10px] text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity">🔍</span>
+                    </td>
+                    <td className="py-2.5 text-right">{item.budget.toFixed(1)}</td>
+                    <td className="py-2.5 text-right">{item.actual.toFixed(1)}</td>
+                    <td className={`py-2.5 text-right font-bold ${item.overrun > 0 ? "text-red-400" : "text-emerald-400"}`}>
+                      {item.overrun > 0 ? `+${item.overrun.toFixed(1)}` : item.overrun.toFixed(1)}
+                    </td>
+                  </tr>
                 ))
               )}
             </tbody>
@@ -490,7 +490,7 @@ export default function FinancialCommand() {
                   </p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={() => setSelectedProjectModal(null)}
                 className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer"
               >
@@ -508,11 +508,10 @@ export default function FinancialCommand() {
                   <span className="text-slate-400 block text-[10px]">Actual Expended</span>
                   <span className="text-lg font-bold text-white font-mono">₹ {selectedProjectModal.actual.toFixed(1)} Cr</span>
                 </div>
-                <div className={`p-3 rounded-xl border ${
-                  selectedProjectModal.overrun > 0 
-                    ? "bg-red-950/20 border-red-500/30 text-red-400" 
+                <div className={`p-3 rounded-xl border ${selectedProjectModal.overrun > 0
+                    ? "bg-red-950/20 border-red-500/30 text-red-400"
                     : "bg-emerald-950/20 border-emerald-500/30 text-emerald-400"
-                }`}>
+                  }`}>
                   <span className="block text-[10px] opacity-80">Variance (Overrun/Saved)</span>
                   <span className="text-lg font-bold font-mono">
                     {selectedProjectModal.overrun > 0 ? `+₹ ${selectedProjectModal.overrun.toFixed(1)} Cr` : `₹ ${selectedProjectModal.overrun.toFixed(1)} Cr`}
@@ -543,7 +542,7 @@ export default function FinancialCommand() {
 
             <div className="p-4 border-t border-slate-800 bg-[#111A2E]/50 flex items-center justify-between">
               <span className="text-xs text-slate-500 font-mono">ID: CH-FIN-{selectedProjectModal.budget}CR</span>
-              <button 
+              <button
                 onClick={() => setSelectedProjectModal(null)}
                 className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs"
               >
@@ -580,7 +579,7 @@ export default function FinancialCommand() {
                   </p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={() => setShowRevenueModal(false)}
                 className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer"
               >
@@ -605,6 +604,7 @@ export default function FinancialCommand() {
                   <span className="text-slate-400 block text-[10px]">Realization Rate</span>
                   <span className="text-base font-bold text-blue-400 font-mono">
                     {totalContractBudget > 0 ? ((financialStats.revenueYTD / totalContractBudget) * 100).toFixed(1) : "81.4"}%
+                    {totalContractBudget > 0 ? ((financialStats.revenueYTD / totalContractBudget) * 100).toFixed(1) : "0.0"}%
                   </span>
                   <span className="text-[10px] text-blue-300/80 block mt-0.5 font-semibold">On-track Billed</span>
                 </div>
@@ -612,6 +612,7 @@ export default function FinancialCommand() {
                   <span className="text-slate-400 block text-[10px]">Net Profit Ratio</span>
                   <span className="text-base font-bold text-violet-400 font-mono">
                     {financialStats.revenueYTD > 0 ? ((financialStats.netProfitYTD / financialStats.revenueYTD) * 100).toFixed(1) : "18.3"}%
+                    {financialStats.revenueYTD > 0 ? ((financialStats.netProfitYTD / financialStats.revenueYTD) * 100).toFixed(1) : "0.0"}%
                   </span>
                   <span className="text-[10px] text-violet-300/80 block mt-0.5 font-semibold">₹ {financialStats.netProfitYTD} Cr Net</span>
                 </div>
@@ -624,11 +625,10 @@ export default function FinancialCommand() {
                     <button
                       key={tab}
                       onClick={() => setRevenueFilter(tab)}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
-                        revenueFilter === tab 
-                          ? "bg-blue-600 text-white shadow-sm" 
+                      className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${revenueFilter === tab
+                          ? "bg-blue-600 text-white shadow-sm"
                           : "bg-slate-800 text-slate-400 hover:text-white"
-                      }`}
+                        }`}
                     >
                       {tab === "ALL" ? `All Projects (${projectRevenues.length})` : `${tab} (${projectRevenues.filter(p => p.status === tab).length})`}
                     </button>
@@ -659,18 +659,17 @@ export default function FinancialCommand() {
                   return true;
                 })
                 .map((p, idx) => (
-                  <div 
+                  <div
                     key={p.id || idx}
                     className="p-3.5 rounded-xl border border-slate-800/80 hover:border-slate-700 bg-[#111A2E]/70 hover:bg-[#111A2E] transition-all flex flex-col md:flex-row md:items-center justify-between gap-3"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-slate-900 dark:text-white text-sm truncate">{p.name}</span>
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          p.status === "Active" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" :
-                          p.status === "Delayed" ? "bg-amber-500/10 text-amber-400 border border-amber-500/30" :
-                          "bg-blue-500/10 text-blue-400 border border-blue-500/30"
-                        }`}>
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${p.status === "Active" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" :
+                            p.status === "Delayed" ? "bg-amber-500/10 text-amber-400 border border-amber-500/30" :
+                              "bg-blue-500/10 text-blue-400 border border-blue-500/30"
+                          }`}>
                           {p.status}
                         </span>
                         <span className="text-[10px] text-slate-500 bg-slate-800/50 px-2 py-0.5 rounded border border-slate-700/50">
@@ -699,8 +698,8 @@ export default function FinancialCommand() {
                           <span className="text-white font-mono font-bold">{p.progress}%</span>
                         </div>
                         <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
-                          <div 
-                            className={`h-full rounded-full ${p.progress > 75 ? "bg-emerald-500" : p.progress > 40 ? "bg-blue-500" : "bg-amber-500"}`} 
+                          <div
+                            className={`h-full rounded-full ${p.progress > 75 ? "bg-emerald-500" : p.progress > 40 ? "bg-blue-500" : "bg-amber-500"}`}
                             style={{ width: `${p.progress}%` }}
                           />
                         </div>
@@ -715,7 +714,7 @@ export default function FinancialCommand() {
               <span className="text-xs text-slate-500">
                 Audited against MySQL ledger and certified contractor RA bills
               </span>
-              <button 
+              <button
                 onClick={() => setShowRevenueModal(false)}
                 className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg shadow-blue-600/20 transition cursor-pointer"
               >

@@ -31,13 +31,13 @@ export default function PublicNavbar({ theme, onToggleTheme }: PublicNavbarProps
           <ZenelaitHoverLogo
             sizeClass="h-11 w-14"
             hoverSizeClass="group-hover/brand:w-[240px] group-hover/brand:h-[54px] hover:w-[240px] hover:h-[54px]"
-            className="bg-gradient-to-br from-[#FF2E93] to-[#0A2540] shadow-lg shadow-pink-500/20"
-            alt="Zenelait Infotech logo"
+            className="bg-gradient-to-br from-red-600 to-[#0A2540] shadow-lg shadow-red-600/20"
+            alt="Zenelait InfoTech logo"
           />
           <div className="group-hover/brand:hidden">
-            <div className="font-extrabold tracking-wide text-base">Zenelait Infotech</div>
-            <div className="text-[9px] text-[#FF2E93] tracking-widest uppercase font-mono font-bold">
-              Private Limited Corporations
+            <div className="font-extrabold tracking-wide text-base">Zenelait InfoTech</div>
+            <div className="text-[9px] text-red-500 tracking-widest uppercase font-mono font-bold">
+              Enterprise Software & ERP
             </div>
           </div>
         </Link>
@@ -52,9 +52,9 @@ export default function PublicNavbar({ theme, onToggleTheme }: PublicNavbarProps
                 href={item.href}
                 className={`text-xs font-semibold tracking-wider uppercase transition ${
                   active
-                    ? "text-[#FF2E93]"
+                    ? "text-red-500"
                     : isLight
-                    ? "text-slate-700 hover:text-[#FF2E93]"
+                    ? "text-slate-700 hover:text-red-500"
                     : "text-slate-300 hover:text-white"
                 }`}
               >
@@ -67,7 +67,7 @@ export default function PublicNavbar({ theme, onToggleTheme }: PublicNavbarProps
             className="p-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition"
             aria-label="Toggle Theme"
           >
-            {theme === "dark" ? <Sun className="h-4 w-4 text-yellow-400" /> : <Moon className="h-4 w-4 text-[#FF2E93]" />}
+            {theme === "dark" ? <Sun className="h-4 w-4 text-yellow-400" /> : <Moon className="h-4 w-4 text-red-500" />}
           </button>
         </div>
 
@@ -78,7 +78,7 @@ export default function PublicNavbar({ theme, onToggleTheme }: PublicNavbarProps
             className="p-2 rounded-xl border border-white/10 bg-white/5 transition"
             aria-label="Toggle Theme"
           >
-            {theme === "dark" ? <Sun className="h-4 w-4 text-yellow-400" /> : <Moon className="h-4 w-4 text-[#FF2E93]" />}
+            {theme === "dark" ? <Sun className="h-4 w-4 text-yellow-400" /> : <Moon className="h-4 w-4 text-red-500" />}
           </button>
           <button
             onClick={() => setMobileOpen((v) => !v)}
@@ -98,7 +98,7 @@ export default function PublicNavbar({ theme, onToggleTheme }: PublicNavbarProps
               href={item.href}
               onClick={() => setMobileOpen(false)}
               className={`block py-1.5 text-xs font-semibold tracking-wider uppercase ${
-                pathname === item.href ? "text-[#FF2E93]" : ""
+                pathname === item.href ? "text-red-500" : ""
               }`}
             >
               {item.label}

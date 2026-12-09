@@ -2444,7 +2444,7 @@ export default function DigitalMarketingTLDashboard() {
                                 <div
                                   key={evt.id}
                                   className={`text-[8px] px-1 py-0.5 rounded font-semibold truncate ${
-                                    evt.channel === "Instagram" ? "bg-pink-500/10 text-pink-400 border border-pink-500/20" :
+                                    evt.channel === "Instagram" ? "bg-red-500/10 text-red-400 border border-red-500/20" :
                                     evt.channel === "Facebook" ? "bg-blue-500/10 text-blue-400 border border-blue-500/20" :
                                     evt.channel === "LinkedIn" ? "bg-indigo-500/10 text-indigo-400 border border-indigo-500/20" :
                                     evt.channel === "YouTube" ? "bg-red-500/10 text-red-400 border border-red-500/20" :

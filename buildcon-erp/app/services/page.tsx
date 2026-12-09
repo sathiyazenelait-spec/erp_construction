@@ -16,7 +16,7 @@ interface IndustrySoftware {
   desc: string;
   modules: string[];
   image: string;
-  accent: "blue" | "emerald" | "purple" | "pink" | "amber" | "cyan";
+  accent: "blue" | "emerald" | "purple" | "red" | "amber" | "cyan";
   icon: React.ReactNode;
 }
 
@@ -25,40 +25,40 @@ const ACCENT_STYLES: Record<
   { border: string; iconBg: string; link: string; glow: string }
 > = {
   blue: {
-    border: "border-blue-500/35 hover:border-blue-400/70",
+    border: "border-blue-500/40 hover:border-blue-400/80",
     iconBg: "bg-gradient-to-br from-blue-500 to-cyan-500 shadow-blue-500/30",
-    link: "text-cyan-400",
-    glow: "hover:shadow-blue-500/15",
+    link: "text-cyan-300",
+    glow: "hover:shadow-blue-500/20",
   },
   emerald: {
-    border: "border-emerald-500/35 hover:border-emerald-400/70",
+    border: "border-emerald-500/40 hover:border-emerald-400/80",
     iconBg: "bg-gradient-to-br from-emerald-500 to-teal-400 shadow-emerald-500/30",
-    link: "text-emerald-400",
-    glow: "hover:shadow-emerald-500/15",
+    link: "text-emerald-300",
+    glow: "hover:shadow-emerald-500/20",
   },
   purple: {
-    border: "border-violet-500/35 hover:border-violet-400/70",
-    iconBg: "bg-gradient-to-br from-violet-500 to-fuchsia-500 shadow-violet-500/30",
-    link: "text-violet-400",
-    glow: "hover:shadow-violet-500/15",
+    border: "border-violet-500/40 hover:border-violet-400/80",
+    iconBg: "bg-gradient-to-br from-violet-500 to-red-700 shadow-violet-500/30",
+    link: "text-violet-300",
+    glow: "hover:shadow-violet-500/20",
   },
-  pink: {
-    border: "border-pink-500/35 hover:border-pink-400/70",
-    iconBg: "bg-gradient-to-br from-[#FF2E93] to-rose-500 shadow-pink-500/30",
-    link: "text-[#FF2E93]",
-    glow: "hover:shadow-pink-500/15",
+  red: {
+    border: "border-red-500/40 hover:border-red-400/80",
+    iconBg: "bg-gradient-to-br from-red-600 to-black shadow-red-600/30",
+    link: "text-red-300",
+    glow: "hover:shadow-red-600/20",
   },
   amber: {
-    border: "border-amber-500/35 hover:border-amber-400/70",
+    border: "border-amber-500/40 hover:border-amber-400/80",
     iconBg: "bg-gradient-to-br from-amber-500 to-orange-500 shadow-amber-500/30",
-    link: "text-amber-400",
-    glow: "hover:shadow-amber-500/15",
+    link: "text-amber-300",
+    glow: "hover:shadow-amber-500/20",
   },
   cyan: {
-    border: "border-cyan-500/35 hover:border-cyan-400/70",
+    border: "border-cyan-500/40 hover:border-cyan-400/80",
     iconBg: "bg-gradient-to-br from-cyan-500 to-sky-500 shadow-cyan-500/30",
-    link: "text-cyan-400",
-    glow: "hover:shadow-cyan-500/15",
+    link: "text-cyan-300",
+    glow: "hover:shadow-cyan-500/20",
   },
 };
 
@@ -108,7 +108,7 @@ const INDUSTRY_SOFTWARE_LIST: IndustrySoftware[] = [
     desc: "Land bank ROI analytics, broker commission payouts, AI lead scoring, and site-visit pipelines.",
     modules: ["AI Lead Scoring", "Land Bank ROI Tracker", "Broker Payouts"],
     image: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=900&q=80",
-    accent: "pink",
+    accent: "red",
     icon: <Landmark className="h-5 w-5 text-white" />,
   },
   {
@@ -164,11 +164,11 @@ const INDUSTRY_SOFTWARE_LIST: IndustrySoftware[] = [
     title: "Hospitals & Healthcare Groups",
     tagline: "Care Workforce Synced.",
     category: "Enterprise Verticals",
-    softwareProvided: "Hospital HRMS",
-    desc: "Doctor & nursing shift rosters, biometric attendance, leave approvals, and hospital payroll.",
-    modules: ["Doctor & Nurse Rosters", "Shift & Leave Engine", "Hospital Payroll"],
+    softwareProvided: "Hospital HMS",
+    desc: "OPD/IPD admissions, patient medical records, doctor & nursing rosters, pharmacy & automated billing.",
+    modules: ["OPD & IPD Records", "Doctor & Nurse Rosters", "Hospital Billing"],
     image: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=900&q=80",
-    accent: "pink",
+    accent: "red",
     icon: <HeartPulse className="h-5 w-5 text-white" />,
   },
   {
@@ -179,7 +179,7 @@ const INDUSTRY_SOFTWARE_LIST: IndustrySoftware[] = [
     softwareProvided: "LMS + School Cab Telemetry",
     desc: "Online courses, safety assessments, live GPS school bus tracking, and parent safety alerts.",
     modules: ["LMS Assessments", "Live GPS Bus Tracking", "Parent Safety Alerts"],
-    image: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=900&q=80",
+    image: "https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=900&q=80",
     accent: "amber",
     icon: <GraduationCap className="h-5 w-5 text-white" />,
   },
@@ -200,7 +200,7 @@ const INDUSTRY_SOFTWARE_LIST: IndustrySoftware[] = [
     title: "Corporate HR & Field Mobility Teams",
     tagline: "Empower Every Team.",
     category: "Enterprise Verticals",
-    softwareProvided: "HRMS + Ridu App",
+    softwareProvided: "HRMS + Rideuu",
     desc: "Enterprise people operations, appraisal workflows, biometric HRMS, and field trip telemetry.",
     modules: ["Biometric HRMS", "Appraisal Workflows", "Field Trip Telemetry"],
     image: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80",
@@ -218,7 +218,10 @@ export default function ServicesPage() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      setTheme(localStorage.getItem("buildcon_theme") || "dark");
+      const saved = localStorage.getItem("buildcon_theme") || "dark";
+      setTheme(saved);
+      document.documentElement.classList.toggle("light-theme", saved === "light");
+      document.body.classList.toggle("light-theme", saved === "light");
     }
   }, []);
 
@@ -239,96 +242,149 @@ export default function ServicesPage() {
       : INDUSTRY_SOFTWARE_LIST.filter((s) => s.category === category);
 
   return (
-    <main
-      className={`min-h-screen font-sans transition-colors duration-300 ${isLight ? "light-theme bg-slate-50 text-black" : "bg-[#050914] text-white"
-        }`}
-    >
+    <main className={`min-h-screen font-sans transition-colors duration-300 ${isLight ? "bg-slate-50 text-slate-900" : "bg-[#050914] text-white"}`}>
       <PublicNavbar theme={theme} onToggleTheme={toggleTheme} />
 
-      {/* HERO BANNER — ARCHITECTURAL SPLIT WITH SEAMLESS GRADIENT BLEND */}
-      <section className="relative overflow-hidden border-b border-white/10">
-        {/* Right-side Architectural Image with Smooth Left-to-Right Blend */}
+      {/* HERO BANNER — DARK PHOTO OVERLAY IN DARK THEME, CRISP LIGHT CANVAS + RIGHT PHOTO IN LIGHT THEME */}
+      <section
+        className={`relative overflow-hidden border-b transition-colors duration-300 ${
+          isLight
+            ? "border-slate-200 bg-slate-50 text-slate-900"
+            : "keep-dark-surface border-white/10 bg-[#050914] text-white"
+        }`}
+      >
+        <img
+          src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1600&q=85"
+          alt="Modern residential architecture"
+          className={`absolute inset-y-0 right-0 h-full object-cover object-center ${
+            isLight ? "w-full lg:w-[58%] opacity-95" : "w-full opacity-80"
+          }`}
+        />
         <div
-          className="absolute inset-0 bg-cover bg-right bg-no-repeat"
+          className="absolute inset-0"
           style={{
-            backgroundImage:
-              "url(https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1600&q=85)",
+            background: isLight
+              ? "linear-gradient(to right, #f8fafc 0%, #f8fafc 42%, rgba(248,250,252,0.82) 58%, rgba(248,250,252,0.08) 100%)"
+              : "linear-gradient(to right, #050914 0%, rgba(6,12,29,0.90) 55%, rgba(5,9,20,0.22) 100%)",
           }}
         />
         <div
-          className={`absolute inset-0 ${isLight
-            ? "bg-gradient-to-r from-slate-50 via-slate-50/95 to-slate-50/30"
-            : "bg-gradient-to-r from-[#050914] via-[#060c1d]/92 to-[#050914]/25"
-            }`}
-        />
-        <div
-          className={`absolute inset-0 ${isLight
-            ? "bg-gradient-to-t from-slate-50 via-transparent to-slate-50/40"
-            : "bg-gradient-to-t from-[#050914] via-transparent to-[#050914]/50"
-            }`}
+          className="absolute inset-0"
+          style={{
+            background: isLight
+              ? "linear-gradient(to top, rgba(248,250,252,0.85) 0%, transparent 38%, rgba(248,250,252,0.35) 100%)"
+              : "linear-gradient(to top, #050914 0%, transparent 55%, rgba(5,9,20,0.45) 100%)",
+          }}
         />
 
-        <div className="relative z-10 max-w-7xl mx-auto px-6 pt-14 pb-16">
+        <div className="relative z-10 max-w-7xl mx-auto px-6 pt-10 pb-12">
           <div className="max-w-2xl public-fade-up">
             <div
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-[11px] font-semibold mb-6 ${isLight
-                ? "bg-white/90 border-slate-300 text-slate-700 shadow-sm"
-                : "bg-white/[0.06] border-white/15 text-slate-200 backdrop-blur-md"
-                }`}
+              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-[11px] font-semibold mb-4 ${
+                isLight
+                  ? "bg-white/95 border-slate-300 text-slate-800 shadow-sm"
+                  : "bg-white/[0.08] border-white/20 !text-white backdrop-blur-md"
+              }`}
             >
-              <Building2 className="h-3.5 w-3.5 text-cyan-400" />
+              <Building2 className={`h-3.5 w-3.5 ${isLight ? "text-red-600" : "text-cyan-300"}`} />
               Your Trusted Construction Tech Partner
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] mb-5">
+            <h1 className={`text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] mb-4 ${isLight ? "text-slate-900" : "!text-white"}`}>
               Software Tailored for <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-500">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-red-500 to-cyan-500">
                 Every
               </span>{" "}
               Industry
             </h1>
 
-            <p className={`text-sm sm:text-base leading-relaxed max-w-xl mb-6 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
+            <p className={`text-sm sm:text-base leading-relaxed max-w-xl mb-5 ${isLight ? "text-slate-700 font-medium" : "!text-slate-200"}`}>
               From flat &amp; plot developers, building groups, and land promoters to healthcare, education, and enterprise mobility — discover the Zenelait suite built for your business.
             </p>
 
-            {/* 3 Inline Highlights */}
-            <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold mb-8 ${isLight ? "text-slate-700" : "text-slate-200"}`}>
+            <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold mb-6 ${isLight ? "text-slate-800" : "!text-slate-100"}`}>
               <span className="inline-flex items-center gap-1.5">
-                <Rocket className="h-3.5 w-3.5 text-cyan-400" /> Build Faster
+                <Rocket className={`h-3.5 w-3.5 ${isLight ? "text-red-600" : "text-cyan-300"}`} /> Build Faster
               </span>
-              <span className="opacity-30">|</span>
+              <span className="opacity-35">|</span>
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> Operate Smarter
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> Operate Smarter
               </span>
-              <span className="opacity-30">|</span>
+              <span className="opacity-35">|</span>
               <span className="inline-flex items-center gap-1.5">
-                <TrendingUp className="h-3.5 w-3.5 text-violet-400" /> Grow Bigger
+                <TrendingUp className="h-3.5 w-3.5 text-red-500" /> Grow Bigger
               </span>
             </div>
 
-            {/* Hero CTAs */}
             <div className="flex flex-wrap items-center gap-3.5">
               <a
                 href="#industry-grid"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 via-blue-600 to-violet-600 hover:brightness-110 text-white text-xs font-bold shadow-lg shadow-blue-600/30 transition-all duration-300"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-red-600 via-red-700 to-black hover:brightness-110 !text-white text-xs font-bold shadow-lg shadow-red-600/30 border border-red-500/40 transition-all duration-300"
               >
                 Explore Our Services <ArrowRight className="h-4 w-4" />
               </a>
               <Link
                 href="/contact"
-                className={`inline-flex items-center gap-2 px-6 py-3 rounded-full border text-xs font-bold transition-all duration-300 ${isLight
-                  ? "bg-white border-slate-300 text-slate-800 hover:bg-slate-100"
-                  : "bg-white/[0.04] border-white/20 text-white hover:bg-white/10 backdrop-blur-md"
-                  }`}
+                className={`inline-flex items-center gap-2 px-6 py-3 rounded-full border text-xs font-bold transition-all duration-300 ${
+                  isLight
+                    ? "bg-white border-slate-300 text-slate-900 hover:bg-slate-100 shadow-sm"
+                    : "bg-white/[0.08] border-white/25 !text-white hover:bg-white/15 backdrop-blur-md"
+                }`}
               >
                 Contact Us <Mail className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
 
-          {/* FEATURED 3 HERO CARDS (MATCHING REFERENCE GLASS-SPLIT DESIGN) */}
+          {/* FEATURED 3 HERO CARDS — ALWAYS DARK PHOTO BACKDROP WITH WHITE TEXT */}
+          <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-5 public-fade-up-1">
+            {INDUSTRY_SOFTWARE_LIST.slice(0, 3).map((item) => {
+              const st = ACCENT_STYLES[item.accent];
+              return (
+                <div
+                  key={item.num}
+                  onClick={() => setSelectedIndustry(item)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => e.key === "Enter" && setSelectedIndustry(item)}
+                  className={`keep-dark-surface group cursor-pointer public-smooth-card relative rounded-2xl border overflow-hidden min-h-[205px] flex items-stretch shadow-xl bg-[#081022] ${st.border} ${st.glow}`}
+                >
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="absolute inset-0 h-full w-full object-cover object-right transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(to right, rgba(7,13,29,0.97) 0%, rgba(9,18,40,0.90) 56%, rgba(9,18,40,0.28) 100%)",
+                    }}
+                  />
 
+                  <div className="relative z-10 p-5 flex flex-col justify-between w-[80%]">
+                    <div>
+                      <div className={`h-10 w-10 rounded-xl flex items-center justify-center shadow-lg mb-3.5 ${st.iconBg}`}>
+                        {item.icon}
+                      </div>
+                      <h2 className="text-base font-extrabold tracking-tight leading-snug !text-white" style={{ color: "#ffffff" }}>
+                        {item.title}
+                      </h2>
+                      <div className="text-[11px] font-semibold mt-0.5 mb-2 !text-slate-100" style={{ color: "#f1f5f9" }}>
+                        {item.tagline}
+                      </div>
+                      <p className="text-[11px] leading-relaxed line-clamp-2 !text-slate-200" style={{ color: "#e2e8f0" }}>
+                        {item.desc}
+                      </p>
+                    </div>
+                    <span className={`mt-3 inline-flex items-center gap-1 text-xs font-bold ${st.link}`}>
+                      Learn More <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
 
@@ -336,7 +392,7 @@ export default function ServicesPage() {
       <section id="industry-grid" className="max-w-7xl mx-auto px-6 py-16 scroll-mt-20">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-9 public-fade-up">
           <div>
-            <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-cyan-400 mb-1.5">
+            <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-red-500 mb-1.5">
               Complete Industry Directory
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
@@ -356,12 +412,13 @@ export default function ServicesPage() {
               <button
                 key={cat}
                 onClick={() => setCategory(cat)}
-                className={`px-4 py-2 rounded-full text-xs font-semibold transition-all duration-300 ${category === cat
-                  ? "bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-lg shadow-blue-500/25"
-                  : isLight
-                    ? "bg-white border border-slate-200 text-slate-600 hover:border-slate-300 hover:text-black"
+                className={`px-4 py-2 rounded-full text-xs font-semibold transition-all duration-300 ${
+                  category === cat
+                    ? "bg-gradient-to-r from-red-600 via-red-700 to-black !text-white shadow-lg shadow-red-600/25"
+                    : isLight
+                    ? "bg-white border border-slate-300 text-slate-700 hover:border-slate-400 hover:text-black"
                     : "bg-white/[0.04] border border-white/10 text-slate-300 hover:bg-white/[0.08] hover:text-white"
-                  }`}
+                }`}
               >
                 {cat}
               </button>
@@ -369,6 +426,7 @@ export default function ServicesPage() {
           </div>
         </div>
 
+        {/* SERVICE CARDS — ALWAYS DARK PHOTO BACKDROP + WHITE TEXT IN BOTH LIGHT & DARK THEMES */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 public-fade-up-1">
           {visible.map((item) => {
             const st = ACCENT_STYLES[item.accent];
@@ -379,37 +437,38 @@ export default function ServicesPage() {
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => e.key === "Enter" && setSelectedIndustry(item)}
-                className={`group cursor-pointer public-smooth-card relative rounded-2xl border overflow-hidden min-h-[210px] flex items-stretch shadow-lg ${st.border} ${st.glow} ${isLight ? "bg-white" : "bg-[#0a1122]"
-                  }`}
+                className={`keep-dark-surface group cursor-pointer public-smooth-card relative rounded-2xl border overflow-hidden min-h-[215px] flex items-stretch shadow-lg bg-[#081022] ${st.border} ${st.glow}`}
               >
-                <div
-                  className="absolute inset-0 bg-cover bg-center transition-transform duration-700 ease-out group-hover:scale-105"
-                  style={{ backgroundImage: `url(${item.image})` }}
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  className="absolute inset-0 h-full w-full object-cover object-right transition-transform duration-700 ease-out group-hover:scale-105"
                 />
                 <div
-                  className={`absolute inset-0 ${isLight
-                    ? "bg-gradient-to-r from-white via-white/94 to-white/25"
-                    : "bg-gradient-to-r from-[#081022] via-[#091228]/93 to-[#091228]/30"
-                    }`}
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(to right, rgba(7,13,29,0.97) 0%, rgba(9,18,40,0.90) 58%, rgba(9,18,40,0.28) 100%)",
+                  }}
                 />
 
-                <div className="relative z-10 p-5 flex flex-col justify-between w-[80%]">
+                <div className="relative z-10 p-5 flex flex-col justify-between w-[82%]">
                   <div>
                     <div className="flex items-center gap-2.5 mb-3">
                       <div className={`h-9 w-9 rounded-xl flex items-center justify-center shadow-md shrink-0 ${st.iconBg}`}>
                         {item.icon}
                       </div>
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
+                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider !text-slate-200" style={{ color: "#e2e8f0" }}>
                         {item.softwareProvided}
                       </span>
                     </div>
-                    <h3 className="text-base font-extrabold tracking-tight leading-snug">
+                    <h3 className="text-base font-extrabold tracking-tight leading-snug !text-white" style={{ color: "#ffffff" }}>
                       {item.title}
                     </h3>
-                    <div className={`text-[11px] font-semibold mt-0.5 mb-1.5 ${isLight ? "text-slate-700" : "text-slate-200"}`}>
+                    <div className="text-[11px] font-semibold mt-0.5 mb-1.5 !text-slate-100" style={{ color: "#f1f5f9" }}>
                       {item.tagline}
                     </div>
-                    <p className={`text-[11px] leading-relaxed line-clamp-2 ${isLight ? "text-slate-600" : "text-slate-300"}`}>
+                    <p className="text-[11px] leading-relaxed line-clamp-2 !text-slate-200" style={{ color: "#e2e8f0" }}>
                       {item.desc}
                     </p>
                   </div>
@@ -431,8 +490,7 @@ export default function ServicesPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-lg rounded-3xl border overflow-hidden shadow-2xl ${isLight ? "bg-white border-slate-200 text-black" : "bg-[#0d1424] border-white/15 text-white"
-              }`}
+            className="w-full max-w-lg rounded-3xl border overflow-hidden shadow-2xl bg-[#0d1424] border-white/15 text-white"
           >
             <div className="relative h-48 w-full bg-slate-900">
               <img
@@ -449,7 +507,7 @@ export default function ServicesPage() {
                 <X className="h-4 w-4" />
               </button>
               <div className="absolute bottom-4 left-5 right-5 text-white">
-                <div className="text-[10px] uppercase tracking-widest text-cyan-300 font-semibold mb-1">
+                <div className="text-[10px] uppercase tracking-widest text-red-400 font-semibold mb-1">
                   {selectedIndustry.category}
                 </div>
                 <h3 className="text-xl font-bold">{selectedIndustry.title}</h3>
@@ -457,10 +515,10 @@ export default function ServicesPage() {
             </div>
 
             <div className="p-6 space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs font-semibold text-cyan-400">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-600/10 border border-red-600/25 text-xs font-semibold text-red-500">
                 <Layers className="h-4 w-4" /> {selectedIndustry.softwareProvided}
               </div>
-              <p className={`text-sm leading-relaxed ${isLight ? "text-slate-600" : "text-slate-300"}`}>
+              <p className="text-sm leading-relaxed text-slate-300">
                 {selectedIndustry.desc}
               </p>
               <div>
@@ -471,8 +529,7 @@ export default function ServicesPage() {
                   {selectedIndustry.modules.map((m) => (
                     <span
                       key={m}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border ${isLight ? "bg-slate-50 border-slate-200 text-slate-700" : "bg-white/5 border-white/10 text-slate-200"
-                        }`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border bg-white/5 border-white/10 text-slate-200"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> {m}
                     </span>
@@ -483,14 +540,13 @@ export default function ServicesPage() {
               <div className="pt-3 flex items-center justify-end gap-3 border-t border-white/10">
                 <button
                   onClick={() => setSelectedIndustry(null)}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold ${isLight ? "text-slate-600 hover:bg-slate-100" : "text-slate-300 hover:bg-white/5"
-                    }`}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5"
                 >
                   Close
                 </button>
                 <Link
                   href="/contact"
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold transition hover:brightness-110"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 via-red-700 to-black text-white text-xs font-semibold transition hover:brightness-110"
                 >
                   Request Demo <ArrowRight className="h-3.5 w-3.5" />
                 </Link>

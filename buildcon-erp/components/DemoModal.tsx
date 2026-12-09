@@ -105,7 +105,7 @@ export default function DemoModal({ isOpen, onClose, theme }: DemoModalProps) {
         {!isLight && (
           <>
             <div className="absolute top-0 right-0 h-40 w-40 bg-blue-500/10 blur-[60px] rounded-full pointer-events-none" />
-            <div className="absolute bottom-0 left-0 h-40 w-40 bg-[#FF2E93]/5 blur-[60px] rounded-full pointer-events-none" />
+            <div className="absolute bottom-0 left-0 h-40 w-40 bg-gradient-to-r from-red-600 via-red-700 to-black/5 blur-[60px] rounded-full pointer-events-none" />
           </>
         )}
 

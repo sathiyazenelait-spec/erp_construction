@@ -75,7 +75,7 @@ export default function ContactModal({ isOpen, onClose, theme = "dark" }: Contac
             <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-cyan-400">
               Get In Touch • Direct To Super Admin
             </div>
-            <h2 className="text-lg font-extrabold tracking-tight">Contact Zenelait Infotech</h2>
+            <h2 className="text-lg font-extrabold tracking-tight">Contact Zenelait InfoTech</h2>
           </div>
           <button
             onClick={onClose}
@@ -90,10 +90,10 @@ export default function ContactModal({ isOpen, onClose, theme = "dark" }: Contac
           {/* Left: Company Details */}
           <div className={`md:col-span-5 p-5 rounded-2xl border space-y-4 ${isLight ? "bg-slate-50 border-slate-200" : "bg-[#080d18] border-white/10"}`}>
             <div>
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#FF2E93] uppercase tracking-wider mb-1">
+              <div className="inline-flex items-center gap-2 text-xs font-bold text-red-500 uppercase tracking-wider mb-1">
                 <Building2 className="h-4 w-4" /> Company Details
               </div>
-              <h3 className="text-base font-extrabold">Zenelait Infotech Private Limited</h3>
+              <h3 className="text-base font-extrabold">Zenelait InfoTech</h3>
               <p className={`text-xs mt-1 leading-relaxed ${isLight ? "text-slate-600" : "text-slate-400"}`}>
                 Enterprise Construction ERP, AI Engineering Suites &amp; Multi-Tenant Cloud Solutions.
               </p>
@@ -108,7 +108,7 @@ export default function ContactModal({ isOpen, onClose, theme = "dark" }: Contac
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
-                <Mail className="h-4 w-4 text-[#FF2E93] shrink-0 mt-0.5" />
+                <Mail className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-semibold">Email</div>
                   <a href="mailto:info@zenelaitinfotech.com" className="text-cyan-400 hover:underline">
@@ -232,7 +232,7 @@ export default function ContactModal({ isOpen, onClose, theme = "dark" }: Contac
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#FF4E6B] text-white font-bold flex items-center gap-2 hover:brightness-110 transition disabled:opacity-60"
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-red-600 via-red-700 to-black text-white font-bold flex items-center gap-2 hover:brightness-110 transition disabled:opacity-60"
               >
                 <Send className="h-3.5 w-3.5" />
                 {submitting ? "Sending..." : "Send Query to Super Admin"}

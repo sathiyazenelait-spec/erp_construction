@@ -920,7 +920,7 @@ export default function StrategicPlanning() {
                   <option value="bg-blue-500">Blue Theme</option>
                   <option value="bg-emerald-500">Green Theme</option>
                   <option value="bg-amber-500">Orange Theme</option>
-                  <option value="bg-pink-500">Pink Theme</option>
+                  <option value="bg-red-500">Pink Theme</option>
                 </select>
               </div>
               <div className="flex justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">

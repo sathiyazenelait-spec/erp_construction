@@ -57,7 +57,7 @@ export default function Home() {
     }
   };
   const [organizations, setOrganizations] = useState<Organization[]>([
-    { id: 1, name: "Zenelait Infotech", subscriptionTier: "Enterprise" },
+    { id: 1, name: "Zenelait InfoTech", subscriptionTier: "Enterprise" },
     { id: 2, name: "Zenelait ERP", subscriptionTier: "Premium" },
     { id: 3, name: "Global Builders Ltd", subscriptionTier: "Growth" },
     { id: 4, name: "Vender Structural", subscriptionTier: "Enterprise" }
@@ -244,7 +244,7 @@ export default function Home() {
               <ZenelaitHoverLogo
                 sizeClass="h-11 w-14"
                 hoverSizeClass="group-hover/brand:w-[240px] group-hover/brand:h-[54px] hover:w-[240px] hover:h-[54px]"
-                className="bg-gradient-to-br from-[#FF2E93] to-[#0A2540] shadow-lg shadow-pink-500/20"
+                className="bg-gradient-to-br from-red-600 to-[#0A2540] shadow-lg shadow-red-600/20"
                 alt="logo"
               />
               <div className="group-hover/brand:hidden">
@@ -252,18 +252,18 @@ export default function Home() {
                   className={`font-extrabold tracking-wide text-lg text-transparent bg-clip-text bg-gradient-to-r ${
                     theme === "light"
                       ? "from-red-600 via-red-700 to-black"
-                      : "from-white via-slate-200 to-[#FF2E93]"
+                      : "from-white via-slate-200 to-red-700"
                   }`}
                 >
-                  Zenelait Infotech
+                  Zenelait InfoTech
                 </div>
-                <div className="text-[9px] text-[#FF2E93] tracking-widest uppercase font-mono font-bold">
-                  Private Limited Corporations
+                <div className="text-[9px] text-red-500 tracking-widest uppercase font-mono font-bold">
+                  Enterprise Software & ERP
                 </div>
               </div>
             </div>
             <div className="hidden md:flex items-center gap-5">
-              <Link href="/" className="text-[#FF2E93] text-xs font-semibold tracking-wider uppercase transition">
+              <Link href="/" className="text-red-500 text-xs font-semibold tracking-wider uppercase transition">
                 Home
               </Link>
               <Link href="/products" className="text-slate-300 hover:text-white text-xs font-semibold tracking-wider uppercase transition">
@@ -291,14 +291,14 @@ export default function Home() {
                 {theme === "dark" ? (
                   <Sun className="h-3.5 w-3.5 text-yellow-400" />
                 ) : (
-                  <Moon className="h-3.5 w-3.5 text-[#FF2E93]" />
+                  <Moon className="h-3.5 w-3.5 text-red-500" />
                 )}
               </button>
 
               {!isUnlocked ? (
                 <button
                   onClick={() => setShowOtpModal(true)}
-                  className="relative group overflow-hidden px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-all duration-300 bg-gradient-to-r from-[#FF2E93] to-[#FF4E6B] shadow-lg shadow-pink-500/30 hover:shadow-[#FF2E93]/50 hover:scale-[1.03] active:scale-[0.98]"
+                  className="relative group overflow-hidden px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-all duration-300 bg-gradient-to-r from-red-600 via-red-700 to-black shadow-lg shadow-red-600/30 hover:shadow-[#dc2626]/50 hover:scale-[1.03] active:scale-[0.98]"
                 >
                   <span className="relative z-10 flex items-center gap-2">
                     Get Into <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
@@ -324,7 +324,7 @@ export default function Home() {
                 className="p-2 rounded-xl border border-white/10 bg-white/5 text-slate-300 hover:text-white transition"
                 aria-label="Toggle Theme"
               >
-                {theme === "dark" ? <Sun className="h-4 w-4 text-yellow-400" /> : <Moon className="h-4 w-4 text-[#FF2E93]" />}
+                {theme === "dark" ? <Sun className="h-4 w-4 text-yellow-400" /> : <Moon className="h-4 w-4 text-red-500" />}
               </button>
               <button
                 onClick={() => setMobileNavOpen((v) => !v)}
@@ -338,7 +338,7 @@ export default function Home() {
 
           {mobileNavOpen && (
             <div className={`md:hidden border-t px-6 py-4 space-y-3 ${theme === "light" ? "border-slate-200 bg-white text-black" : "border-white/10 bg-[#070b13] text-white"}`}>
-              <Link href="/" onClick={() => setMobileNavOpen(false)} className="block py-1.5 text-xs font-semibold tracking-wider uppercase text-[#FF2E93]">
+              <Link href="/" onClick={() => setMobileNavOpen(false)} className="block py-1.5 text-xs font-semibold tracking-wider uppercase text-red-500">
                 Home
               </Link>
               <Link href="/products" onClick={() => setMobileNavOpen(false)} className="block py-1.5 text-xs font-semibold tracking-wider uppercase">
@@ -362,7 +362,7 @@ export default function Home() {
                     setMobileNavOpen(false);
                     setShowOtpModal(true);
                   }}
-                  className="w-full py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-gradient-to-r from-[#FF2E93] to-[#FF4E6B] flex items-center justify-center gap-2"
+                  className="w-full py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-gradient-to-r from-red-600 via-red-700 to-black flex items-center justify-center gap-2"
                 >
                   Get Into <ArrowRight className="h-3 w-3" />
                 </button>
@@ -410,7 +410,7 @@ export default function Home() {
           <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative z-10">
             {/* Left Copy */}
             <div className="lg:col-span-7 text-center lg:text-left public-fade-up">
-              <div className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-bold text-[#FF2E93] mb-5 tracking-wider uppercase ${theme === "light" ? "bg-white border border-slate-200 shadow-sm" : "bg-white/5 border border-white/10"}`}>
+              <div className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-bold text-red-500 mb-5 tracking-wider uppercase ${theme === "light" ? "bg-white border border-slate-200 shadow-sm" : "bg-white/5 border border-white/10"}`}>
                 <Sparkles className="h-3.5 w-3.5" /> Zenelait Construction ERP • 24 Role Portals
               </div>
               <h1 className={`text-4xl sm:text-5xl xl:text-6xl font-extrabold tracking-tight mb-5 leading-[1.1] ${theme === "light" ? "text-black" : "text-white"}`}>
@@ -419,21 +419,21 @@ export default function Home() {
                   className={`text-transparent bg-clip-text bg-gradient-to-r drop-shadow-md ${
                     theme === "light"
                       ? "from-red-600 via-red-700 to-black"
-                      : "from-[#FF2E93] via-pink-200 to-cyan-300"
+                      : "from-red-600 via-red-200 to-cyan-300"
                   }`}
                 >
                   Groundbreak to Handover
                 </span>
               </h1>
               <p className={`text-sm sm:text-base mb-8 max-w-2xl mx-auto lg:mx-0 leading-relaxed ${theme === "light" ? "!text-slate-700 font-medium" : "text-slate-300"}`}>
-                Unify BoQ &amp; rate analysis, Daily Site Reports (DSR), 7/14/28-day concrete cube strength tests,
-                3-way PO–GRN–Invoice matching, subcontractor progress claims, and AI 3D architectural blueprints on one multi-tenant MySQL platform.
+                Unify project budgets, daily site progress reports, material quality checks, supplier billing approvals,
+                contractor progress claims, and 3D architectural previews in one connected construction platform.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-3.5 justify-center lg:justify-start items-center">
                 <button
                   onClick={() => setShowOtpModal(true)}
-                  className="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-[#FF2E93] to-[#FF4E6B] rounded-xl text-xs sm:text-sm font-bold tracking-widest uppercase text-white transition-all duration-300 hover:scale-[1.03] shadow-xl shadow-[#FF2E93]/25 hover:shadow-[#FF2E93]/40 active:scale-[0.98]"
+                  className="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-red-600 via-red-700 to-black rounded-xl text-xs sm:text-sm font-bold tracking-widest uppercase text-white transition-all duration-300 hover:scale-[1.03] shadow-xl shadow-red-600/30 hover:shadow-red-600/50 active:scale-[0.98] border border-red-500/40"
                 >
                   Get Into Portal
                 </button>
@@ -479,7 +479,7 @@ export default function Home() {
         <section className="border-y border-white/5 bg-slate-950/40 py-10">
           <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             <div>
-              <div className="text-3xl font-extrabold text-[#FF2E93] mb-1">24+</div>
+              <div className="text-3xl font-extrabold text-red-500 mb-1">24+</div>
               <div className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Dedicated Role Portals</div>
             </div>
             <div>
@@ -487,7 +487,7 @@ export default function Home() {
               <div className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Active Sites Tracked</div>
             </div>
             <div>
-              <div className="text-3xl font-extrabold text-[#FF2E93] mb-1">15,000+</div>
+              <div className="text-3xl font-extrabold text-red-500 mb-1">15,000+</div>
               <div className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Muster &amp; Crew Logs</div>
             </div>
             <div>
@@ -538,14 +538,14 @@ export default function Home() {
       {!isUnlocked && (
         <section id="about" className="py-24 max-w-5xl mx-auto px-6 scroll-mt-20">
           <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold mb-4 tracking-tight">About Zenelait Infotech</h2>
+            <h2 className="text-3xl font-bold mb-4 tracking-tight">About Zenelait InfoTech</h2>
             <p className="text-slate-400 max-w-xl mx-auto text-sm leading-relaxed">
               A leader in designing premium, enterprise-grade cloud software specialized in complex construction site execution, tracking raw material workflows, planning budgets, and managing multi-tenant operations.
             </p>
           </div>
           <div className="grid md:grid-cols-3 gap-8">
             <div className="p-6 rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 transition">
-              <ShieldCheck className="h-8 w-8 text-[#FF2E93] mb-4" />
+              <ShieldCheck className="h-8 w-8 text-red-500 mb-4" />
               <h3 className="text-lg font-bold mb-2">Premium Security</h3>
               <p className="text-slate-400 text-xs leading-relaxed">
                 Equipped with role-based JWT authentications, enterprise encryption, and dynamic, time-based OTP protection layers.
@@ -574,23 +574,23 @@ export default function Home() {
             rel="noopener noreferrer"
             className={`mt-10 group block p-6 md:p-8 rounded-2xl border transition-all duration-300 shadow-lg ${
               theme === "light"
-                ? "bg-white border-slate-200 hover:border-[#FF2E93]/60 shadow-slate-200/70"
-                : "bg-gradient-to-r from-[#FF2E93]/10 via-slate-900/80 to-[#00E5FF]/10 border-white/10 hover:border-[#FF2E93]/50 shadow-black/20"
+                ? "bg-white border-slate-200 hover:border-red-600/60 shadow-slate-200/70"
+                : "bg-gradient-to-r from-red-600/10 via-slate-900/80 to-[#00E5FF]/10 border-white/10 hover:border-red-600/50 shadow-black/20"
             }`}
           >
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
               <div className="space-y-2">
-                <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-[#FF2E93]">
-                  <Building2 className="h-4 w-4" /> Zenelait Infotech Private Limited
+                <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-red-500">
+                  <Building2 className="h-4 w-4" /> Zenelait InfoTech
                 </div>
                 <h3 className={`text-xl font-bold ${theme === "light" ? "!text-black" : "text-white"}`}>
                   Enterprise Cloud & AI Software Engineering — Chennai, India
                 </h3>
                 <p className={`text-xs max-w-2xl leading-relaxed ${theme === "light" ? "!text-slate-800" : "text-slate-300"}`}>
-                  Zenelait Infotech builds full-stack enterprise SaaS platforms including Construction ERP, AI CRM, HRMS, LMS, and Smart Transit portals tailored for high-growth organizations.
+                  Zenelait InfoTech builds full-stack enterprise SaaS platforms including Construction ERP, AI CRM, HRMS, LMS, and Smart Transit portals tailored for high-growth organizations.
                 </p>
               </div>
-              <span className="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#FF4E6B] !text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-pink-500/25 group-hover:scale-[1.03] transition-transform">
+              <span className="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-red-600 via-red-700 to-black !text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-red-600/25 group-hover:scale-[1.03] transition-transform">
                 Visit Zenelait Website <ExternalLink className="h-3.5 w-3.5 !text-white" />
               </span>
             </div>
@@ -603,7 +603,7 @@ export default function Home() {
         <section id="products" className="py-20 border-t border-white/5 bg-slate-950/50 px-6 scroll-mt-20">
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-12">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FF2E93]/10 border border-[#FF2E93]/20 text-xs font-semibold text-[#FF2E93] mb-3 tracking-wide">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-red-600 via-red-700 to-black border border-red-600/30 text-xs font-semibold !text-white mb-3 tracking-wide shadow-sm">
                 Zenelait Ecosystem
               </div>
               <h2 className="text-3xl font-bold mb-3 tracking-tight">Our Products</h2>
@@ -618,21 +618,21 @@ export default function Home() {
                 href="https://lms-project-1-oscu.onrender.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-[#FF2E93]/50 hover:bg-white/10 transition-all duration-300 flex flex-col justify-between hover:-translate-y-1 shadow-lg shadow-black/20"
+                className="group p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-red-600/50 hover:bg-white/10 transition-all duration-300 flex flex-col justify-between hover:-translate-y-1 shadow-lg shadow-black/20"
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-[#FF2E93] to-[#FF4E6B] flex items-center justify-center shadow-lg shadow-pink-500/25">
+                    <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-red-600 via-red-700 to-black flex items-center justify-center shadow-lg shadow-red-600/25">
                       <GraduationCap className="h-6 w-6 text-white" />
                     </div>
-                    <ExternalLink className="h-4 w-4 text-slate-400 group-hover:text-[#FF2E93] transition" />
+                    <ExternalLink className="h-4 w-4 text-slate-400 group-hover:text-red-500 transition" />
                   </div>
                   <h3 className="text-lg font-bold text-white mb-1.5">LMS</h3>
                   <p className="text-xs text-slate-400 leading-relaxed">
                     Learning Management System for courses, assessments, and training workflows.
                   </p>
                 </div>
-                <span className="mt-5 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#FF2E93] group-hover:translate-x-1 transition-transform">
+                <span className="mt-5 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-500 group-hover:translate-x-1 transition-transform">
                   Launch LMS <ArrowRight className="h-3 w-3" />
                 </span>
               </a>
@@ -718,7 +718,7 @@ export default function Home() {
         <section id="industries" className="py-20 border-t border-white/5 px-6 scroll-mt-20">
           <div className="max-w-6xl mx-auto">
             <div className="text-center mb-12">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FF2E93]/10 border border-[#FF2E93]/20 text-[10px] font-bold text-[#FF2E93] uppercase tracking-widest mb-3">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-red-600 via-red-700 to-black border border-red-600/30 text-[10px] font-bold !text-white uppercase tracking-widest mb-3 shadow-sm">
                 Industries We Serve
               </div>
               <h2 className="text-3xl font-bold tracking-tight">Built for Every Construction Vertical</h2>
@@ -729,7 +729,7 @@ export default function Home() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {[
-                { title: "Real Estate & High-Rise Developers", desc: "End-to-end RERA milestones, unit sales CRM, client portals, and snagging workflows.", icon: <Building2 className="h-5 w-5 text-pink-400" /> },
+                { title: "Real Estate & High-Rise Developers", desc: "End-to-end RERA milestones, unit sales CRM, client portals, and snagging workflows.", icon: <Building2 className="h-5 w-5 text-red-400" /> },
                 { title: "Infrastructure & Civil EPC", desc: "Multi-site Gantt tracking, predictive delay alerts, BoQ reconciliation, and CapEx control.", icon: <Landmark className="h-5 w-5 text-blue-400" /> },
                 { title: "Commercial & Industrial Contractors", desc: "Daily Site Reports (DSR), concrete cube QA/QC logs, and equipment fleet monitoring.", icon: <Wrench className="h-5 w-5 text-emerald-400" /> },
                 { title: "MEP & Trade Subcontractors", desc: "Dedicated subcontractor portal for crew headcount, scope progress, and certified claims.", icon: <Users className="h-5 w-5 text-amber-400" /> },
@@ -740,8 +740,8 @@ export default function Home() {
                   key={ind.title}
                   className={`rounded-2xl p-6 border transition-all duration-300 hover:-translate-y-1 ${
                     theme === "light"
-                      ? "bg-white border-slate-200 shadow-sm hover:border-[#FF2E93]/40"
-                      : "bg-[#0d1424]/80 border-white/10 hover:border-[#FF2E93]/40"
+                      ? "bg-white border-slate-200 shadow-sm hover:border-red-600/40"
+                      : "bg-[#0d1424]/80 border-white/10 hover:border-red-600/40"
                   }`}
                 >
                   <div className="h-10 w-10 rounded-xl bg-white/5 border border-white/10 grid place-items-center mb-4">
@@ -807,7 +807,7 @@ export default function Home() {
             }`}>
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div className="lg:col-span-5 space-y-3">
-                  <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#FF2E93]">
+                  <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-red-500">
                     WHY CHOOSE ZENELAIT ERP?
                   </div>
                   <h2 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${theme === "light" ? "text-black" : "text-white"}`}>
@@ -822,7 +822,7 @@ export default function Home() {
                   {[
                     { metric: "99%", label: "BoQ & Billing Accuracy", color: "text-emerald-400" },
                     { metric: "98%", label: "On-Time Site Reporting", color: "text-cyan-400" },
-                    { metric: "24+", label: "Dedicated Role Portals", color: "text-[#FF2E93]" },
+                    { metric: "24+", label: "Dedicated Role Portals", color: "text-red-500" },
                     { metric: "4.98★", label: "Enterprise Client Rating", color: "text-amber-400" },
                   ].map((m) => (
                     <div
@@ -881,7 +881,7 @@ export default function Home() {
                 theme === "light" ? "bg-white border-slate-200" : "bg-[#0d1424]/75 border-white/10"
               }`}>
                 <div>
-                  <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#FF2E93] mb-2">
+                  <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-red-500 mb-2">
                     TRUSTED BY INDUSTRY LEADERS
                   </div>
                   <h3 className={`text-xl font-bold mb-3 ${theme === "light" ? "text-black" : "text-white"}`}>
@@ -894,7 +894,7 @@ export default function Home() {
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <button
                     onClick={() => setShowDemoModal(true)}
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#FF4E6B] text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-pink-500/20 hover:brightness-110 transition"
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 via-red-700 to-black text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-red-600/20 hover:brightness-110 transition"
                   >
                     Schedule Live Walkthrough
                   </button>
@@ -943,7 +943,7 @@ export default function Home() {
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 border text-[10px] uppercase font-bold tracking-wider rounded-xl transition duration-300 active:scale-95 shadow-md ${
                     theme === "light"
                       ? "border-slate-300 bg-white hover:bg-slate-100 !text-slate-900 shadow-slate-200/60"
-                      : "border-white/10 hover:border-[#FF2E93]/40 bg-white/5 hover:bg-[#FF2E93]/15 text-slate-300 hover:text-white shadow-black/10"
+                      : "border-white/10 hover:border-red-600/40 bg-white/5 hover:bg-gradient-to-r from-red-600 via-red-700 to-black/15 text-slate-300 hover:text-white shadow-black/10"
                   }`}
                 >
                   ← Back to Organization Login (Logout Org)
@@ -1039,17 +1039,17 @@ export default function Home() {
             className={`relative w-full max-w-md border-2 rounded-3xl p-8 shadow-2xl overflow-hidden transition-colors ${
               theme === "light"
                 ? "bg-white border-red-500/40 shadow-slate-300/60 text-slate-900"
-                : "bg-gradient-to-br from-[#0A2540]/95 via-[#0c1b30]/98 to-[#130E20]/95 border-[#FF2E93]/70 shadow-[#FF2E93]/20 text-white"
+                : "bg-gradient-to-br from-[#0A2540]/95 via-[#0c1b30]/98 to-[#130E20]/95 border-red-600/70 shadow-[#dc2626]/20 text-white"
             }`}
           >
             {/* Ambient Background Glows */}
-            <div className="absolute top-0 right-0 h-40 w-40 bg-[#FF2E93]/10 blur-[60px] rounded-full pointer-events-none" />
+            <div className="absolute top-0 right-0 h-40 w-40 bg-gradient-to-r from-red-600 via-red-700 to-black/10 blur-[60px] rounded-full pointer-events-none" />
             <div className="absolute bottom-0 left-0 h-40 w-40 bg-blue-600/10 blur-[60px] rounded-full pointer-events-none" />
 
             <div className="flex justify-between items-center mb-5 relative z-10">
               <h3
                 className={`text-xl font-extrabold tracking-tight flex items-center gap-2.5 ${
-                  theme === "light" ? "!text-red-600" : "text-[#FF2E93]"
+                  theme === "light" ? "!text-red-600" : "text-red-500"
                 }`}
               >
                 <KeyRound className={`h-5 w-5 ${theme === "light" ? "text-red-600" : "text-white"}`} /> Get Into Portal
@@ -1079,7 +1079,7 @@ export default function Home() {
               <div>
                 <label
                   className={`text-[10px] font-bold uppercase tracking-wider block mb-1.5 ${
-                    theme === "light" ? "!text-red-700" : "text-[#FF2E93]"
+                    theme === "light" ? "!text-red-700" : "text-red-500"
                   }`}
                 >
                   Organization Name
@@ -1093,7 +1093,7 @@ export default function Home() {
                     className={`w-full border rounded-xl pl-10 pr-4 py-2.5 text-xs focus:outline-none focus:ring-2 ${
                       theme === "light"
                         ? "bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400 focus:ring-red-500"
-                        : "bg-[#071321] border-blue-900/40 text-white focus:ring-[#FF2E93]"
+                        : "bg-[#071321] border-blue-900/40 text-white focus:ring-[#dc2626]"
                     }`}
                     value={selectedOrg}
                     onChange={(e) => {
@@ -1120,7 +1120,7 @@ export default function Home() {
                             className={`px-4 py-2.5 text-xs cursor-pointer transition-colors duration-200 text-left ${
                               theme === "light"
                                 ? "text-slate-800 hover:bg-red-50 hover:text-red-700"
-                                : "text-slate-200 hover:bg-[#FF2E93]/20 hover:text-white"
+                                : "text-slate-200 hover:bg-gradient-to-r from-red-600 via-red-700 to-black/20 hover:text-white"
                             }`}
                             onMouseDown={() => {
                               setSelectedOrg(org.name);
@@ -1150,7 +1150,7 @@ export default function Home() {
                     className={`w-full border rounded-xl pl-10 pr-4 py-2.5 text-xs focus:outline-none focus:ring-2 ${
                       theme === "light"
                         ? "bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400 focus:ring-red-500"
-                        : "bg-[#071321] border-blue-900/40 text-white focus:ring-[#FF2E93]"
+                        : "bg-[#071321] border-blue-900/40 text-white focus:ring-[#dc2626]"
                     }`}
                     value={orgUsername}
                     onChange={(e) => {
@@ -1174,7 +1174,7 @@ export default function Home() {
                     className={`w-full border rounded-xl pl-10 pr-4 py-2.5 text-xs focus:outline-none focus:ring-2 ${
                       theme === "light"
                         ? "bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400 focus:ring-red-500"
-                        : "bg-[#071321] border-blue-900/40 text-white focus:ring-[#FF2E93]"
+                        : "bg-[#071321] border-blue-900/40 text-white focus:ring-[#dc2626]"
                     }`}
                     value={orgPassword}
                     onChange={(e) => {
@@ -1203,7 +1203,7 @@ export default function Home() {
                 className={`w-full py-3 font-bold text-xs uppercase tracking-widest rounded-xl transition duration-300 hover:brightness-110 active:scale-[0.98] shadow-md text-white ${
                   theme === "light"
                     ? "bg-gradient-to-r from-red-600 to-black shadow-red-600/20"
-                    : "bg-gradient-to-r from-[#FF2E93] to-[#FF4E6B] shadow-pink-600/20"
+                    : "bg-gradient-to-r from-red-600 via-red-700 to-black shadow-red-600/25"
                 }`}
               >
                 Verify & Enter Portals
@@ -1220,7 +1220,7 @@ export default function Home() {
             >
               <div
                 className={`font-bold uppercase tracking-wider text-[10px] flex items-center gap-1.5 ${
-                  theme === "light" ? "!text-red-600" : "text-[#FF2E93]"
+                  theme === "light" ? "!text-red-600" : "text-red-500"
                 }`}
               >
                 <Info className="h-3.5 w-3.5" /> Credentials Guide
@@ -1236,8 +1236,8 @@ export default function Home() {
               </div>
               <div className={`border-t pt-1.5 text-[10px] italic ${theme === "light" ? "border-slate-200 !text-slate-600" : "border-blue-900/20 text-slate-500"}`}>
                 Example ("Vender Structural"):{" "}
-                <span className={theme === "light" ? "!text-red-600 font-semibold" : "text-pink-400"}>venderstructural&0123</span> /{" "}
-                <span className={theme === "light" ? "!text-red-600 font-semibold" : "text-pink-400"}>vender@123</span>
+                <span className={theme === "light" ? "!text-red-600 font-semibold" : "text-red-400"}>venderstructural&0123</span> /{" "}
+                <span className={theme === "light" ? "!text-red-600 font-semibold" : "text-red-400"}>vender@123</span>
               </div>
             </div>
 
@@ -1258,15 +1258,15 @@ export default function Home() {
                   <ZenelaitHoverLogo
                     sizeClass="h-11 w-14"
                     hoverSizeClass="group-hover/brand:w-[240px] group-hover/brand:h-[54px] hover:w-[240px] hover:h-[54px]"
-                    className="bg-gradient-to-br from-[#FF2E93] to-[#0A2540] shadow-lg shadow-pink-500/20"
+                    className="bg-gradient-to-br from-red-600 to-[#0A2540] shadow-lg shadow-red-600/20"
                     alt="logo"
                   />
                   <div className="group-hover/brand:hidden">
                     <div className={`font-extrabold tracking-wide text-base ${theme === "light" ? "!text-black" : "text-white"}`}>
-                      Zenelait Infotech
+                      Zenelait InfoTech
                     </div>
-                    <div className="text-[8px] text-[#FF2E93] tracking-widest uppercase font-mono font-bold">
-                      Private Limited Corporations
+                    <div className="text-[8px] text-red-500 tracking-widest uppercase font-mono font-bold">
+                      Enterprise Software & ERP
                     </div>
                   </div>
                 </div>
@@ -1331,7 +1331,7 @@ export default function Home() {
                   </li>
                   <li>
                     <span className="text-slate-400 font-semibold">Email:</span>{" "}
-                    <a href="mailto:info@zenelaitinfotech.com" className="hover:text-[#FF2E93] transition">
+                    <a href="mailto:info@zenelaitinfotech.com" className="hover:text-red-500 transition">
                       info@zenelaitinfotech.com
                     </a>
                   </li>
@@ -1341,7 +1341,7 @@ export default function Home() {
                       href="https://zenelaitinfotech.com/"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#FF2E93] hover:underline font-semibold inline-flex items-center gap-1"
+                      className="text-red-500 hover:underline font-semibold inline-flex items-center gap-1"
                     >
                       zenelaitinfotech.com <ExternalLink className="h-3 w-3" />
                     </a>
@@ -1370,21 +1370,21 @@ export default function Home() {
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ color: theme === "light" ? "#ffffff" : "#000000" }}
-                  className="group/brand font-bold hover:text-[#FF2E93] transition inline-flex items-center gap-2"
+                  className="group/brand font-bold hover:text-red-500 transition inline-flex items-center gap-2"
                 >
                   <ZenelaitHoverLogo
                     sizeClass="h-6 w-8"
                     hoverSizeClass="group-hover/brand:w-[220px] group-hover/brand:h-[38px] hover:w-[220px] hover:h-[38px]"
                     className="border border-white/10 shadow-sm"
-                    alt="Zenelait Infotech logo"
+                    alt="Zenelait InfoTech logo"
                   />
-                  <span style={{ color: theme === "light" ? "#ffffff" : "#000000" }} className="group-hover/brand:hidden">Zenelait Infotech</span>
+                  <span style={{ color: theme === "light" ? "#ffffff" : "#000000" }} className="group-hover/brand:hidden">Zenelait InfoTech</span>
                   <ExternalLink className="h-3 w-3 group-hover/brand:hidden" />
                 </a>
               </div>
               <div className="text-center md:text-right">
                 <p className={theme === "light" ? "!text-slate-200" : "!text-slate-900 font-medium"}>
-                  © 2026 Zenelait Infotech. All rights reserved.
+                  © 2026 Zenelait InfoTech. All rights reserved.
                 </p>
                 <p className={`text-[10px] mt-1 ${theme === "light" ? "!text-slate-400" : "!text-slate-600"}`}>
                   Secure Enterprise Portal Platform — Integrated ERP & Intelligent AI Systems

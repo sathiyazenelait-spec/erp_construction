@@ -8,7 +8,7 @@ const quickReports = [
   { title: "Project Performance", desc: "Timeline, progress & budgets summary", format: "PDF", color: "from-emerald-500 to-emerald-600" },
   { title: "Cash Flow Report", desc: "Detailed cash forecast & inflow logs", format: "XLSX", color: "from-violet-500 to-violet-600" },
   { title: "Sales Report", desc: "Leads funnel, performance & targets", format: "PDF", color: "from-amber-500 to-amber-600" },
-  { title: "Workforce Analytics", desc: "Productivity, attrition & headcount logs", format: "PDF", color: "from-pink-500 to-pink-600" },
+  { title: "Workforce Analytics", desc: "Productivity, attrition & headcount logs", format: "PDF", color: "from-red-500 to-red-600" },
   { title: "Safety Report", desc: "Compliance score, audits & incident log", format: "XLSX", color: "from-teal-500 to-teal-600" },
 ];
 

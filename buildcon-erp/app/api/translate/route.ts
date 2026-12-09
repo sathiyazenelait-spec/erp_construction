@@ -51,7 +51,7 @@ const SKIP_EXACT = new Set([
   "BuildWell Constructions Ltd",
   "BuildWell",
   "Vender Structural",
-  "Zenelait Infotech",
+  "Zenelait InfoTech",
   "Zenelait ERP",
   "BuildCon Constructions",
   "Global Builders Ltd",

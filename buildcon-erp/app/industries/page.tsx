@@ -30,7 +30,7 @@ export default function IndustriesPage() {
       title: "Real Estate & High-Rise Developers",
       desc: "End-to-end RERA milestones, unit sales CRM, agreement payment schedules, live site photo streams, and client snagging portals.",
       roles: ["Chairman", "Sales Executive", "Client Portal", "Finance Director"],
-      icon: <Building2 className="h-6 w-6 text-pink-400" />,
+      icon: <Building2 className="h-6 w-6 text-red-400" />,
     },
     {
       title: "Infrastructure & Civil EPC",
@@ -69,7 +69,7 @@ export default function IndustriesPage() {
       <PublicNavbar theme={theme} onToggleTheme={toggleTheme} />
 
       <section className="max-w-6xl mx-auto px-6 pt-14 pb-20">
-        <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#FF2E93] mb-2">
+        <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-red-500 mb-2">
           Industries We Serve
         </div>
         <div className="public-fade-up">
@@ -85,7 +85,7 @@ export default function IndustriesPage() {
           {industries.map((ind) => (
             <div
               key={ind.title}
-              className={`public-smooth-card rounded-2xl p-6 border flex flex-col justify-between hover:border-[#FF2E93]/40 ${
+              className={`public-smooth-card rounded-2xl p-6 border flex flex-col justify-between hover:border-red-600/40 ${
                 isLight ? "bg-white border-slate-200 shadow-sm hover:shadow-md" : "bg-[#0d1424] border-white/10"
               }`}
             >
@@ -112,7 +112,7 @@ export default function IndustriesPage() {
         <div className="mt-12 flex justify-center">
           <Link
             href="/contact"
-            className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#FF2E93] to-[#FF4E6B] text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 hover:brightness-110 transition"
+            className="px-6 py-3 rounded-xl bg-gradient-to-r from-red-600 via-red-700 to-black text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 hover:brightness-110 transition"
           >
             Request Industry Walkthrough <ArrowRight className="h-4 w-4" />
           </Link>

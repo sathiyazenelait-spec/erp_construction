@@ -43,6 +43,7 @@ export default function WorkforceAnalysis() {
   const [workforceOverview, setWorkforceOverview] = useState<any>(null);
 
   const [attendanceRecords, setAttendanceRecords] = useState<any[]>([]);
+  const [orgIdState, setOrgIdState] = useState<number>(1);
   const [selectedDate, setSelectedDate] = useState(() => {
     const d = new Date();
     const offset = d.getTimezoneOffset();
@@ -89,6 +90,7 @@ export default function WorkforceAnalysis() {
         console.error(e);
       }
     }
+    setOrgIdState(orgId);
 
     const headers: Record<string, string> = {};
     if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -200,11 +202,23 @@ export default function WorkforceAnalysis() {
     setShowManagerModal(false);
   };
 
-  // Safe metrics resolution
-  const totalEmployees = workforceOverview?.totalWorkforce ?? 0;
-  const staffPayroll = workforceOverview?.staffHeadcount ?? 0;
+  // Safe metrics resolution (100% dynamic for non-default organizations)
+  const isDefaultOrg = orgIdState === 1;
+  const totalEmployees = workforceOverview?.totalWorkforce ?? employees.length;
+  const staffPayroll = workforceOverview?.staffHeadcount ?? employees.length;
   const siteWorkers = workforceOverview?.siteWorkers ?? 0;
-  const capacityPct = siteWorkers > 0 ? ((siteWorkers / 460) * 100).toFixed(1) : "0.0";
+  const labourCapacity = isDefaultOrg ? 460 : siteWorkers;
+  const capacityPct = labourCapacity > 0 ? ((siteWorkers / labourCapacity) * 100).toFixed(1) : "0.0";
+  const attritionDisplay = isDefaultOrg ? "3.2%" : "0.0%";
+  const attritionSub = isDefaultOrg ? "↓ 0.3% vs last quarter" : "No attrition data";
+  const productivityScoreNum = isDefaultOrg
+    ? 89
+    : depts.length > 0
+      ? Math.round(depts.reduce((sum, d) => sum + (d.score || 0), 0) / depts.length)
+      : 0;
+  const productivitySub = isDefaultOrg ? "↑ 1.5% vs target" : (depts.length > 0 ? "From active departments" : "Awaiting site logs");
+  const trainingHoursDisplay = isDefaultOrg ? "1,250" : "0";
+  const trainingCoursesSub = isDefaultOrg ? "15 courses active" : "0 courses active";
 
   const getEmployeeDistribution = () => {
     const hc: Array<{ group: string; count: number }> = workforceOverview?.headcountData || [];
@@ -237,72 +251,100 @@ export default function WorkforceAnalysis() {
         category: "PAYROLL & ROSTER AUDIT",
         statValue: `${totalEmployees} Employees`,
         description: `Verified headcount census across all corporate business units, regional branch desks, and active site engineering operations. ${staffPayroll} corporate staff members registered under direct organization payroll.`,
-        items: [
+        items: isDefaultOrg ? [
           { site: "Commercial Plazas Phase 3 & 5", roleGroup: "Project Engineers & QS", deployed: "18 Staff", capacityRate: "100%", productivity: "94%", status: "On-Site Active" },
           { site: "Skyline Commercial Pinnacle", roleGroup: "Senior Engineering & QA/QC", deployed: "14 Staff", capacityRate: "98%", productivity: "96%", status: "On-Site Active" },
           { site: "Greenfield Eco-Residences", roleGroup: "Site Supervisors & M&E", deployed: "12 Staff", capacityRate: "85%", productivity: "88%", status: "Shift Roster" },
           { site: "Oceanic Smart Tech Park", roleGroup: "Safety & Planning Officers", deployed: "16 Staff", capacityRate: "90%", productivity: "91%", status: "On-Site Active" },
           { site: "Headquarters & Regional Office", roleGroup: "Executive & Administrative", deployed: "22 Staff", capacityRate: "100%", productivity: "95%", status: "Direct Payroll" },
-        ]
+        ] : employees.map((emp) => ({
+          site: emp.dept,
+          roleGroup: emp.role,
+          deployed: emp.name,
+          capacityRate: "100%",
+          productivity: "Active",
+          status: emp.status,
+        }))
       });
     } else if (kpiType === "LABOUR") {
       setDetailModal({
         isOpen: true,
         title: "Subcontractor Labour Strength Breakdown",
-        subtitle: `${siteWorkers} / 460 Active Workers (${capacityPct}% Capacity Utilized)`,
+        subtitle: `${siteWorkers} / ${labourCapacity} Active Workers (${capacityPct}% Capacity Utilized)`,
         category: "SUBCONTRACTOR SITE DEPLOYMENT",
-        statValue: `${siteWorkers} / 460`,
+        statValue: `${siteWorkers} / ${labourCapacity}`,
         description: "Real-time biometric and daily muster roll verification of trade subcontractor labour across active commercial, residential, and infrastructure sites.",
-        items: [
+        items: isDefaultOrg ? [
           { site: "Commercial Plazas Phase 3 & 5", roleGroup: "Masons, Bar Benders, Carpenters", deployed: "128 Workers", capacityRate: "94%", productivity: "92%", status: "Full Shift Deployed" },
           { site: "Skyline Commercial Pinnacle", roleGroup: "Concreting & Crane Riggers", deployed: "115 Workers", capacityRate: "96%", productivity: "95%", status: "Day Shift Active" },
           { site: "Greenfield Eco-Residences", roleGroup: "Finishing & Electrical Trades", deployed: "82 Workers", capacityRate: "78%", productivity: "84%", status: "Buffer Shortage (-18)" },
           { site: "Oceanic Smart Tech Park", roleGroup: "Excavation & Shoring Gangs", deployed: "95 Workers", capacityRate: "88%", productivity: "87%", status: "Rotational Muster" },
-        ]
+        ] : attendanceRecords.map((rec: any) => ({
+          site: rec.projectName || "Site Operations",
+          roleGroup: rec.trade || rec.contractorName || "Site Labour",
+          deployed: `${rec.presentCount ?? rec.workersCount ?? 0} Workers`,
+          capacityRate: "100%",
+          productivity: "Logged",
+          status: rec.status || "Active",
+        }))
       });
     } else if (kpiType === "ATTRITION") {
       setDetailModal({
         isOpen: true,
         title: "Workforce Retention & Attrition Diagnostic",
-        subtitle: "3.2% Quarterly Attrition Rate (↓ 0.3% vs Last Quarter)",
+        subtitle: `${attritionDisplay} Quarterly Attrition Rate (${attritionSub})`,
         category: "HR RETENTION BENCHMARK",
-        statValue: "3.2%",
+        statValue: attritionDisplay,
         description: "Quarterly talent attrition evaluation across technical, supervisory, and management roles against the industry construction benchmark standard (8.5%).",
-        items: [
+        items: isDefaultOrg ? [
           { site: "All Active Sites", roleGroup: "Senior Project Engineers", deployed: "41 Personnel", capacityRate: "97.5% Retained", productivity: "94%", status: "Stable Retention" },
           { site: "Site Supervision Cadre", roleGroup: "Foremen & Field Supervisors", deployed: "31 Personnel", capacityRate: "96.8% Retained", productivity: "91%", status: "Low Turnover" },
           { site: "Procurement & Commercial", roleGroup: "Quantity Surveyors & Buyers", deployed: "18 Personnel", capacityRate: "98.0% Retained", productivity: "89%", status: "Annual Incentive Active" },
-        ]
+        ] : depts.map((d) => ({
+          site: d.dept,
+          roleGroup: `Manager: ${d.manager}`,
+          deployed: `${d.headcount || 1} Personnel`,
+          capacityRate: "100% Retained",
+          productivity: `${d.score}%`,
+          status: "Stable Retention",
+        }))
       });
     } else if (kpiType === "PRODUCTIVITY") {
       setDetailModal({
         isOpen: true,
         title: "Workforce Productivity & Output Score",
-        subtitle: "89% Composite Efficiency (↑ 1.5% vs Target)",
+        subtitle: `${productivityScoreNum}% Composite Efficiency (${productivitySub})`,
         category: "SITE TIME-MOTION TELEMETRY",
-        statValue: "89%",
+        statValue: `${productivityScoreNum}%`,
         description: "Calculated from completed work authorizations, cubic meter concrete pours, and structural rebar tonnage output normalized per man-hour.",
-        items: [
+        items: isDefaultOrg ? [
           { site: "Commercial Plazas Phase 3 & 5", roleGroup: "Structural Concrete Team", deployed: "92% Score", capacityRate: "+3.2% vs Plan", productivity: "94%", status: "Ahead of Schedule" },
           { site: "Skyline Commercial Pinnacle", roleGroup: "Facade & Glazing Crews", deployed: "94% Score", capacityRate: "+4.1% vs Plan", productivity: "96%", status: "Zero Rework Pass" },
           { site: "Greenfield Eco-Residences", roleGroup: "Blockwork & Plastering", deployed: "81% Score", capacityRate: "-2.5% vs Plan", productivity: "84%", status: "Target Alignment" },
           { site: "Oceanic Smart Tech Park", roleGroup: "Deep Foundation Piling", deployed: "89% Score", capacityRate: "On Target", productivity: "89%", status: "Standard Output" },
-        ]
+        ] : depts.map((d) => ({
+          site: d.dept,
+          roleGroup: `Manager: ${d.manager}`,
+          deployed: `${d.headcount || 1} Staff`,
+          capacityRate: "MySQL Live",
+          productivity: `${d.score}%`,
+          status: "Active Department",
+        }))
       });
     } else {
       setDetailModal({
         isOpen: true,
         title: "Corporate & Safety Training Tracker",
-        subtitle: "1,250 Training Hours Completed YTD Across 15 Courses",
+        subtitle: `${trainingHoursDisplay} Training Hours Completed YTD (${trainingCoursesSub})`,
         category: "COMPLIANCE & SKILL CERTIFICATION",
-        statValue: "1,250 Hours",
+        statValue: `${trainingHoursDisplay} Hours`,
         description: "Mandatory IS safety certifications, scaffolding erection standards, high-altitude hazard drills, and ERP workflow orientation records.",
-        items: [
+        items: isDefaultOrg ? [
           { site: "Enterprise Safety Academy", roleGroup: "OSHA & Working at Height", deployed: "380 Hours", capacityRate: "180 Certified", productivity: "100%", status: "100% Compliant" },
           { site: "Civil Engineering Workshop", roleGroup: "BIM 3D Massing & Takeoff", deployed: "420 Hours", capacityRate: "45 Engineers", productivity: "98%", status: "IS 1200 Certified" },
           { site: "Site Operations Center", roleGroup: "First Aid & Emergency Drills", deployed: "260 Hours", capacityRate: "320 Labourers", productivity: "100%", status: "Quarterly Refresher" },
           { site: "Equipment Certification Hub", roleGroup: "Crane & Heavy Rigging Safety", deployed: "190 Hours", capacityRate: "38 Operators", productivity: "95%", status: "Operator Validated" },
-        ]
+        ] : []
       });
     }
   };
@@ -369,7 +411,7 @@ export default function WorkforceAnalysis() {
             <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
           <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
-            {siteWorkers} / 460
+            {siteWorkers} / {labourCapacity}
           </div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
             {capacityPct}% capacity utilized
@@ -385,8 +427,8 @@ export default function WorkforceAnalysis() {
             <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Attrition Rate</span>
             <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
-          <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{totalEmployees > 0 ? "3.2%" : "0.0%"}</div>
-          <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-1">{totalEmployees > 0 ? "↓ 0.3% vs last quarter" : "No attrition data"}</div>
+          <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{attritionDisplay}</div>
+          <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-1">{attritionSub}</div>
         </div>
 
         {/* Productivity Score */}
@@ -398,8 +440,8 @@ export default function WorkforceAnalysis() {
             <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Productivity Score</span>
             <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
-          <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{totalEmployees > 0 ? "89%" : "0%"}</div>
-          <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-1">{totalEmployees > 0 ? "↑ 1.5% vs target" : "Awaiting site logs"}</div>
+          <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{productivityScoreNum}%</div>
+          <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold mt-1">{productivitySub}</div>
         </div>
 
         {/* Training Hours */}
@@ -411,8 +453,8 @@ export default function WorkforceAnalysis() {
             <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Training Hours (YTD)</span>
             <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
-          <div className="text-2xl font-bold text-violet-600 dark:text-violet-400 mt-1">{totalEmployees > 0 ? "1,250" : "0"}</div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{totalEmployees > 0 ? "15 courses active" : "0 courses active"}</div>
+          <div className="text-2xl font-bold text-violet-600 dark:text-violet-400 mt-1">{trainingHoursDisplay}</div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{trainingCoursesSub}</div>
         </div>
       </div>
 

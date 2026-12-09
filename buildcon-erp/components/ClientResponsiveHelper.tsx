@@ -274,7 +274,7 @@ export default function ClientResponsiveHelper() {
           {theme === "dark" ? (
             <Sun className="h-5 w-5 text-yellow-400" />
           ) : (
-            <Moon className="h-5 w-5 text-[#FF2E93]" />
+            <Moon className="h-5 w-5 text-red-500" />
           )}
         </button>
       </div>

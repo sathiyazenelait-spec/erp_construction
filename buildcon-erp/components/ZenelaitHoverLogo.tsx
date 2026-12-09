@@ -12,7 +12,7 @@ export default function ZenelaitHoverLogo({
   sizeClass = "h-10 w-14",
   hoverSizeClass = "group-hover/brand:w-[240px] group-hover/brand:h-[54px] hover:w-[240px] hover:h-[54px]",
   className = "",
-  alt = "Zenelait Infotech logo",
+  alt = "Zenelait InfoTech logo",
 }: ZenelaitHoverLogoProps) {
   return (
     <span
