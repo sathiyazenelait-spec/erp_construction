@@ -33,6 +33,9 @@ public class ClientPortalController {
     private FaTransactionRepository faTransactionRepository;
 
     @Autowired
+    private ClientReviewRepository clientReviewRepository;
+
+    @Autowired
     private PasswordEncoder encoder;
 
     @PostMapping("/signup")
@@ -54,6 +57,19 @@ public class ClientPortalController {
         return ResponseEntity.ok(new MessageResponse("Client registered successfully with ID: " + saved.getId()));
     }
 
+    @PostMapping("/reviews")
+    public ResponseEntity<ClientReview> submitReview(@RequestBody ClientReview review) {
+        if (review.getReviewDate() == null) {
+            review.setReviewDate(LocalDate.now());
+        }
+        return ResponseEntity.ok(clientReviewRepository.save(review));
+    }
+
+    @GetMapping("/reviews/org/{orgId}")
+    public ResponseEntity<List<ClientReview>> getReviewsByOrg(@PathVariable Long orgId) {
+        return ResponseEntity.ok(clientReviewRepository.findByOrganizationIdOrderByIdDesc(orgId));
+    }
+
     @GetMapping("/dashboard/org/{orgId}")
     public ResponseEntity<?> getDashboard(
             @PathVariable Long orgId,
@@ -63,9 +79,9 @@ public class ClientPortalController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new MessageResponse("Access Denied: You do not belong to this organization."));
         }
 
-        String profileName = "Dr. Rajesh K. (Owner Unit 402)";
-        String profileEmail = "rajesh.k@customer.com";
-        String avatarInitials = "RK";
+        String profileName = orgId == 1L ? "Dr. Rajesh K. (Owner Unit 402)" : "Client Portal User";
+        String profileEmail = orgId == 1L ? "rajesh.k@customer.com" : "client@zenelait.com";
+        String avatarInitials = orgId == 1L ? "RK" : "CP";
         List<CustomerUser> users = customerUserRepository.findByOrganizationId(orgId);
         if (!users.isEmpty()) {
             CustomerUser u = users.get(0);
@@ -74,9 +90,9 @@ public class ClientPortalController {
             avatarInitials = u.getAvatarInitials() != null && !u.getAvatarInitials().isBlank() ? u.getAvatarInitials() : "CU";
         }
 
-        // Seed default tickets if empty
+        // Seed default tickets only for default organization (orgId == 1L)
         List<ClientTicket> tickets = clientTicketRepository.findByOrganizationId(orgId);
-        if (tickets.isEmpty()) {
+        if (tickets.isEmpty() && orgId != null && orgId == 1L) {
             clientTicketRepository.save(new ClientTicket("TCK-2026-01", "Dr. Rajesh K.", "Skyline Towers - Unit 402", "Snagging", "Balcony Tile Grouting Minor Void", "Tile joint near rainwater outlet requires epoxy re-grouting before monsoon.", "MEDIUM", "RESOLVED", LocalDate.now().minusDays(5), orgId));
             clientTicketRepository.save(new ClientTicket("TCK-2026-02", "Dr. Rajesh K.", "Skyline Towers - Unit 402", "DLP Warranty", "Master Bedroom Door Lock Catch Alignment", "Mortise lock latch sticks slightly during rainy humidity.", "LOW", "OPEN", LocalDate.now().minusDays(1), orgId));
             tickets = clientTicketRepository.findByOrganizationId(orgId);
@@ -85,14 +101,16 @@ public class ClientPortalController {
         List<Project> projects = projectRepository.findByOrganizationId(orgId);
         List<FaTransaction> invoices = faTransactionRepository.findByOrganizationId(orgId);
 
+        boolean isDefaultOrg = (orgId != null && orgId == 1L);
         String activeProj = (projectName != null && !projectName.trim().isEmpty() && !"All Projects".equalsIgnoreCase(projectName))
-                ? projectName.trim() : "Skyline Residences";
-        String unitAssigned = activeProj + " - Tower A, Unit 402 (3 BHK Premium)";
-        int progress = 88;
-        if (activeProj.contains("Greenfield") || activeProj.contains("Apartments")) {
-            progress = 62;
-            unitAssigned = activeProj + " - Block C, Suite 105";
-        }
+                ? projectName.trim()
+                : (!projects.isEmpty() ? projects.get(0).getName() : (isDefaultOrg ? "Skyline Residences" : "No Project Assigned"));
+        String unitAssigned = !projects.isEmpty()
+                ? activeProj + " - Assigned Unit"
+                : (isDefaultOrg ? activeProj + " - Tower A, Unit 402 (3 BHK Premium)" : "No unit assigned yet");
+        int progress = !projects.isEmpty()
+                ? (projects.get(0).getActualProgress() != null ? projects.get(0).getActualProgress().intValue() : 0)
+                : (isDefaultOrg ? 88 : 0);
 
         Map<String, Object> response = new HashMap<>();
         response.put("profileName", profileName);

@@ -234,8 +234,9 @@ public class HRManagerController {
         staffCount += workforceManagerRepository.findByOrganizationId(orgId).size();
         staffCount += subcontractorRepository.findByOrganizationId(orgId).size();
 
-        if (staffCount == 0) {
-            staffCount = 71; // Fallback default if completely empty
+        boolean isDefaultOrg = orgId != null && orgId == 1L;
+        if (staffCount == 0 && isDefaultOrg) {
+            staffCount = 71; // Fallback default only for default org
         }
 
         // Project-specific scale if requested
@@ -250,7 +251,7 @@ public class HRManagerController {
 
         // Get open positions dynamically from recruitment openings
         List<RecruitmentOpening> openings = recruitmentOpeningRepository.findByOrganizationId(orgId);
-        if (openings.isEmpty()) {
+        if (openings.isEmpty() && isDefaultOrg) {
             recruitmentOpeningRepository.save(new RecruitmentOpening("Senior Structural Engineer", "Projects / Engineering", "2 Positions", "120 Applied", "Interviewing", orgId));
             recruitmentOpeningRepository.save(new RecruitmentOpening("Billing & Cost Accountant", "Finance / Accounts", "1 Position", "45 Applied", "Selected (Offer Sent)", orgId));
             recruitmentOpeningRepository.save(new RecruitmentOpening("Site Safety Inspector", "EHS / Quality", "3 Positions", "75 Applied", "Screening", orgId));
@@ -271,7 +272,7 @@ public class HRManagerController {
                 openRoles += 1;
             }
         }
-        if (openRoles == 0) openRoles = 18;
+        if (openRoles == 0 && isDefaultOrg) openRoles = 18;
 
         // Workforce headcount data
         long engineers = seniorSiteEngineerRepository.findByOrganizationId(orgId).size() + quantitySurveyorRepository.findByOrganizationId(orgId).size();
@@ -279,15 +280,19 @@ public class HRManagerController {
         long hr = hrManagerRepository.findByOrganizationId(orgId).size();
         long finance = financeAccountsRepository.findByOrganizationId(orgId).size();
         
-        if (engineers == 0) engineers = 35;
-        if (supervisors == 0) supervisors = 22;
-        if (hr == 0) hr = 6;
-        if (finance == 0) finance = 8;
+        if (isDefaultOrg) {
+            if (engineers == 0) engineers = 35;
+            if (supervisors == 0) supervisors = 22;
+            if (hr == 0) hr = 6;
+            if (finance == 0) finance = 8;
+        }
         long workers = workerRepository.countByOrganizationId(orgId);
-        if (workers <= 5) {
-            workers = 420;
-        } else {
-            workers = 420 + (workers - 5);
+        if (isDefaultOrg) {
+            if (workers <= 5) {
+                workers = 420;
+            } else {
+                workers = 420 + (workers - 5);
+            }
         }
 
         List<Map<String, Object>> headcount = new ArrayList<>();
@@ -298,7 +303,7 @@ public class HRManagerController {
         headcount.add(Map.of("name", "Workers", "count", workers, "color", "#F59E0B"));
 
         List<LeaveRequest> leaves = leaveRequestRepository.findByOrganizationId(orgId);
-        if (leaves.isEmpty()) {
+        if (leaves.isEmpty() && isDefaultOrg) {
             // Seed defaults
             leaveRequestRepository.save(new LeaveRequest("Amit Patel", "Site Supervisor", "Sick Leave", "3 Days (29 May - 31 May)", "Medical Treatment & recovery", "Pending", orgId));
             leaveRequestRepository.save(new LeaveRequest("Rohan Sharma", "Civil Engineer", "Earned Leave", "5 Days (02 Jun - 06 Jun)", "Family wedding event", "Pending", orgId));
@@ -312,8 +317,8 @@ public class HRManagerController {
         summary.put("totalEmployees", staffCount);
         summary.put("labourWorkforce", workers);
         summary.put("openPositions", openRoles);
-        summary.put("attritionRate", "3.2%");
-        summary.put("avgAttendance", "94%");
+        summary.put("attritionRate", isDefaultOrg ? "3.2%" : "0.0%");
+        summary.put("avgAttendance", isDefaultOrg ? "94%" : "0%");
         summary.put("workforceData", headcount);
         summary.put("pendingLeaves", pendingLeaves);
         summary.put("approvedLeaves", approvedLeaves);
@@ -321,11 +326,19 @@ public class HRManagerController {
 
         // Recruitment stages data
         List<Map<String, Object>> pipeline = new ArrayList<>();
-        pipeline.add(Map.of("stage", "Applications", "count", 650, "color", "#3B82F6"));
-        pipeline.add(Map.of("stage", "Screened", "count", 210, "color", "#8B5CF6"));
-        pipeline.add(Map.of("stage", "Interviewed", "count", 80, "color", "#EAB308"));
-        pipeline.add(Map.of("stage", "Selected", "count", 18, "color", "#F97316"));
-        pipeline.add(Map.of("stage", "Joined", "count", 12, "color", "#10B981"));
+        if (isDefaultOrg) {
+            pipeline.add(Map.of("stage", "Applications", "count", 650, "color", "#3B82F6"));
+            pipeline.add(Map.of("stage", "Screened", "count", 210, "color", "#8B5CF6"));
+            pipeline.add(Map.of("stage", "Interviewed", "count", 80, "color", "#EAB308"));
+            pipeline.add(Map.of("stage", "Selected", "count", 18, "color", "#F97316"));
+            pipeline.add(Map.of("stage", "Joined", "count", 12, "color", "#10B981"));
+        } else {
+            pipeline.add(Map.of("stage", "Applications", "count", openings.size(), "color", "#3B82F6"));
+            pipeline.add(Map.of("stage", "Screened", "count", 0, "color", "#8B5CF6"));
+            pipeline.add(Map.of("stage", "Interviewed", "count", 0, "color", "#EAB308"));
+            pipeline.add(Map.of("stage", "Selected", "count", 0, "color", "#F97316"));
+            pipeline.add(Map.of("stage", "Joined", "count", 0, "color", "#10B981"));
+        }
         summary.put("recruitmentPipeline", pipeline);
 
         return ResponseEntity.ok(summary);

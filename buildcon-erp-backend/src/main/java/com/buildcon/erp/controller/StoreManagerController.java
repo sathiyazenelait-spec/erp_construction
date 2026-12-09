@@ -97,9 +97,13 @@ public class StoreManagerController {
         double totalValuation = items.stream().mapToDouble(i -> (i.getCurrentStock() != null ? i.getCurrentStock() : 0.0) * (i.getUnitPrice() != null ? i.getUnitPrice() : 0.0)).sum();
         long inTransitStns = stns.stream().filter(s -> "IN_TRANSIT".equalsIgnoreCase(s.getStatus())).count();
 
+        String orgName = organizationRepository.findById(orgId)
+                .map(Organization::getName)
+                .orElse(orgId == 1L ? "BuildWell" : "Organization #" + orgId);
+
         Map<String, Object> response = new HashMap<>();
         response.put("projects", projects);
-        response.put("organizationName", "BuildWell");
+        response.put("organizationName", orgName);
         response.put("profileName", profileName);
         response.put("profileEmail", profileEmail);
         response.put("avatarInitials", avatarInitials);

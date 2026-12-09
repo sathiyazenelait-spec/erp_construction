@@ -89,7 +89,7 @@ export default function AboutPage() {
                 desc: "Multi-tenant MySQL isolation, customizable organization packages, and end-to-end ERP deployment & support.",
               },
             ].map((item) => (
-              <div key={item.title} className={`p-5 rounded-2xl border ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0d1424] border-white/10"}`}>
+              <div key={item.title} className={`public-smooth-card p-5 rounded-2xl border ${isLight ? "bg-white border-slate-200 shadow-sm hover:shadow-md" : "bg-[#0d1424] border-white/10 hover:border-cyan-500/40"}`}>
                 <div className="font-bold text-sm mb-2">{item.title}</div>
                 <p className={`text-xs leading-relaxed ${isLight ? "text-slate-600" : "text-slate-400"}`}>{item.desc}</p>
               </div>

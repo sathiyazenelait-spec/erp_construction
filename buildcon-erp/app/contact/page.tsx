@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import {
-  Building2, Mail, Globe, MapPin, Clock, Send, CheckCircle2, AlertCircle
+  Building2, Mail, Globe, MapPin, Clock, Send, CheckCircle2, AlertCircle, QrCode, ExternalLink
 } from "lucide-react";
 import PublicNavbar from "@/components/PublicNavbar";
 
@@ -77,7 +77,7 @@ export default function ContactPage() {
       <PublicNavbar theme={theme} onToggleTheme={toggleTheme} />
 
       {/* Page Header */}
-      <section className="max-w-6xl mx-auto px-6 pt-14 pb-8">
+      <section className="max-w-6xl mx-auto px-6 pt-14 pb-8 public-fade-up">
         <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-cyan-400 mb-2">
           Direct To Super Admin
         </div>
@@ -90,9 +90,9 @@ export default function ContactPage() {
       </section>
 
       {/* Content Grid */}
-      <section className="max-w-6xl mx-auto px-6 pb-20 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <section className="max-w-6xl mx-auto px-6 pb-20 grid grid-cols-1 lg:grid-cols-12 gap-8 public-fade-up-1">
         {/* Company Details */}
-        <div className={`lg:col-span-5 p-6 rounded-2xl border space-y-5 h-fit ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0d1424] border-white/10"}`}>
+        <div className={`lg:col-span-5 p-6 rounded-2xl border space-y-5 h-fit public-smooth-card ${isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0d1424] border-white/10"}`}>
           <div>
             <div className="inline-flex items-center gap-2 text-xs font-bold text-[#FF2E93] uppercase tracking-wider mb-1">
               <Building2 className="h-4 w-4" /> Company Details
@@ -135,6 +135,40 @@ export default function ContactPage() {
                 <div className="font-semibold">Support Hours</div>
                 <div className={isLight ? "text-slate-600" : "text-slate-400"}>Mon – Sat • 9:30 AM – 6:30 PM IST (24×7 Enterprise SLA)</div>
               </div>
+            </div>
+
+            {/* Google Scan QR Code */}
+            <div className={`pt-4 mt-2 border-t ${isLight ? "border-slate-200" : "border-white/10"}`}>
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 mb-3">
+                <QrCode className="h-4 w-4" /> Google Scan QR Code
+              </div>
+              <a
+                href="https://zenelaitinfotech.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`group flex items-center gap-4 p-3.5 rounded-xl border transition-all duration-300 ${
+                  isLight
+                    ? "bg-slate-50 border-slate-200 hover:border-cyan-500/60"
+                    : "bg-[#080d18] border-white/10 hover:border-cyan-500/50"
+                }`}
+              >
+                <div className="bg-white p-2 rounded-lg shrink-0 shadow-sm transition-transform duration-300 group-hover:scale-105">
+                  <img
+                    src="/zenelait-qr.png"
+                    alt="Scan QR code to open zenelaitinfotech.com"
+                    className="h-24 w-24 object-contain"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <div className="font-bold text-xs">Scan with Google Lens / Camera</div>
+                  <p className={`text-[11px] leading-relaxed ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                    Point your mobile camera or Google Scan to open our official website directly.
+                  </p>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#FF2E93] group-hover:underline">
+                    https://zenelaitinfotech.com/ <ExternalLink className="h-3 w-3" />
+                  </span>
+                </div>
+              </a>
             </div>
           </div>
         </div>

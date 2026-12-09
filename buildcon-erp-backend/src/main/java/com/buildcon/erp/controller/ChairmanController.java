@@ -58,6 +58,9 @@ public class ChairmanController {
     private com.buildcon.erp.repository.ChairmanTicketRepository chairmanTicketRepository;
 
     @Autowired
+    private com.buildcon.erp.repository.ClientReviewRepository clientReviewRepository;
+
+    @Autowired
     private com.buildcon.erp.repository.BoardApprovalRepository boardApprovalRepository;
 
     @Autowired
@@ -337,6 +340,7 @@ public class ChairmanController {
         long planningProjects = 0;
         double totalBudget = 0.0;
         double totalExpenses = 0.0;
+        List<Map<String, Object>> approvedClaimsList = new ArrayList<>();
 
         for (Project project : projects) {
             totalBudget += project.getBudget() != null ? project.getBudget() : 0.0;
@@ -354,14 +358,19 @@ public class ChairmanController {
             List<ProgressClaim> claims = progressClaimRepository.findByProjectId(project.getId());
             for (ProgressClaim claim : claims) {
                 if ("APPROVED".equalsIgnoreCase(claim.getStatus()) || "PAID".equalsIgnoreCase(claim.getStatus())) {
-                    totalExpenses += claim.getAmountRequested() != null ? claim.getAmountRequested() : 0.0;
+                    double amt = claim.getAmountRequested() != null ? claim.getAmountRequested() : 0.0;
+                    totalExpenses += amt;
+                    Map<String, Object> cMap = new HashMap<>();
+                    cMap.put("id", claim.getId());
+                    cMap.put("projectName", project.getName());
+                    cMap.put("vendor", claim.getSubcontractorId() != null ? "Subcontractor #" + claim.getSubcontractorId() : "Subcontractor");
+                    cMap.put("description", claim.getDescription() != null ? claim.getDescription() : "Progress Claim");
+                    cMap.put("amount", amt);
+                    cMap.put("status", claim.getStatus());
+                    cMap.put("date", claim.getSubmittedDate() != null ? claim.getSubmittedDate().toString() : "");
+                    approvedClaimsList.add(cMap);
                 }
             }
-        }
-
-        // If claims are zero, calculate realistic MTD approved claims based on actual progress (around ₹ 9.50 Cr)
-        if (totalExpenses <= 0) {
-            totalExpenses = totalBudget * 0.76; // 9.5 Cr approx
         }
 
         // Count PMs to estimate dynamic workforce metrics (new organizations start at 0 until staff/projects are added)
@@ -430,12 +439,56 @@ public class ChairmanController {
         }
 
         Map<String, Object> stats = new HashMap<>();
+        // Build dynamic Last 6 Months Revenue & Profit Trend (in Crores) from real projects & approved/paid claims
+        List<Map<String, Object>> revenueProfitTrend = new ArrayList<>();
+        java.time.YearMonth currentYm = java.time.YearMonth.now();
+        java.time.format.DateTimeFormatter monthFmt = java.time.format.DateTimeFormatter.ofPattern("MMM");
+        for (int i = 5; i >= 0; i--) {
+            java.time.YearMonth ym = currentYm.minusMonths(i);
+            java.time.LocalDate monthEnd = ym.atEndOfMonth();
+
+            double monthRevenueRupees = 0.0;
+            double monthExpenseRupees = 0.0;
+
+            for (Project project : projects) {
+                java.time.LocalDate start = project.getStartDate();
+                if (start == null || !start.isAfter(monthEnd)) {
+                    double b = project.getBudget() != null ? project.getBudget() : 0.0;
+                    double prog = project.getActualProgress() != null ? project.getActualProgress() : 0.0;
+                    // Earned project value recognized across active months (capped to [0, 100]%)
+                    double pct = Math.max(0.0, Math.min(100.0, prog)) / 100.0;
+                    monthRevenueRupees += (b * pct) / 6.0;
+                }
+
+                List<ProgressClaim> pClaims = progressClaimRepository.findByProjectId(project.getId());
+                for (ProgressClaim c : pClaims) {
+                    if ("APPROVED".equalsIgnoreCase(c.getStatus()) || "PAID".equalsIgnoreCase(c.getStatus())) {
+                        java.time.LocalDate cDate = c.getApprovedDate() != null ? c.getApprovedDate() : c.getSubmittedDate();
+                        if (cDate != null && java.time.YearMonth.from(cDate).equals(ym)) {
+                            monthExpenseRupees += c.getAmountRequested() != null ? c.getAmountRequested() : 0.0;
+                        }
+                    }
+                }
+            }
+
+            double revCr = Math.round((monthRevenueRupees / 10000000.0) * 100.0) / 100.0;
+            double profitCr = Math.round(((monthRevenueRupees - monthExpenseRupees) / 10000000.0) * 100.0) / 100.0;
+
+            Map<String, Object> pt = new HashMap<>();
+            pt.put("m", ym.format(monthFmt));
+            pt.put("r", revCr);
+            pt.put("p", profitCr);
+            revenueProfitTrend.add(pt);
+        }
+
         stats.put("totalProjects", totalProjects);
         stats.put("activeProjects", activeProjects);
         stats.put("delayedProjects", delayedProjects);
         stats.put("planningProjects", planningProjects);
         stats.put("totalBudget", totalBudget);
         stats.put("totalExpenses", totalExpenses);
+        stats.put("approvedClaimsList", approvedClaimsList);
+        stats.put("revenueProfitTrend", revenueProfitTrend);
         stats.put("staffCount", simulatedStaffCount);
         stats.put("labourCount", simulatedLabourCount);
         stats.put("orgName", orgName);
@@ -761,20 +814,86 @@ public class ChairmanController {
         List<com.buildcon.erp.model.CustomerUser> clientUsers = customerUserRepository.findByOrganizationId(orgId);
         List<com.buildcon.erp.model.ClientTicket> clientTickets = clientTicketRepository.findByOrganizationId(orgId);
 
-        if (orgId != null && orgId != 1L && orgProjects.isEmpty() && clientUsers.isEmpty()) {
-            Map<String, Object> emptyClients = new HashMap<>();
-            emptyClients.put("organizationId", orgId);
-            emptyClients.put("totalClients", 0);
-            emptyClients.put("clients", new ArrayList<>());
-            emptyClients.put("averageRating", 0.0);
-            emptyClients.put("npsScore", 0);
-            emptyClients.put("averageMilestoneProgress", 0.0);
-            emptyClients.put("totalContractPortfolioINR", "₹ 0.00 Cr");
-            emptyClients.put("totalCollectedINR", "₹ 0.00 Cr");
-            emptyClients.put("totalOutstandingINR", "₹ 0.00 Cr");
-            emptyClients.put("onTrackProjectsCount", 0);
-            emptyClients.put("delayedProjectsCount", 0);
-            return ResponseEntity.ok(emptyClients);
+        if (orgId != null && orgId != 1L) {
+            List<com.buildcon.erp.model.ClientReview> orgReviews = clientReviewRepository.findByOrganizationIdOrderByIdDesc(orgId);
+            List<Map<String, Object>> dynamicClients = new ArrayList<>();
+            double totalPortfolio = 0.0;
+            double totalProgress = 0.0;
+            int onTrack = 0;
+            int delayed = 0;
+
+            for (int i = 0; i < orgProjects.size(); i++) {
+                Project p = orgProjects.get(i);
+                double budget = p.getBudget() != null ? p.getBudget() : 0.0;
+                totalPortfolio += budget;
+                int prog = p.getActualProgress() != null ? p.getActualProgress() : 0;
+                totalProgress += prog;
+                boolean isDelayed = "Delayed".equalsIgnoreCase(p.getStatus()) || "Critical".equalsIgnoreCase(p.getStatus());
+                if (isDelayed) delayed++; else onTrack++;
+
+                com.buildcon.erp.model.CustomerUser cu = clientUsers.isEmpty() ? null : clientUsers.get(i % clientUsers.size());
+                com.buildcon.erp.model.ClientReview matchedReview = orgReviews.stream()
+                        .filter(r -> (r.getProjectId() != null && r.getProjectId().equals(p.getId()))
+                                || (r.getProjectName() != null && r.getProjectName().equalsIgnoreCase(p.getName())))
+                        .findFirst()
+                        .orElse(null);
+
+                double ratingVal = matchedReview != null && matchedReview.getOverallRating() != null ? matchedReview.getOverallRating() : 0.0;
+                Map<String, Object> c = new HashMap<>();
+                c.put("id", p.getId());
+                c.put("name", matchedReview != null && matchedReview.getClientName() != null ? matchedReview.getClientName() : (cu != null ? cu.getUsername() : p.getName() + " Client"));
+                c.put("contactPerson", cu != null ? cu.getUsername() : "Project Sponsor");
+                c.put("email", cu != null ? cu.getEmail() : "client@organization.com");
+                c.put("phone", "—");
+                c.put("clientType", "Enterprise Project Client");
+                c.put("onboardingDate", p.getStartDate() != null ? p.getStartDate().toString() : "—");
+                c.put("contractValueINR", String.format("₹ %.2f Cr", budget / 10000000.0));
+                c.put("receivedValueINR", String.format("₹ %.2f Cr", (budget * (prog / 100.0)) / 10000000.0));
+                c.put("outstandingValueINR", String.format("₹ %.2f Cr", (budget * (1.0 - prog / 100.0)) / 10000000.0));
+                c.put("status", p.getStatus() != null ? p.getStatus() : "Active");
+                c.put("overallRating", ratingVal);
+                c.put("npsCategory", ratingVal >= 4.5 ? "Promoter (Score: +85)" : ratingVal > 0 ? "Passive" : "Pending Client Review");
+                c.put("review", matchedReview != null && matchedReview.getReviewText() != null ? matchedReview.getReviewText() : "No client review submitted yet.");
+                c.put("reviewDate", matchedReview != null && matchedReview.getReviewDate() != null ? matchedReview.getReviewDate().toString() : "—");
+                c.put("ratingBreakdown", matchedReview != null ? Map.of(
+                    "workmanship", matchedReview.getWorkmanshipRating() != null ? matchedReview.getWorkmanshipRating() : ratingVal,
+                    "speed", matchedReview.getSpeedRating() != null ? matchedReview.getSpeedRating() : ratingVal,
+                    "transparency", matchedReview.getTransparencyRating() != null ? matchedReview.getTransparencyRating() : ratingVal,
+                    "safety", matchedReview.getSafetyRating() != null ? matchedReview.getSafetyRating() : ratingVal
+                ) : Map.of("workmanship", 0.0, "speed", 0.0, "transparency", 0.0, "safety", 0.0));
+                c.put("projectProgress", Map.of(
+                    "projectName", p.getName(),
+                    "location", p.getLocation() != null ? p.getLocation() : "—",
+                    "builtupSqft", p.getBuiltupSqft() != null ? String.format("%,.0f sq.ft", p.getBuiltupSqft()) : "—",
+                    "plannedProgress", 100,
+                    "actualProgress", prog,
+                    "delayStatus", isDelayed ? "Recovering Supply Buffers" : "On Track",
+                    "delayDays", isDelayed ? 5 : 0,
+                    "targetHandover", p.getEndDate() != null ? p.getEndDate().toString() : "—",
+                    "projectedCompletion", p.getEndDate() != null ? p.getEndDate().toString() : "—",
+                    "milestones", List.of()
+                ));
+                c.put("historyTimeline", List.of());
+                dynamicClients.add(c);
+            }
+
+            double avgProg = orgProjects.isEmpty() ? 0.0 : Math.round((totalProgress / orgProjects.size()) * 10.0) / 10.0;
+            double avgRating = orgReviews.isEmpty() ? 0.0 : Math.round((orgReviews.stream().mapToDouble(r -> r.getOverallRating() != null ? r.getOverallRating() : 0.0).average().orElse(0.0)) * 10.0) / 10.0;
+            int npsScore = orgReviews.isEmpty() ? 0 : (int) Math.round(((orgReviews.stream().filter(r -> (r.getOverallRating() != null ? r.getOverallRating() : 0.0) >= 4.5).count() * 100.0) / orgReviews.size()) - ((orgReviews.stream().filter(r -> (r.getOverallRating() != null ? r.getOverallRating() : 0.0) <= 3.0).count() * 100.0) / orgReviews.size()));
+
+            Map<String, Object> dynResp = new HashMap<>();
+            dynResp.put("organizationId", orgId);
+            dynResp.put("totalClients", dynamicClients.size());
+            dynResp.put("clients", dynamicClients);
+            dynResp.put("averageRating", avgRating);
+            dynResp.put("npsScore", npsScore);
+            dynResp.put("averageMilestoneProgress", avgProg);
+            dynResp.put("totalContractPortfolioINR", String.format("₹ %.2f Cr", totalPortfolio / 10000000.0));
+            dynResp.put("totalCollectedINR", "₹ 0.00 Cr");
+            dynResp.put("totalOutstandingINR", String.format("₹ %.2f Cr", totalPortfolio / 10000000.0));
+            dynResp.put("onTrackProjectsCount", onTrack);
+            dynResp.put("delayedProjectsCount", delayed);
+            return ResponseEntity.ok(dynResp);
         }
 
         // Pre-defined detailed client directory profiles linked to the organization's projects

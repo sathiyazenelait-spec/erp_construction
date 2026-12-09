@@ -242,8 +242,8 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
             <div className="group/brand flex items-center gap-3">
               <ZenelaitHoverLogo
-                sizeClass="h-10 w-10"
-                hoverSizeClass="group-hover/brand:w-[200px] group-hover/brand:h-[50px] hover:w-[200px] hover:h-[50px]"
+                sizeClass="h-11 w-14"
+                hoverSizeClass="group-hover/brand:w-[240px] group-hover/brand:h-[54px] hover:w-[240px] hover:h-[54px]"
                 className="bg-gradient-to-br from-[#FF2E93] to-[#0A2540] shadow-lg shadow-pink-500/20"
                 alt="logo"
               />
@@ -409,7 +409,7 @@ export default function Home() {
           />
           <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative z-10">
             {/* Left Copy */}
-            <div className="lg:col-span-7 text-center lg:text-left">
+            <div className="lg:col-span-7 text-center lg:text-left public-fade-up">
               <div className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-bold text-[#FF2E93] mb-5 tracking-wider uppercase ${theme === "light" ? "bg-white border border-slate-200 shadow-sm" : "bg-white/5 border border-white/10"}`}>
                 <Sparkles className="h-3.5 w-3.5" /> Zenelait Construction ERP • 24 Role Portals
               </div>
@@ -1256,8 +1256,8 @@ export default function Home() {
               <div className="flex flex-col gap-4">
                 <div className="group/brand flex items-center gap-3">
                   <ZenelaitHoverLogo
-                    sizeClass="h-10 w-10"
-                    hoverSizeClass="group-hover/brand:w-[200px] group-hover/brand:h-[50px] hover:w-[200px] hover:h-[50px]"
+                    sizeClass="h-11 w-14"
+                    hoverSizeClass="group-hover/brand:w-[240px] group-hover/brand:h-[54px] hover:w-[240px] hover:h-[54px]"
                     className="bg-gradient-to-br from-[#FF2E93] to-[#0A2540] shadow-lg shadow-pink-500/20"
                     alt="logo"
                   />
@@ -1373,8 +1373,8 @@ export default function Home() {
                   className="group/brand font-bold hover:text-[#FF2E93] transition inline-flex items-center gap-2"
                 >
                   <ZenelaitHoverLogo
-                    sizeClass="h-5 w-5"
-                    hoverSizeClass="group-hover/brand:w-[200px] group-hover/brand:h-[30px] hover:w-[200px] hover:h-[30px]"
+                    sizeClass="h-6 w-8"
+                    hoverSizeClass="group-hover/brand:w-[220px] group-hover/brand:h-[38px] hover:w-[220px] hover:h-[38px]"
                     className="border border-white/10 shadow-sm"
                     alt="Zenelait Infotech logo"
                   />

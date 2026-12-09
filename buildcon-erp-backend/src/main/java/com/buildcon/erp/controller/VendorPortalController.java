@@ -66,9 +66,9 @@ public class VendorPortalController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new MessageResponse("Access Denied: You do not belong to this organization."));
         }
 
-        String profileName = "Tata Tiscon Direct (Vendor)";
-        String profileEmail = "vendor@tatatiscon.com";
-        String avatarInitials = "TT";
+        String profileName = orgId == 1L ? "Tata Tiscon Direct (Vendor)" : "Vendor Portal User";
+        String profileEmail = orgId == 1L ? "vendor@tatatiscon.com" : "vendor@zenelait.com";
+        String avatarInitials = orgId == 1L ? "TT" : "VP";
         List<VendorSupplier> users = vendorSupplierRepository.findByOrganizationId(orgId);
         if (!users.isEmpty()) {
             VendorSupplier u = users.get(0);
@@ -77,9 +77,9 @@ public class VendorPortalController {
             avatarInitials = u.getAvatarInitials() != null && !u.getAvatarInitials().isBlank() ? u.getAvatarInitials() : "VD";
         }
 
-        // Seed default bids if empty
+        // Seed default bids only for default organization (orgId == 1L)
         List<VendorBid> bids = vendorBidRepository.findByOrganizationId(orgId);
-        if (bids.isEmpty()) {
+        if (bids.isEmpty() && orgId != null && orgId == 1L) {
             vendorBidRepository.save(new VendorBid("RFQ-2026-01", "TMT Steel Rebar Fe500D (16mm)", "Tata Tiscon Direct", 67500.0, "MT", 3, LocalDate.now().minusDays(1), "ACCEPTED", "Delivery within 72 hrs. Payment 30 days post GRN verification.", orgId));
             vendorBidRepository.save(new VendorBid("RFQ-2026-02", "Structural Steel I-Beams (ISMB 300)", "Jindal Steel & Power", 71000.0, "MT", 7, LocalDate.now(), "UNDER_EVALUATION", "F.O.R. site delivery included.", orgId));
             bids = vendorBidRepository.findByOrganizationId(orgId);

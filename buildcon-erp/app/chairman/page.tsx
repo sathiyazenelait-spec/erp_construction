@@ -8,22 +8,16 @@ import {
 import AIAssistantBar from "@/components/AIAssistantBar";
 import ProjectDetailModal from "@/components/ProjectDetailModal";
 
-const revenueTrend = [
-  { m: "Jan", r: 18.2, p: 4.1 },
-  { m: "Feb", r: 19.5, p: 4.5 },
-  { m: "Mar", r: 20.8, p: 4.9 },
-  { m: "Apr", r: 22.0, p: 5.2 },
-  { m: "May", r: 23.4, p: 5.5 },
-  { m: "Jun", r: 24.5, p: 5.8 },
-];
-
 export default function ChairmanDashboard() {
   const [liveAlert, setLiveAlert] = useState<string | null>(null);
   const [liveAlertTime, setLiveAlertTime] = useState<string | null>(null);
   const [loadingStats, setLoadingStats] = useState(true);
   const [dbAlerts, setDbAlerts] = useState<any[]>([]);
   const [projectsList, setProjectsList] = useState<any[]>([]);
+  const [approvedClaimsList, setApprovedClaimsList] = useState<any[]>([]);
+  const [revenueTrend, setRevenueTrend] = useState<Array<{ m: string; r: number; p: number }>>([]);
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
+  const [orgIdState, setOrgIdState] = useState<number>(1);
 
   // Detailed Modal Popups state
   const [activeModal, setActiveModal] = useState<
@@ -60,6 +54,7 @@ export default function ChairmanDashboard() {
           if (s.organizationId) orgId = s.organizationId;
         } catch (e) {}
       }
+      setOrgIdState(orgId);
 
       const headers: Record<string, string> = {};
       if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -97,6 +92,12 @@ export default function ChairmanDashboard() {
             equipmentTotal: data.equipmentTotal ?? 0,
             equipmentUnderService: data.equipmentUnderService ?? 0
           });
+          if (Array.isArray(data.approvedClaimsList)) {
+            setApprovedClaimsList(data.approvedClaimsList);
+          }
+          if (Array.isArray(data.revenueProfitTrend)) {
+            setRevenueTrend(data.revenueProfitTrend);
+          }
         }
       } catch (err) {
         console.warn("Failed to fetch chairman stats from backend", err);
@@ -110,6 +111,13 @@ export default function ChairmanDashboard() {
 
   useEffect(() => {
     fetchDashboardData();
+    const onFocus = () => fetchDashboardData();
+    window.addEventListener("focus", onFocus);
+    const interval = setInterval(fetchDashboardData, 30000);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      clearInterval(interval);
+    };
   }, []);
 
   // Filter projects for modal views
@@ -494,24 +502,30 @@ export default function ChairmanDashboard() {
                   </div>
 
                   <div className="space-y-2.5">
-                    {[
-                      { project: "Skyline Commercial Pinnacle", vendor: "ABC Foundations Ltd", role: "Piling & Civil Contractor", amount: "₹ 1.85 Cr", date: "24 Nov 2026", status: "Approved" },
-                      { project: "Greenfield Eco-Residences", vendor: "Tata Tiscon Rebar Hub", role: "Steel Supplier", amount: "₹ 2.40 Cr", date: "22 Nov 2026", status: "Approved" },
-                      { project: "Oceanic Smart Tech Park", vendor: "UltraTech ReadyMix", role: "Concrete Subcontractor", amount: "₹ 1.95 Cr", date: "20 Nov 2026", status: "Approved" },
-                      { project: "Lakeview Waterfront Enclave", vendor: "Schneider MEP Grid", role: "Electrical & Plumbing", amount: "₹ 1.45 Cr", date: "18 Nov 2026", status: "Approved" },
-                      { project: "Metro Station Viaduct Phase 2", vendor: "L&T Heavy Civil JV", role: "Viaduct Superstructure", amount: "₹ 1.85 Cr", date: "15 Nov 2026", status: "Approved" }
-                    ].map((claim, cIdx) => (
-                      <div key={cIdx} className="p-3.5 bg-[#111A2E] border border-slate-800 rounded-xl flex items-center justify-between text-xs">
-                        <div>
-                          <div className="font-bold text-white">{claim.project}</div>
-                          <div className="text-[11px] text-slate-400 mt-0.5">{claim.vendor} ({claim.role}) • {claim.date}</div>
-                        </div>
-                        <div className="text-right">
-                          <div className="font-bold font-mono text-emerald-400 text-sm">{claim.amount}</div>
-                          <span className="text-[10px] text-emerald-400 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded">Paid / Cleared</span>
-                        </div>
+                    {approvedClaimsList.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-slate-400 bg-[#111A2E] border border-slate-800 rounded-xl">
+                        No approved or paid subcontractor claims recorded for this organization yet.
                       </div>
-                    ))}
+                    ) : (
+                      approvedClaimsList.map((claim, cIdx) => (
+                        <div key={claim.id || cIdx} className="p-3.5 bg-[#111A2E] border border-slate-800 rounded-xl flex items-center justify-between text-xs">
+                          <div>
+                            <div className="font-bold text-white">{claim.projectName}</div>
+                            <div className="text-[11px] text-slate-400 mt-0.5">
+                              {claim.vendor} • {claim.description} {claim.date ? `• ${claim.date}` : ""}
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="font-bold font-mono text-emerald-400 text-sm">
+                              ₹ {((claim.amount || 0) / 10000000).toFixed(2)} Cr
+                            </div>
+                            <span className="text-[10px] text-emerald-400 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded">
+                              {claim.status}
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
               )}
@@ -522,15 +536,15 @@ export default function ChairmanDashboard() {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div className="p-3 rounded-xl bg-[#111A2E] border border-slate-800">
                       <span className="text-slate-400 block text-[10px]">Total Engineering Personnel</span>
-                      <span className="text-lg font-bold text-white font-mono">1,240</span>
+                      <span className="text-lg font-bold text-white font-mono">{stats.staffCount.toLocaleString()}</span>
                     </div>
                     <div className="p-3 rounded-xl bg-[#111A2E] border border-slate-800">
                       <span className="text-slate-400 block text-[10px]">On-Site Active Today</span>
-                      <span className="text-lg font-bold text-emerald-400 font-mono">1,165 (94%)</span>
+                      <span className="text-lg font-bold text-emerald-400 font-mono">{Math.round(stats.staffCount * 0.94).toLocaleString()} (94%)</span>
                     </div>
                     <div className="p-3 rounded-xl bg-[#111A2E] border border-slate-800">
                       <span className="text-slate-400 block text-[10px]">Registered Laborers</span>
-                      <span className="text-lg font-bold text-purple-400 font-mono">15,000</span>
+                      <span className="text-lg font-bold text-purple-400 font-mono">{stats.labourCount.toLocaleString()}</span>
                     </div>
                     <div className="p-3 rounded-xl bg-[#111A2E] border border-slate-800">
                       <span className="text-slate-400 block text-[10px]">Safety Compliance Score</span>
@@ -568,19 +582,35 @@ export default function ChairmanDashboard() {
                   <div className="p-3.5 bg-yellow-500/10 border border-yellow-500/30 rounded-xl flex items-center justify-between text-xs">
                     <div>
                       <span className="text-yellow-400 font-bold block">Heavy Machinery Operational Readiness</span>
-                      <span className="text-slate-300 text-[11px]">30 of 32 total heavy units active across sites. 2 tower cranes undergoing scheduled preventive service.</span>
+                      <span className="text-slate-300 text-[11px]">
+                        {orgIdState === 1
+                          ? "30 of 32 total heavy units active across sites. 2 tower cranes undergoing scheduled preventive service."
+                          : `${Math.max(0, stats.equipmentTotal - stats.equipmentUnderService)} of ${stats.equipmentTotal} total heavy units active across sites.`}
+                      </span>
                     </div>
-                    <span className="text-2xl font-bold font-mono text-yellow-400">94%</span>
+                    <span className="text-2xl font-bold font-mono text-yellow-400">
+                      {orgIdState === 1 ? "94%" : `${stats.equipmentOperationalPct}%`}
+                    </span>
                   </div>
 
                   <div className="space-y-2">
-                    {[
+                    {(orgIdState === 1 ? [
                       { name: "Tower Crane #TC-04", site: "Skyline Commercial Pinnacle", status: "Under Maintenance", remarks: "Monthly load limiter recalibration & cable lubrication", action: "Resume in 24 hrs" },
                       { name: "Tower Crane #TC-07", site: "Apex Health Sciences Hospital", status: "Under Maintenance", remarks: "Hydraulic motor seal replacement", action: "Resume in 48 hrs" },
                       { name: "Heavy Hydraulic Excavator #EX-12", site: "Metro Station Viaduct Phase 2", status: "Operational", remarks: "Active in foundation trenching", action: "Running" },
                       { name: "Concrete Boom Placer #BP-03", site: "Oceanic Smart Tech Park", status: "Operational", remarks: "Active in 8th floor slab pouring", action: "Running" },
                       { name: "Piling Rig #PR-08", site: "Marina Port Warehousing Hub", status: "Operational", remarks: "Bored pile drilling underway", action: "Running" }
-                    ].map((eq, eIdx) => (
+                    ] : []).length === 0 ? (
+                      <div className="p-6 text-center text-slate-400 bg-[#111A2E] border border-slate-800 rounded-xl text-xs">
+                        No heavy equipment fleet records logged for this organization yet.
+                      </div>
+                    ) : ([
+                      { name: "Tower Crane #TC-04", site: "Skyline Commercial Pinnacle", status: "Under Maintenance", remarks: "Monthly load limiter recalibration & cable lubrication", action: "Resume in 24 hrs" },
+                      { name: "Tower Crane #TC-07", site: "Apex Health Sciences Hospital", status: "Under Maintenance", remarks: "Hydraulic motor seal replacement", action: "Resume in 48 hrs" },
+                      { name: "Heavy Hydraulic Excavator #EX-12", site: "Metro Station Viaduct Phase 2", status: "Operational", remarks: "Active in foundation trenching", action: "Running" },
+                      { name: "Concrete Boom Placer #BP-03", site: "Oceanic Smart Tech Park", status: "Operational", remarks: "Active in 8th floor slab pouring", action: "Running" },
+                      { name: "Piling Rig #PR-08", site: "Marina Port Warehousing Hub", status: "Operational", remarks: "Bored pile drilling underway", action: "Running" }
+                    ]).map((eq, eIdx) => (
                       <div key={eIdx} className="p-3 bg-[#111A2E] border border-slate-800 rounded-xl flex items-center justify-between text-xs">
                         <div>
                           <div className="font-bold text-white">{eq.name}</div>

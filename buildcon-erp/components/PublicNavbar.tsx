@@ -29,8 +29,8 @@ export default function PublicNavbar({ theme, onToggleTheme }: PublicNavbarProps
       <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
         <Link href="/" className="group/brand flex items-center gap-3">
           <ZenelaitHoverLogo
-            sizeClass="h-10 w-10"
-            hoverSizeClass="group-hover/brand:w-[200px] group-hover/brand:h-[50px] hover:w-[200px] hover:h-[50px]"
+            sizeClass="h-11 w-14"
+            hoverSizeClass="group-hover/brand:w-[240px] group-hover/brand:h-[54px] hover:w-[240px] hover:h-[54px]"
             className="bg-gradient-to-br from-[#FF2E93] to-[#0A2540] shadow-lg shadow-pink-500/20"
             alt="Zenelait Infotech logo"
           />

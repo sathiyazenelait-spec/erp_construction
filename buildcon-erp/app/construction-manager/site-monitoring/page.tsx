@@ -9,10 +9,12 @@ export default function SiteMonitoring() {
   const [loading, setLoading] = useState(true);
   const [selectedDossier, setSelectedDossier] = useState<any | null>(null);
   const [selectedSite, setSelectedSite] = useState<any | null>(null);
+  const [orgInfo, setOrgInfo] = useState<{ id: number; name: string }>({ id: 1, name: "Organization" });
 
   useEffect(() => {
     const s = getSession();
     const orgId = s?.organizationId || 1;
+    setOrgInfo({ id: orgId, name: (s as any)?.organizationName || `Organization #${orgId}` });
     const token = localStorage.getItem("buildcon_token");
     const headers: Record<string, string> = token ? { "Authorization": `Bearer ${token}` } : {};
 
@@ -36,17 +38,18 @@ export default function SiteMonitoring() {
     );
   }
 
-  const totalSites = data?.totalSitesRegistered || "18 Sites";
-  const activeMonitoring = data?.activeMonitoring || "12 Sites Online";
-  const workersOnSite = data?.totalWorkersOnSite || "132 Workers";
-  const openIncidents = data?.openIncidents || "0 Gaps";
-  const cameraFeeds = data?.liveFeeds || [
+  const isDefaultOrg = orgInfo.id === 1;
+  const totalSites = data?.totalSitesRegistered ?? (isDefaultOrg ? "18 Sites" : "0 Sites");
+  const activeMonitoring = data?.activeMonitoring ?? (isDefaultOrg ? "12 Sites Online" : "0 Sites Online");
+  const workersOnSite = data?.totalWorkersOnSite ?? (isDefaultOrg ? "132 Workers" : "0 Workers");
+  const openIncidents = data?.openIncidents ?? "0 Gaps";
+  const cameraFeeds = data?.liveFeeds ?? (isDefaultOrg ? [
     { project: "skyvilla gesthouse", site: "Site A - Chennai", status: "Active", cam: "Cam 1 (Gate A) (Live)", workers: 80, lead: "Er. Rajesh V." },
     { project: "Skyline Residences", site: "Site B - Chennai", status: "Active", cam: "Cam 2 (Tower B) (Live)", workers: 105, lead: "S. Arun" },
     { project: "Greenfield Apartments", site: "Site C - Chennai", status: "Active", cam: "Cam 3 (Material Yard) (Live)", workers: 130, lead: "P. Selvam" },
     { project: "Phoenix Commercial", site: "Site D - Chennai", status: "Active", cam: "Cam 4 (Office Block) (Live)", workers: 92, lead: "M. Vignesh" }
-  ];
-  const mapSites = data?.mapSites || [
+  ] : []);
+  const mapSites = data?.mapSites ?? (isDefaultOrg ? [
     { name: "skyvilla gesthouse", location: "Chennai ECR Road", activity: "Active Concreting", workers: 80 },
     { name: "Skyline Residences", location: "Chennai OMR Road", activity: "Blockwork / Joinery", workers: 105 },
     { name: "Greenfield Apartments", location: "Chennai West", activity: "Plastering Active", workers: 130 },
@@ -59,7 +62,7 @@ export default function SiteMonitoring() {
     { name: "Multi-level Car Parking 4", location: "Location Area 127", activity: "Epoxy Coating", workers: 52 },
     { name: "Commercial Plazas Phase 3 5", location: "Location Area 169", activity: "Commissioning", workers: 60 },
     { name: "Skyline Commercial Pinnacle", location: "Velachery Hub", activity: "Snagging", workers: 70 }
-  ];
+  ] : []);
 
   return (
     <div className="space-y-6">
@@ -69,7 +72,7 @@ export default function SiteMonitoring() {
           <p className="text-xs text-slate-400">Live feed logs, active personnel counts, and geological maps across all construction sites.</p>
         </div>
         <div className="text-xs text-emerald-400 font-mono bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/20">
-          Org: BuildWell Constructions Ltd (Org #1)
+          Org: {orgInfo.name} (Org #{orgInfo.id})
         </div>
       </div>
 

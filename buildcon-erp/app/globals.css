@@ -3,8 +3,46 @@
 @tailwind utilities;
 
 :root { --bg: #f8fafc; }
-html, body { height: 100%; max-width: 100%; overflow-x: hidden; }
+html, body { height: 100%; max-width: 100%; overflow-x: hidden; scroll-behavior: smooth; }
 body { background: var(--bg); color: #0f172a; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+
+@keyframes publicFadeUp {
+  0% { opacity: 0; transform: translateY(18px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes publicFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+.public-fade-up {
+  animation: publicFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.public-fade-up-1 {
+  animation: publicFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.public-fade-up-2 {
+  animation: publicFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+.public-fade-up-3 {
+  animation: publicFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+
+.public-float-slow {
+  animation: publicFloatSlow 5s ease-in-out infinite;
+}
+
+.public-smooth-card {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.public-smooth-card:hover {
+  transform: translateY(-4px);
+}
 
 @layer components {
   .card { @apply bg-white rounded-xl shadow-card border border-slate-100; }

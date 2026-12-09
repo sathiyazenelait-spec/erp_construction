@@ -276,9 +276,10 @@ export default function ClientInsights() {
     averageRating: 0,
     npsScore: 0,
     totalClientsCount: 0,
-    averageMilestoneProgress: 83.6,
-    onTrackCount: 3,
-    delayedCount: 2
+    averageMilestoneProgress: 0,
+    onTrackCount: 0,
+    delayedCount: 0,
+    totalContractPortfolioINR: "₹ 0.00 Cr"
   });
 
   // KPI Detailed Modal State
@@ -310,7 +311,8 @@ export default function ClientInsights() {
             totalClientsCount: data.totalClients ?? (Array.isArray(data.clients) ? data.clients.length : 0),
             averageMilestoneProgress: data.averageMilestoneProgress ?? 0,
             onTrackCount: data.onTrackProjectsCount ?? 0,
-            delayedCount: data.delayedProjectsCount ?? 0
+            delayedCount: data.delayedProjectsCount ?? 0,
+            totalContractPortfolioINR: data.totalContractPortfolioINR ?? "₹ 0.00 Cr"
           });
         }
       }
@@ -365,7 +367,7 @@ export default function ClientInsights() {
         <div className="flex items-center gap-2">
           <span className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-emerald-400 font-mono font-bold flex items-center gap-1.5">
             <Award className="w-3.5 h-3.5" />
-            <span>₹ 211.85 Cr Active Client Contracts</span>
+            <span>{clientMetrics.totalContractPortfolioINR} Active Client Contracts</span>
           </span>
         </div>
       </div>
@@ -927,10 +929,10 @@ export default function ClientInsights() {
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    {activeKpiModal === "SATISFACTION" && "4.8 / 5.0 Average Rating • NPS +84 • Detailed QA/QC scores across all client construction sites"}
-                    {activeKpiModal === "ENTERPRISE_CLIENTS" && "5 Enterprise Client Portfolios • ₹ 211.85 Cr Total Contract Value • 100% Contract Audited"}
-                    {activeKpiModal === "MILESTONES" && "83.6% Average Milestone Completion across active sites certified by Senior Site Engineers"}
-                    {activeKpiModal === "SCHEDULE_HEALTH" && "3 Sites On Track • 2 Sites Recovering Supply Buffers • Real-time delay mitigation tracking"}
+                    {activeKpiModal === "SATISFACTION" && `${clientMetrics.averageRating} / 5.0 Average Rating • NPS +${clientMetrics.npsScore} • Detailed QA/QC scores across all client construction sites`}
+                    {activeKpiModal === "ENTERPRISE_CLIENTS" && `${clientMetrics.totalClientsCount} Enterprise Client Portfolios • ${clientMetrics.totalContractPortfolioINR} Total Contract Value • 100% Contract Audited`}
+                    {activeKpiModal === "MILESTONES" && `${clientMetrics.averageMilestoneProgress}% Average Milestone Completion across active sites certified by Senior Site Engineers`}
+                    {activeKpiModal === "SCHEDULE_HEALTH" && `${clientMetrics.onTrackCount} Sites On Track • ${clientMetrics.delayedCount} Recovering Supply Buffers • Real-time delay mitigation tracking`}
                   </p>
                 </div>
               </div>

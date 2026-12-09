@@ -72,19 +72,21 @@ export default function IndustriesPage() {
         <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#FF2E93] mb-2">
           Industries We Serve
         </div>
+        <div className="public-fade-up">
         <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight mb-4">
           Built for Every Construction Vertical
         </h1>
         <p className={`text-sm sm:text-base max-w-2xl mb-10 ${isLight ? "text-slate-700" : "text-slate-300"}`}>
           Purpose-built workflows, role permissions, and real-time MySQL telemetry tailored for modern engineering, real estate, and infrastructure enterprises.
         </p>
+        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 public-fade-up-1">
           {industries.map((ind) => (
             <div
               key={ind.title}
-              className={`rounded-2xl p-6 border flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:border-[#FF2E93]/40 ${
-                isLight ? "bg-white border-slate-200 shadow-sm" : "bg-[#0d1424] border-white/10"
+              className={`public-smooth-card rounded-2xl p-6 border flex flex-col justify-between hover:border-[#FF2E93]/40 ${
+                isLight ? "bg-white border-slate-200 shadow-sm hover:shadow-md" : "bg-[#0d1424] border-white/10"
               }`}
             >
               <div>

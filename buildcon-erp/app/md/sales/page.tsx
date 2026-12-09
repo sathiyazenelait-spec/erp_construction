@@ -79,16 +79,18 @@ export default function SalesPipeline() {
       }
 
       if (loaded.length > 0) {
-        // Merge with sales attributes
+        // Merge with sales attributes (use real project values for orgId !== 1)
         const merged = loaded.map((p, idx) => {
-          const fb = FALLBACK_PROJECTS.find(f => f.name.toLowerCase() === (p.name || "").toLowerCase()) || FALLBACK_PROJECTS[idx % FALLBACK_PROJECTS.length];
+          const fb = orgId === 1
+            ? (FALLBACK_PROJECTS.find(f => f.name.toLowerCase() === (p.name || "").toLowerCase()) || FALLBACK_PROJECTS[idx % FALLBACK_PROJECTS.length])
+            : null;
           return {
             ...p,
-            totalUnits: fb.totalUnits,
-            bookedUnits: fb.bookedUnits,
-            bookingValueCr: fb.bookingValueCr,
-            convRate: fb.convRate,
-            actualProgress: p.actualProgress !== undefined ? p.actualProgress : fb.actualProgress
+            totalUnits: p.totalUnits ?? (fb ? fb.totalUnits : 0),
+            bookedUnits: p.bookedUnits ?? (fb ? fb.bookedUnits : 0),
+            bookingValueCr: p.bookingValueCr ?? (fb ? fb.bookingValueCr : (p.budget ? Number((p.budget / 10000000).toFixed(2)) : 0)),
+            convRate: p.convRate ?? (fb ? fb.convRate : 0),
+            actualProgress: p.actualProgress !== undefined ? p.actualProgress : (fb ? fb.actualProgress : 0)
           };
         });
         setProjects(merged);

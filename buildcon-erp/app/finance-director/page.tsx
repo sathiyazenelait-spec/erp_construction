@@ -623,31 +623,41 @@ export default function FinanceDirectorDashboard() {
                   </div>
                   <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
                     <span className="text-slate-400 block text-[10px] uppercase font-bold">Target Realization</span>
-                    <span className="text-lg font-bold text-emerald-400 font-mono">103.4%</span>
+                    <span className="text-lg font-bold text-emerald-400 font-mono">{orgId === 1 ? "103.4%" : "0.0%"}</span>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
                     <span className="text-slate-400 block text-[10px] uppercase font-bold">Active Projects</span>
-                    <span className="text-lg font-bold text-cyan-400 font-mono">18 Sites</span>
+                    <span className="text-lg font-bold text-cyan-400 font-mono">{orgId === 1 ? "18 Sites" : "0 Sites"}</span>
                   </div>
                 </div>
                 <div className="space-y-2">
                   <span className="text-slate-400 font-bold block text-[11px] uppercase">Project-Wise Revenue Realization</span>
-                  {[
+                  {(orgId === 1 ? [
                     { project: "Skyline Residences", client: "Skyline Infra", billed: "₹ 10.5 Cr", status: "Realized", pct: "100%" },
                     { project: "Greenfield Eco-Apartments", client: "Greenfield Group", billed: "₹ 8.2 Cr", status: "Certified", pct: "92%" },
                     { project: "Oceanic Smart Tech Park", client: "Oceanic Corp", billed: "₹ 5.8 Cr", status: "Under Review", pct: "78%" }
-                  ].map((p, i) => (
-                    <div key={i} className="p-3 rounded-xl bg-[#111A2E] border border-slate-800 flex justify-between items-center">
-                      <div>
-                        <div className="font-bold text-white">{p.project}</div>
-                        <div className="text-[10px] text-slate-400">{p.client} • Milestone Verification {p.pct}</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-mono font-bold text-emerald-400">{p.billed}</div>
-                        <span className="text-[10px] text-slate-400 font-medium">{p.status}</span>
-                      </div>
+                  ] : []).length === 0 ? (
+                    <div className="p-4 rounded-xl bg-[#111A2E] border border-slate-800 text-center text-slate-400">
+                      No project-wise revenue realization records found for this organization yet.
                     </div>
-                  ))}
+                  ) : (
+                    [
+                      { project: "Skyline Residences", client: "Skyline Infra", billed: "₹ 10.5 Cr", status: "Realized", pct: "100%" },
+                      { project: "Greenfield Eco-Apartments", client: "Greenfield Group", billed: "₹ 8.2 Cr", status: "Certified", pct: "92%" },
+                      { project: "Oceanic Smart Tech Park", client: "Oceanic Corp", billed: "₹ 5.8 Cr", status: "Under Review", pct: "78%" }
+                    ].map((p, i) => (
+                      <div key={i} className="p-3 rounded-xl bg-[#111A2E] border border-slate-800 flex justify-between items-center">
+                        <div>
+                          <div className="font-bold text-white">{p.project}</div>
+                          <div className="text-[10px] text-slate-400">{p.client} • Milestone Verification {p.pct}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="font-mono font-bold text-emerald-400">{p.billed}</div>
+                          <span className="text-[10px] text-slate-400 font-medium">{p.status}</span>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             )}
