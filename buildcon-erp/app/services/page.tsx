@@ -242,23 +242,36 @@ export default function ServicesPage() {
       : INDUSTRY_SOFTWARE_LIST.filter((s) => s.category === category);
 
   return (
-    <main className={`min-h-screen font-sans transition-colors duration-300 ${isLight ? "bg-slate-50 text-slate-900" : "bg-[#050914] text-white"}`}>
+    <main id="services-page" className={`min-h-screen font-sans transition-colors duration-300 ${isLight ? "bg-slate-50 text-slate-900" : "bg-[#050914] text-white"}`}>
+      <style dangerouslySetInnerHTML={{
+        __html: `
+        #services-page .keep-dark-surface,
+        #services-page .keep-dark-surface h1,
+        #services-page .keep-dark-surface h2,
+        #services-page .keep-dark-surface h3,
+        #services-page .keep-dark-surface p,
+        #services-page .keep-dark-surface div,
+        #services-page .keep-dark-surface span:not(.bg-clip-text),
+        #services-page .keep-dark-surface a,
+        #services-page .keep-white-text,
+        #services-page .keep-white-text * {
+          color: #ffffff !important;
+        }
+      ` }} />
       <PublicNavbar theme={theme} onToggleTheme={toggleTheme} />
 
       {/* HERO BANNER — DARK PHOTO OVERLAY IN DARK THEME, CRISP LIGHT CANVAS + RIGHT PHOTO IN LIGHT THEME */}
       <section
-        className={`relative overflow-hidden border-b transition-colors duration-300 ${
-          isLight
-            ? "border-slate-200 bg-slate-50 text-slate-900"
-            : "keep-dark-surface border-white/10 bg-[#050914] text-white"
-        }`}
+        className={`no-light-backdrop relative overflow-hidden border-b transition-colors duration-300 ${isLight
+          ? "border-slate-200 bg-slate-50 text-slate-900"
+          : "keep-dark-surface border-white/10 bg-[#050914] text-white"
+          }`}
       >
         <img
           src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1600&q=85"
           alt="Modern residential architecture"
-          className={`absolute inset-y-0 right-0 h-full object-cover object-center ${
-            isLight ? "w-full lg:w-[58%] opacity-95" : "w-full opacity-80"
-          }`}
+          className={`absolute inset-y-0 right-0 h-full object-cover object-center ${isLight ? "w-full lg:w-[58%] opacity-95" : "w-full opacity-80"
+            }`}
         />
         <div
           className="absolute inset-0"
@@ -280,11 +293,10 @@ export default function ServicesPage() {
         <div className="relative z-10 max-w-7xl mx-auto px-6 pt-10 pb-12">
           <div className="max-w-2xl public-fade-up">
             <div
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-[11px] font-semibold mb-4 ${
-                isLight
-                  ? "bg-white/95 border-slate-300 text-slate-800 shadow-sm"
-                  : "bg-white/[0.08] border-white/20 !text-white backdrop-blur-md"
-              }`}
+              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-[11px] font-semibold mb-4 ${isLight
+                ? "bg-white/95 border-slate-300 text-slate-800 shadow-sm"
+                : "bg-white/[0.08] border-white/20 !text-white backdrop-blur-md"
+                }`}
             >
               <Building2 className={`h-3.5 w-3.5 ${isLight ? "text-red-600" : "text-cyan-300"}`} />
               Your Trusted Construction Tech Partner
@@ -319,17 +331,16 @@ export default function ServicesPage() {
             <div className="flex flex-wrap items-center gap-3.5">
               <a
                 href="#industry-grid"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-red-600 via-red-700 to-black hover:brightness-110 !text-white text-xs font-bold shadow-lg shadow-red-600/30 border border-red-500/40 transition-all duration-300"
+                className="keep-white-text inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-red-600 via-red-700 to-black hover:brightness-110 !text-white text-xs font-bold shadow-lg shadow-red-600/30 border border-red-500/40 transition-all duration-300"
               >
                 Explore Our Services <ArrowRight className="h-4 w-4" />
               </a>
               <Link
                 href="/contact"
-                className={`inline-flex items-center gap-2 px-6 py-3 rounded-full border text-xs font-bold transition-all duration-300 ${
-                  isLight
-                    ? "bg-white border-slate-300 text-slate-900 hover:bg-slate-100 shadow-sm"
-                    : "bg-white/[0.08] border-white/25 !text-white hover:bg-white/15 backdrop-blur-md"
-                }`}
+                className={`inline-flex items-center gap-2 px-6 py-3 rounded-full border text-xs font-bold transition-all duration-300 ${isLight
+                  ? "bg-white border-slate-300 text-slate-900 hover:bg-slate-100 shadow-sm"
+                  : "bg-white/[0.08] border-white/25 !text-white hover:bg-white/15 backdrop-blur-md"
+                  }`}
               >
                 Contact Us <Mail className="h-3.5 w-3.5" />
               </Link>
@@ -412,13 +423,12 @@ export default function ServicesPage() {
               <button
                 key={cat}
                 onClick={() => setCategory(cat)}
-                className={`px-4 py-2 rounded-full text-xs font-semibold transition-all duration-300 ${
-                  category === cat
-                    ? "bg-gradient-to-r from-red-600 via-red-700 to-black !text-white shadow-lg shadow-red-600/25"
-                    : isLight
+                className={`px-4 py-2 rounded-full text-xs font-semibold transition-all duration-300 ${category === cat
+                  ? "keep-white-text bg-gradient-to-r from-red-600 via-red-700 to-black !text-white shadow-lg shadow-red-600/25"
+                  : isLight
                     ? "bg-white border border-slate-300 text-slate-700 hover:border-slate-400 hover:text-black"
                     : "bg-white/[0.04] border border-white/10 text-slate-300 hover:bg-white/[0.08] hover:text-white"
-                }`}
+                  }`}
               >
                 {cat}
               </button>
@@ -472,7 +482,7 @@ export default function ServicesPage() {
                       {item.desc}
                     </p>
                   </div>
-                  <span className={`mt-3 inline-flex items-center gap-1 text-xs font-bold ${st.link}`}>
+                  <span className={`mt-3 inline-flex items-center gap-1 text-xs text-white font-bold ${st.link}`}>
                     Learn More <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                   </span>
                 </div>

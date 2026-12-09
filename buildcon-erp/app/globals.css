@@ -360,7 +360,11 @@ body.light-theme {
   pointer-events: none;
 }
 
-.light-theme section > * {
+.light-theme section.no-light-backdrop::before {
+  display: none !important;
+}
+
+.light-theme section > *:not(.absolute) {
   position: relative;
   z-index: 2;
 }
@@ -1135,12 +1139,19 @@ html body.light-theme main .dark-delay-risk-box p {
 }
 
 /* Preserve white typography inside dark photo cards & architectural hero even in light theme */
+#services-page .keep-dark-surface,
+#services-page .keep-dark-surface h1,
+#services-page .keep-dark-surface h2,
+#services-page .keep-dark-surface h3,
+#services-page .keep-dark-surface p,
+#services-page .keep-dark-surface div,
+#services-page .keep-dark-surface span:not(.bg-clip-text),
+#services-page .keep-dark-surface a,
+#services-page .keep-white-text,
 html.light-theme main .keep-dark-surface,
 html.light-theme main .keep-dark-surface *:not(.bg-clip-text):not(svg):not(path),
 body.light-theme main .keep-dark-surface,
-body.light-theme main .keep-dark-surface *:not(.bg-clip-text):not(svg):not(path),
-html body.light-theme main .keep-dark-surface,
-html body.light-theme main .keep-dark-surface *:not(.bg-clip-text):not(svg):not(path) {
+body.light-theme main .keep-dark-surface *:not(.bg-clip-text):not(svg):not(path) {
   color: #ffffff !important;
 }
 
