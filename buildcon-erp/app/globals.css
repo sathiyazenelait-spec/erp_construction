@@ -44,6 +44,131 @@ body {
   }
 }
 
+@keyframes typingFadeReveal {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+    filter: blur(4px);
+    transform: translateY(4px);
+  }
+
+  60% {
+    opacity: 0.9;
+    filter: blur(0px);
+  }
+
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    filter: blur(0px);
+    transform: translateY(0);
+  }
+}
+
+.typing-fade-text {
+  display: inline-block;
+  animation: typingFadeReveal 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+/* Red-gradient ambient & hover shadow across all forms, stat/state divs, and cards */
+.card,
+.kpi,
+.public-smooth-card,
+main div[class*="rounded-xl"][class*="border"]:not(aside *),
+main div[class*="rounded-2xl"][class*="border"]:not(aside *),
+main div[class*="rounded-3xl"][class*="border"]:not(aside *),
+[class*="rounded-xl"][class*="shadow"]:not(aside *),
+[class*="rounded-2xl"][class*="shadow"]:not(aside *) {
+  box-shadow: 0 8px 24px -6px rgba(220, 38, 38, 0.14), 0 4px 12px -4px rgba(0, 0, 0, 0.16) !important;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
+}
+
+form:hover,
+.card:hover,
+.kpi:hover,
+.public-smooth-card:hover,
+[class*="rounded-lg"][class*="border"]:not(aside *):hover,
+[class*="rounded-xl"][class*="border"]:not(aside *):hover,
+[class*="rounded-2xl"][class*="border"]:not(aside *):hover,
+[class*="rounded-3xl"][class*="border"]:not(aside *):hover,
+[class*="rounded-xl"][class*="shadow"]:not(aside *):hover,
+[class*="rounded-2xl"][class*="shadow"]:not(aside *):hover {
+  box-shadow: 0 14px 34px -4px rgba(0, 0, 0, 0.22), 0 10px 28px -4px rgba(239, 68, 68, 0.28), 0 0 20px rgba(248, 113, 113, 0.18) !important;
+  transition: box-shadow 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
+}
+
+form input:hover,
+form textarea:hover,
+form select:hover,
+input[class*="rounded"]:hover,
+textarea[class*="rounded"]:hover,
+select[class*="rounded"]:hover {
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.16), 0 8px 18px -3px rgba(0, 0, 0, 0.14), 0 6px 16px -2px rgba(239, 68, 68, 0.20) !important;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+/* Spacious, centered, rounded styling across all forms and modal form dialogs */
+div[class*="fixed"] > div:has(form) {
+  max-width: min(94vw, 42rem) !important;
+  width: 100% !important;
+  min-height: 22rem;
+  padding: 2rem !important;
+  border-radius: 1.5rem !important;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+form:not(.flex):not(.inline-flex) {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  border-radius: 1.25rem !important;
+  padding: 1.5rem;
+}
+
+form > h1,
+form > h2,
+form > h3,
+div[class*="fixed"] > div:has(form) > h2,
+div[class*="fixed"] > div:has(form) > h3 {
+  text-align: center;
+}
+
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]),
+form select,
+form textarea,
+.input {
+  border-radius: 0.875rem !important;
+  min-height: 2.85rem;
+  padding-top: 0.65rem;
+  padding-bottom: 0.65rem;
+}
+
+form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([class*="pl-"]),
+form select:not([class*="pl-"]),
+form textarea:not([class*="pl-"]),
+.input:not([class*="pl-"]) {
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+form input[class*="pl-"],
+input[class*="pl-9"],
+input[class*="pl-10"] {
+  padding-left: 2.75rem !important;
+}
+
+form textarea {
+  min-height: 6.5rem;
+}
+
+form button[type="submit"],
+form .btn-primary {
+  border-radius: 0.875rem !important;
+  min-height: 2.85rem;
+  padding: 0.65rem 1.5rem;
+}
+
 .public-fade-up {
   animation: publicFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -98,12 +223,37 @@ body {
   }
 
   .sidebar-link {
-    @apply flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white transition;
+    @apply flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-300 border border-transparent hover:bg-red-600/15 hover:border-red-500/60 hover:text-white transition-all duration-200;
   }
 
   .sidebar-link.active {
-    @apply bg-blue-600/90 text-white;
+    @apply bg-gradient-to-r from-red-600 to-red-800 border border-red-500 text-white shadow-md shadow-red-600/30;
   }
+}
+
+/* Global Sidebar Red Hover & Selected Border/Background Across All Roles */
+aside nav a,
+aside nav button {
+  border: 1px solid transparent;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+aside nav a:hover,
+aside nav button:hover {
+  background: rgba(220, 38, 38, 0.16) !important;
+  border-color: rgba(239, 68, 68, 0.7) !important;
+  color: #ffffff !important;
+}
+
+aside nav :is(a, button):is(.active, [aria-current="page"], [class*="bg-gradient"], [class*="from-"], [class^="bg-blue-"], [class*=" bg-blue-"], [class^="bg-emerald-"], [class*=" bg-emerald-"], [class^="bg-indigo-"], [class*=" bg-indigo-"], [class^="bg-violet-"], [class*=" bg-violet-"], [class^="bg-cyan-"], [class*=" bg-cyan-"], [class^="bg-teal-"], [class*=" bg-teal-"], [class^="bg-amber-"], [class*=" bg-amber-"], [class^="bg-sky-"], [class*=" bg-sky-"], [class^="bg-purple-"], [class*=" bg-purple-"], [class^="bg-rose-"], [class*=" bg-rose-"], [class^="bg-orange-"], [class*=" bg-orange-"], [class^="bg-red-"], [class*=" bg-red-"], [class^="bg-slate-800"], [class*=" bg-slate-800"]) {
+  background: linear-gradient(90deg, rgba(220, 38, 38, 0.94), rgba(153, 27, 27, 0.94)) !important;
+  border: 1px solid #ef4444 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 16px -2px rgba(220, 38, 38, 0.40) !important;
+}
+
+aside nav :is(a, button):is(.active, [aria-current="page"], [class*="bg-gradient"], [class*="from-"], [class^="bg-blue-"], [class*=" bg-blue-"], [class^="bg-emerald-"], [class*=" bg-emerald-"], [class^="bg-indigo-"], [class*=" bg-indigo-"], [class^="bg-violet-"], [class*=" bg-violet-"], [class^="bg-cyan-"], [class*=" bg-cyan-"], [class^="bg-teal-"], [class*=" bg-teal-"], [class^="bg-amber-"], [class*=" bg-amber-"], [class^="bg-sky-"], [class*=" bg-sky-"], [class^="bg-purple-"], [class*=" bg-purple-"], [class^="bg-rose-"], [class*=" bg-rose-"], [class^="bg-orange-"], [class*=" bg-orange-"], [class^="bg-red-"], [class*=" bg-red-"], [class^="bg-slate-800"], [class*=" bg-slate-800"]) * {
+  color: #ffffff !important;
 }
 
 /* Mobile & Tablet responsive layout overrides (< 1024px) */
@@ -747,67 +897,73 @@ body.light-theme {
 }
 
 /* ==========================================
-   SIDEBAR LIGHT THEME OVERRIDES
+   SIDEBAR LIGHT THEME — MATCH DARK THEME SIDEBAR EXACTLY
+   (Keep main content cards white in light theme, keep sidebar dark + red gradient + white text)
    ========================================== */
-.light-theme aside,
-.light-theme .bg-\[\#0F182A\],
-.light-theme .bg-\[\#0c1220\],
-.light-theme .bg-\[\#0e1726\],
-.light-theme .bg-\[\#0E1726\],
-.light-theme .bg-slate-900 {
+.light-theme main .bg-\[\#0F182A\],
+.light-theme main .bg-\[\#0c1220\],
+.light-theme main .bg-\[\#0e1726\],
+.light-theme main .bg-\[\#0E1726\],
+.light-theme main .bg-slate-900 {
   background-color: #ffffff !important;
   border-color: rgba(15, 23, 42, 0.08) !important;
 }
 
-.light-theme aside div,
-.light-theme aside span,
+.light-theme aside {
+  background-color: #0E1726 !important;
+  border-color: #1e293b !important;
+  color: #ffffff !important;
+}
+
 .light-theme aside .text-white,
 .light-theme aside [class*="text-white"],
-.light-theme aside [class*="text-slate-50"],
-.light-theme aside [class*="text-slate-100"],
-.light-theme aside [class*="text-slate-200"],
-.light-theme aside [class*="text-slate-300"] {
-  color: #000000 !important;
+.light-theme aside .font-bold,
+.light-theme aside .font-semibold {
+  color: #ffffff !important;
 }
 
 .light-theme aside .text-slate-400,
-.light-theme aside .text-slate-500,
-.light-theme aside [class*="text-slate-400"],
-.light-theme aside [class*="text-slate-500"] {
-  color: #475569 !important;
+.light-theme aside [class*="text-slate-400"] {
+  color: #94a3b8 !important;
 }
 
-.light-theme aside a:not(.active),
-.light-theme aside button {
-  color: #334155 !important;
+html body.light-theme aside div:not([class*="rounded-full"]):not([class*="bg-white"]):not([class*="bg-red-"]):not([class*="bg-emerald-"]):not([class*="bg-blue-"]),
+html body.light-theme aside span:not([class*="bg-red-"]):not([class*="bg-white"]),
+html body.light-theme aside p,
+html body.light-theme aside nav :is(a, button) svg {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
 }
 
-.light-theme aside a:not(.active):hover,
-.light-theme aside button:hover {
-  background-color: rgba(15, 23, 42, 0.05) !important;
-  color: #000000 !important;
+html body.light-theme aside nav a:hover,
+html body.light-theme aside nav button:hover {
+  background: rgba(220, 38, 38, 0.16) !important;
+  border: 1px solid rgba(239, 68, 68, 0.7) !important;
+  color: #ffffff !important;
 }
 
-/* Sidebar active/selected link & button layout (covers both <Link> and <button> staff sidebars) */
-.light-theme aside a.active,
-.light-theme aside Link.active,
-.light-theme aside button.active,
-.light-theme aside .bg-gradient-to-r,
-.light-theme aside nav a[class*="bg-"],
-.light-theme aside nav button[class*="bg-"] {
-  background: #f1f5f9 !important;
-  background-color: #f1f5f9 !important;
-  color: #000000 !important;
+html body.light-theme aside nav a:hover *,
+html body.light-theme aside nav button:hover * {
+  color: #ffffff !important;
 }
 
-.light-theme aside a.active *,
-.light-theme aside button.active *,
-.light-theme aside .bg-gradient-to-r *,
-.light-theme aside nav a,
-.light-theme aside nav a *:not([class*="bg-red-"]),
-.light-theme aside nav button,
-.light-theme aside nav button *:not([class*="bg-red-"]) {
-  color: #000000 !important;
+/* Sidebar active/selected link & button layout (identical red gradient + white text in Light & Dark themes) */
+html body.light-theme aside nav :is(a, button):is(.active, [aria-current="page"], [class*="bg-gradient"], [class*="from-"], [class^="bg-blue-"], [class*=" bg-blue-"], [class^="bg-emerald-"], [class*=" bg-emerald-"], [class^="bg-indigo-"], [class*=" bg-indigo-"], [class^="bg-violet-"], [class*=" bg-violet-"], [class^="bg-cyan-"], [class*=" bg-cyan-"], [class^="bg-teal-"], [class*=" bg-teal-"], [class^="bg-amber-"], [class*=" bg-amber-"], [class^="bg-sky-"], [class*=" bg-sky-"], [class^="bg-purple-"], [class*=" bg-purple-"], [class^="bg-rose-"], [class*=" bg-rose-"], [class^="bg-orange-"], [class*=" bg-orange-"], [class^="bg-red-"], [class*=" bg-red-"], [class^="bg-slate-800"], [class*=" bg-slate-800"]) {
+  background: linear-gradient(90deg, rgba(220, 38, 38, 0.94), rgba(153, 27, 27, 0.94)) !important;
+  background-color: #dc2626 !important;
+  border: 1px solid #ef4444 !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 16px -2px rgba(220, 38, 38, 0.40) !important;
+}
+
+html body.light-theme aside nav :is(a, button):is(.active, [aria-current="page"], [class*="bg-gradient"], [class*="from-"], [class^="bg-blue-"], [class*=" bg-blue-"], [class^="bg-emerald-"], [class*=" bg-emerald-"], [class^="bg-indigo-"], [class*=" bg-indigo-"], [class^="bg-violet-"], [class*=" bg-violet-"], [class^="bg-cyan-"], [class*=" bg-cyan-"], [class^="bg-teal-"], [class*=" bg-teal-"], [class^="bg-amber-"], [class*=" bg-amber-"], [class^="bg-sky-"], [class*=" bg-sky-"], [class^="bg-purple-"], [class*=" bg-purple-"], [class^="bg-rose-"], [class*=" bg-rose-"], [class^="bg-orange-"], [class*=" bg-orange-"], [class^="bg-red-"], [class*=" bg-red-"], [class^="bg-slate-800"], [class*=" bg-slate-800"]) * {
+  color: #ffffff !important;
+}
+
+html body.light-theme aside nav :is(a, button):not(:is(.active, [aria-current="page"], [class*="bg-gradient"], [class*="from-"], [class^="bg-blue-"], [class*=" bg-blue-"], [class^="bg-emerald-"], [class*=" bg-emerald-"], [class^="bg-indigo-"], [class*=" bg-indigo-"], [class^="bg-violet-"], [class*=" bg-violet-"], [class^="bg-cyan-"], [class*=" bg-cyan-"], [class^="bg-teal-"], [class*=" bg-teal-"], [class^="bg-amber-"], [class*=" bg-amber-"], [class^="bg-sky-"], [class*=" bg-sky-"], [class^="bg-purple-"], [class*=" bg-purple-"], [class^="bg-rose-"], [class*=" bg-rose-"], [class^="bg-orange-"], [class*=" bg-orange-"], [class^="bg-red-"], [class*=" bg-red-"], [class^="bg-slate-800"], [class*=" bg-slate-800"])),
+html body.light-theme aside nav :is(a, button):not(:is(.active, [aria-current="page"], [class*="bg-gradient"], [class*="from-"], [class^="bg-blue-"], [class*=" bg-blue-"], [class^="bg-emerald-"], [class*=" bg-emerald-"], [class^="bg-indigo-"], [class*=" bg-indigo-"], [class^="bg-violet-"], [class*=" bg-violet-"], [class^="bg-cyan-"], [class*=" bg-cyan-"], [class^="bg-teal-"], [class*=" bg-teal-"], [class^="bg-amber-"], [class*=" bg-amber-"], [class^="bg-sky-"], [class*=" bg-sky-"], [class^="bg-purple-"], [class*=" bg-purple-"], [class^="bg-rose-"], [class*=" bg-rose-"], [class^="bg-orange-"], [class*=" bg-orange-"], [class^="bg-red-"], [class*=" bg-red-"], [class^="bg-slate-800"], [class*=" bg-slate-800"])) *:not([class*="bg-red-"]) {
+  color: #f1f5f9 !important;
 }
 
 /* Sidebar avatar initials */

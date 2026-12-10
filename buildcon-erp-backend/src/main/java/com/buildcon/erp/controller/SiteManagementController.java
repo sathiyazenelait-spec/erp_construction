@@ -43,13 +43,15 @@ public class SiteManagementController {
     @GetMapping("/profile/org/{orgId}")
     public ResponseEntity<?> getProfile(@PathVariable Long orgId) {
         List<SiteManagement> managers = siteManagementRepository.findByOrganizationId(orgId);
-        if (managers.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        SiteManagement sm = managers.get(0);
         Map<String, String> profile = new HashMap<>();
-        profile.put("username", sm.getUsername());
-        profile.put("email", sm.getEmail());
+        if (managers.isEmpty()) {
+            profile.put("username", "Site Management");
+            profile.put("email", "site@zenelait.com");
+        } else {
+            SiteManagement sm = managers.get(0);
+            profile.put("username", sm.getUsername());
+            profile.put("email", sm.getEmail());
+        }
         // Always return today's date dynamically
         profile.put("headerDate",
             LocalDate.now().format(DateTimeFormatter.ofPattern("dd MMMM yyyy, EEEE")));

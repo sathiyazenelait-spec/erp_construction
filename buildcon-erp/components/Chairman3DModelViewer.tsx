@@ -311,7 +311,7 @@ export default function Chairman3DModelViewer({
             </div>
           ) : (
             <>
-              <div className="w-full h-full min-h-[460px] sm:min-h-[520px] flex flex-col items-center justify-center relative overflow-hidden">
+              <div className="w-full h-[520px] sm:h-[600px] flex flex-col items-center justify-center relative overflow-hidden">
                 <Building3DCanvas
                   data={bp}
                   floors={totalFlrs}

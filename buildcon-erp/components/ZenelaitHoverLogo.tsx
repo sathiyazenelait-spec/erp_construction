@@ -16,7 +16,7 @@ export default function ZenelaitHoverLogo({
 }: ZenelaitHoverLogoProps) {
   return (
     <span
-      className={`group relative inline-flex items-center justify-center overflow-hidden shrink-0 rounded-none transition-all duration-500 ease-in-out ${sizeClass} ${hoverSizeClass} ${className}`}
+      className={`group relative inline-flex items-center justify-center overflow-hidden shrink-0 rounded-none hover:rounded-xl group-hover/brand:rounded-xl transition-all duration-500 ease-in-out ${sizeClass} ${hoverSizeClass} ${className}`}
     >
       <img
         src="/logo.jpeg"
@@ -26,7 +26,7 @@ export default function ZenelaitHoverLogo({
       <img
         src="/zenelait-logo.png"
         alt="Zenelait logo"
-        className="absolute inset-0 h-full w-full object-contain bg-white px-2.5 py-1 opacity-0 scale-95 transition-all duration-500 ease-in-out group-hover:opacity-100 group-hover/brand:opacity-100 group-hover:scale-100 group-hover/brand:scale-100"
+        className="absolute inset-0 h-full w-full object-contain bg-white rounded-xl px-2.5 py-1 opacity-0 scale-95 transition-all duration-500 ease-in-out group-hover:opacity-100 group-hover/brand:opacity-100 group-hover:scale-100 group-hover/brand:scale-100"
       />
     </span>
   );

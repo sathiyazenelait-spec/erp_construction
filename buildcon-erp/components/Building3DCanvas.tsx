@@ -37,9 +37,11 @@ export default function Building3DCanvas({
   const handleMouseUp = onMouseUp;
 
     const totalFlrs = floors || 7;
-    const floorHeight = 36; // px per floor
+    const floorHeight = totalFlrs > 35 ? 22 : totalFlrs > 18 ? 28 : 36; // px per floor
     const buildingWidth = 260; // px
     const buildingDepth = 190; // px
+    const svgHeight = Math.max(640, 240 + totalFlrs * floorHeight + 210);
+    const baseScreenY = svgHeight - 210;
     const rad = (orbitAngle * Math.PI) / 180;
     const cosO = Math.cos(rad);
     const sinO = Math.sin(rad);
@@ -52,7 +54,7 @@ export default function Building3DCanvas({
       const rotY = x * sinO + y * cosO;
       // Project to 2D screen
       const screenX = 400 + rotX;
-      const screenY = 430 + rotY * 0.55 * tiltFactor - z;
+      const screenY = baseScreenY + rotY * 0.55 * tiltFactor - z;
       return { x: screenX, y: screenY, depth: rotY };
     };
 
@@ -194,10 +196,11 @@ export default function Building3DCanvas({
 
     return (
       <svg
-        width="800"
-        height="640"
-        viewBox="0 0 800 640"
-        className="select-none cursor-grab active:cursor-grabbing w-full h-auto"
+        width="100%"
+        height="100%"
+        viewBox={`0 0 800 ${svgHeight}`}
+        preserveAspectRatio="xMidYMid meet"
+        className="select-none cursor-grab active:cursor-grabbing w-full h-full max-h-[600px]"
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}

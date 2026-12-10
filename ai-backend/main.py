@@ -1046,8 +1046,8 @@ def generate_blueprint_data(prompt="3BHK Luxury Residential Floor Plan", project
     floors_count = int(floors or 7)
     if floors_count < 1:
         floors_count = 1
-    if floors_count > 25:
-        floors_count = 25
+    if floors_count > 100:
+        floors_count = 100
 
     prompt_str = prompt or ""
     p_lower = prompt_str.lower()
@@ -1058,7 +1058,7 @@ def generate_blueprint_data(prompt="3BHK Luxury Residential Floor Plan", project
     if flr_match:
         try:
             detected_flrs = int(flr_match.group(1))
-            if 1 <= detected_flrs <= 20:
+            if 1 <= detected_flrs <= 100:
                 floors_count = detected_flrs
         except Exception:
             pass

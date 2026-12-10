@@ -416,7 +416,7 @@ export default function Home() {
               <h1 className={`text-4xl sm:text-5xl xl:text-6xl font-extrabold tracking-tight mb-5 leading-[1.1] ${theme === "light" ? "text-black" : "text-white"}`}>
                 Engineering Control From{" "}
                 <span
-                  className={`text-transparent bg-clip-text bg-gradient-to-r drop-shadow-md ${
+                  className={`typing-fade-text text-transparent bg-clip-text bg-gradient-to-r drop-shadow-md ${
                     theme === "light"
                       ? "from-red-600 via-red-700 to-black"
                       : "from-red-600 via-red-200 to-cyan-300"

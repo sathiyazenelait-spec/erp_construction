@@ -257,7 +257,7 @@ public class ConstructionManagerController {
     @GetMapping("/equipment/org/{orgId}")
     public ResponseEntity<java.util.List<com.buildcon.erp.model.Equipment>> getEquipmentByOrg(@PathVariable Long orgId) {
         java.util.List<com.buildcon.erp.model.Equipment> list = equipmentRepository.findByOrganizationId(orgId);
-        if (list.isEmpty()) {
+        if (list.isEmpty() && orgId != null && orgId == 1L) {
             equipmentRepository.save(new com.buildcon.erp.model.Equipment("EQ-102", "Liebherr Tower Crane 150", "Site A - Chennai", "Hydraulics Check", "30 May 2025", "Maintenance", orgId));
             equipmentRepository.save(new com.buildcon.erp.model.Equipment("EQ-104", "CAT Hydraulic Excavator 320", "Site C - Chennai", "Engine Breakdown", "Immediate (Repairs)", "Breakdown", orgId));
             equipmentRepository.save(new com.buildcon.erp.model.Equipment("EQ-108", "Mobile Concrete Mixer Truck", "Site B - Coimbatore", "Routine Service", "05 Jun 2025", "Active", orgId));

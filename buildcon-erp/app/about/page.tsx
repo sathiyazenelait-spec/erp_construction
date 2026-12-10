@@ -1,9 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight, Award, Building2, Compass, Globe, Layers, ShieldCheck, Target
-} from "lucide-react";
 import PublicNavbar from "@/components/PublicNavbar";
 
 export default function AboutPage() {
@@ -11,7 +8,10 @@ export default function AboutPage() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      setTheme(localStorage.getItem("buildcon_theme") || "dark");
+      const saved = localStorage.getItem("buildcon_theme") || "dark";
+      setTheme(saved);
+      document.documentElement.classList.toggle("light-theme", saved === "light");
+      document.body.classList.toggle("light-theme", saved === "light");
     }
   }, []);
 
@@ -27,222 +27,249 @@ export default function AboutPage() {
 
   const isLight = theme === "light";
 
+  // Palette matching uploaded luxury editorial templates (Dark & Light)
+  const bgPage = isLight ? "#F1E9D8" : "#12141A";
+  const fgPage = isLight ? "#14161C" : "#F1E9D8";
+  const mutedFg = isLight ? "#4B4A46" : "#B8B09E";
+  const goldBorder = "#B39A5B";
+  const goldAccent = isLight ? "#6B1420" : "#C9B070";
+  const romanAccent = isLight ? "#8F7632" : "#C9B070";
+
   return (
     <main
-      className={`min-h-screen font-sans transition-colors duration-300 ${
-        isLight ? "light-theme bg-stone-50 text-black" : "bg-[#040406] text-white"
-      }`}
+      style={{ backgroundColor: bgPage, color: fgPage, fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}
+      className="min-h-screen transition-colors duration-300"
     >
+      <style dangerouslySetInnerHTML={{
+        __html: `
+          @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Inter:wght@400;500;600&display=swap');
+          #about-luxury .font-luxury-serif { font-family: 'Playfair Display', Georgia, serif !important; }
+          #about-luxury .keep-band-light, #about-luxury .keep-band-light * { color: #14161C !important; }
+          #about-luxury .keep-band-light .vision-label { color: #6B1420 !important; }
+          #about-luxury .keep-band-light .vision-body { color: #4A4A52 !important; }
+          #about-luxury .keep-band-dark, #about-luxury .keep-band-dark * { color: #F1E9D8 !important; }
+          #about-luxury .keep-band-dark .gold-num { color: #D9C080 !important; }
+          #about-luxury .keep-band-dark .gold-num-light { color: #C9B070 !important; }
+          #about-luxury .keep-band-dark .cta-btn-light { color: #14161C !important; }
+        `
+      }} />
+
       <PublicNavbar theme={theme} onToggleTheme={toggleTheme} />
 
-      {/* ULTRA-LUXURY ARCHITECTURAL SHOWCASE HERO */}
-      <section className="relative overflow-hidden border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-6 pt-16 pb-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center public-fade-up">
-            {/* Left Editorial Statement */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-red-600 via-red-700 to-black text-[10px] font-bold uppercase tracking-[0.25em] !text-white shadow-lg shadow-red-900/30">
-                <Globe className="h-3.5 w-3.5" /> Zenelait InfoTech • Est. Global Standard
-              </div>
-
-              <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-[1.03]">
-                The Private Command <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-red-600 to-red-800">
-                  Behind Iconic Skylines
-                </span>
-              </h1>
-
-              <p className={`text-base sm:text-lg max-w-xl leading-relaxed font-light ${isLight ? "text-stone-700" : "text-stone-300"}`}>
-                Zenelait InfoTech architects bespoke enterprise platforms, institutional capital governance, and high-trust digital ecosystems for premier real estate developers, EPC conglomerates, and global service leaders.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <Link
-                  href="/contact"
-                  className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-gradient-to-r from-red-600 via-red-700 to-black hover:brightness-110 !text-white text-xs font-bold uppercase tracking-widest shadow-xl shadow-red-900/30 transition-all duration-300"
-                >
-                  Schedule Private Briefing <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/products"
-                  className={`inline-flex items-center gap-2 px-7 py-3.5 rounded-full border text-xs font-bold uppercase tracking-widest transition-all duration-300 ${
-                    isLight
-                      ? "border-stone-300 text-stone-800 hover:bg-stone-200/60"
-                      : "border-white/15 text-white hover:bg-white/5"
-                  }`}
-                >
-                  Explore Suites
-                </Link>
-              </div>
-            </div>
-
-            {/* Right High-Contrast Architectural Frame */}
-            <div className="lg:col-span-5">
-              <div className="relative rounded-3xl overflow-hidden border border-red-900/40 shadow-2xl shadow-red-950/30 aspect-[4/4.3] bg-black">
-                <img
-                  src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=85"
-                  alt="Luxury modern architectural tower"
-                  className="h-full w-full object-cover opacity-90"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-transparent" />
-                <div className="absolute bottom-6 left-6 right-6 p-5 rounded-2xl bg-black/75 backdrop-blur-md border border-white/15 text-white">
-                  <div className="text-[10px] font-mono uppercase tracking-[0.22em] text-red-400 font-bold mb-1">
-                    Executive Philosophy
-                  </div>
-                  <div className="text-sm font-semibold leading-snug">
-                    &ldquo;Precision software engineered for organizations where every milestone, margin, and reputation matters.&rdquo;
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* 4-COLUMN LUXURY KPI STRIP WITH HAIRLINE DIVIDERS */}
-          <div
-            className={`mt-14 grid grid-cols-2 lg:grid-cols-4 rounded-2xl border divide-y lg:divide-y-0 lg:divide-x ${
-              isLight
-                ? "bg-white border-stone-200 divide-stone-200 shadow-sm"
-                : "bg-[#09090d] border-white/10 divide-white/10"
-            }`}
-          >
-            {[
-              { val: "24+", label: "Executive & Site Portals", sub: "Boardroom to field alignment" },
-              { val: "99.9%", label: "Enterprise Availability", sub: "Dedicated isolated tenants" },
-              { val: "8", label: "Flagship Cloud Suites", sub: "ERP, HMS, LMS, CRM & Mobility" },
-              { val: "360°", label: "Governance Visibility", sub: "Real-time capital & audit trails" },
-            ].map((stat) => (
-              <div key={stat.label} className="p-6 sm:p-7">
-                <div className="text-3xl sm:text-4xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-red-700">
-                  {stat.val}
-                </div>
-                <div className="text-xs font-bold uppercase tracking-wider mt-2">{stat.label}</div>
-                <div className={`text-[11px] mt-1 ${isLight ? "text-stone-500" : "text-stone-400"}`}>
-                  {stat.sub}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* VISION & MISSION — REFINED EDITORIAL MONOLITHS */}
-      <section className="max-w-7xl mx-auto px-6 py-20 space-y-20">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 public-fade-up-1">
-          <div
-            className={`public-smooth-card rounded-3xl p-8 sm:p-12 border relative overflow-hidden ${
-              isLight
-                ? "bg-white border-stone-200 shadow-sm"
-                : "bg-gradient-to-br from-[#0c090b] to-[#050507] border-white/10 hover:border-red-600/40"
-            }`}
-          >
-            <div className="h-1 w-14 bg-gradient-to-r from-red-600 to-black mb-6 rounded-full" />
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-red-500 mb-3">
-              <Compass className="h-4 w-4" /> Our Vision
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-4">
-              Setting the Global Benchmark for Infrastructure Intelligence
-            </h2>
-            <p className={`text-sm leading-relaxed ${isLight ? "text-stone-600" : "text-stone-300"}`}>
-              To be the premier technology partner for ambitious developers and enterprise groups worldwide—transforming complex capital projects into predictable, transparent, and highly profitable digital operations.
-            </p>
-          </div>
-
-          <div
-            className={`public-smooth-card rounded-3xl p-8 sm:p-12 border relative overflow-hidden ${
-              isLight
-                ? "bg-white border-stone-200 shadow-sm"
-                : "bg-gradient-to-br from-[#14070a] via-[#09080c] to-[#050507] border-red-900/35 hover:border-red-600/55"
-            }`}
-          >
-            <div className="h-1 w-14 bg-gradient-to-r from-red-500 to-red-800 mb-6 rounded-full" />
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-red-500 mb-3">
-              <Target className="h-4 w-4" /> Our Mission
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-4">
-              Unifying Leadership, Field Execution &amp; Financial Control
-            </h2>
-            <p className={`text-sm leading-relaxed ${isLight ? "text-stone-600" : "text-stone-300"}`}>
-              We deliver customizable, multi-tenant software suites that connect executive chairmen, project directors, finance teams, site engineers, vendors, and clients inside one cohesive, sovereign platform.
-            </p>
-          </div>
-        </div>
-
-        {/* THREE LUXURY PILLARS */}
-        <div className="public-fade-up-1">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <div className="text-[11px] font-mono font-bold uppercase tracking-[0.24em] text-red-500 mb-2">
-              The Zenelait Standard
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-              Crafted for High-Trust Enterprises
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              {
-                icon: <Building2 className="h-5 w-5 text-white" />,
-                title: "Sovereign Multi-Tenant Architecture",
-                desc: "Every organization operates in an isolated, branded environment with custom roles and tailored executive dashboards.",
-              },
-              {
-                icon: <Layers className="h-5 w-5 text-white" />,
-                title: "End-to-End Lifecycle Continuity",
-                desc: "Seamless continuity from land acquisition and 3D design visualization to procurement, site execution, and client handover.",
-              },
-              {
-                icon: <ShieldCheck className="h-5 w-5 text-white" />,
-                title: "Institutional Governance & Audit",
-                desc: "Boardroom-grade approval trails, financial variance controls, and real-time portfolio oversight built for scale.",
-              },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className={`public-smooth-card rounded-2xl p-8 border ${
-                  isLight
-                    ? "bg-white border-stone-200 shadow-sm hover:border-red-500/40"
-                    : "bg-[#09090d] border-white/10 hover:border-red-600/45"
-                }`}
-              >
-                <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-red-600 to-black flex items-center justify-center shadow-lg shadow-red-900/30 mb-6">
-                  {item.icon}
-                </div>
-                <h3 className="text-lg font-bold tracking-tight mb-2.5">{item.title}</h3>
-                <p className={`text-xs leading-relaxed ${isLight ? "text-stone-600" : "text-stone-400"}`}>
-                  {item.desc}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* PRIVATE EXECUTIVE BRIEFING FOOTER BAND */}
+      <div
+        id="about-luxury"
+        className="max-w-[1280px] mx-auto px-6 sm:px-12 lg:px-[72px] pt-12 pb-20 flex flex-col gap-16 sm:gap-[72px]"
+      >
+        {/* Top Editorial Hairline Header */}
         <div
-          className={`rounded-3xl border p-8 sm:p-14 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 ${
-            isLight
-              ? "bg-white border-stone-200 shadow-lg"
-              : "bg-gradient-to-r from-[#16070a] via-[#09090d] to-black border-red-900/40"
-          }`}
+          style={{ borderBottom: `1px solid ${goldBorder}` }}
+          className="flex flex-wrap justify-between items-center gap-3 pb-6 text-xs tracking-[0.32em] uppercase public-fade-up"
         >
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-[0.22em] text-red-500">
-              <Award className="h-3.5 w-3.5" /> Zenelait InfoTech Advisory
+          <span className="font-semibold">Zenelait InfoTech</span>
+          <span style={{ color: mutedFg }}>  Est. Global Standard</span>
+        </div>
+
+        {/* Hero Statement */}
+        <div className="flex flex-col gap-7 max-w-[1000px] public-fade-up">
+          <div
+            style={{ color: goldAccent }}
+            className="flex items-center gap-4 text-xs tracking-[0.3em] uppercase font-semibold"
+          >
+            <span style={{ width: 48, height: 1, backgroundColor: goldBorder, display: "inline-block" }} />
+            About Us
+          </div>
+
+          <h1 className="font-luxury-serif font-semibold text-5xl sm:text-7xl lg:text-[88px] leading-[1.03] tracking-[-0.02em] m-0">
+            The private command behind{" "}
+            <span style={{ color: goldAccent, fontStyle: "italic" }}>iconic</span>{" "}
+            skylines.
+          </h1>
+
+          <p
+            style={{ color: mutedFg }}
+            className="text-base sm:text-[18px] leading-[1.7] max-w-[620px] m-0"
+          >
+            Bespoke enterprise platforms and institutional capital governance for premier developers, EPC conglomerates and global service leaders.
+          </p>
+
+          <div className="flex flex-wrap gap-4 pt-2">
+            <Link
+              href="/contact"
+              style={{
+                padding: "17px 36px",
+                backgroundColor: "#6B1420",
+                border: `1px solid ${goldBorder}`,
+                color: "#F1E9D8",
+              }}
+              className="text-xs font-semibold tracking-[0.2em] uppercase no-underline transition-all duration-300 hover:brightness-110"
+            >
+              Private Briefing
+            </Link>
+            <Link
+              href="/products"
+              style={{
+                padding: "17px 36px",
+                border: `1px solid ${fgPage}`,
+                color: fgPage,
+              }}
+              className="text-xs font-semibold tracking-[0.2em] uppercase no-underline transition-all duration-300 hover:opacity-80"
+            >
+              Explore Suites
+            </Link>
+          </div>
+        </div>
+
+        {/* 4-Column Metric Strip */}
+        <div
+          style={{
+            backgroundColor: isLight ? "#14161C" : "#6B1420",
+            borderTop: `3px solid ${goldBorder}`,
+          }}
+          className={`keep-band-dark rounded-2xl overflow-hidden flex flex-wrap gap-4 sm:gap-6 px-6 sm:px-10 py-6 public-smooth-card ${isLight ? "justify-center text-center" : ""
+            }`}
+        >
+          {[
+            { num: "24+", label: "Executive Portals" },
+            { num: "99.9%", label: "Availability" },
+            { num: "8", label: "Flagship Suites" },
+            { num: "360°", label: "Governance View" },
+          ].map((m) => (
+            <div
+              key={m.label}
+              style={{ border: "1px solid rgba(179, 154, 91, 0.28)" }}
+              className={`flex-1 min-w-[180px] rounded-xl px-5 py-6 bg-white/[0.04] ${isLight ? "flex flex-col items-center text-center" : ""
+                }`}
+            >
+              <div
+                className={`font-luxury-serif text-5xl sm:text-[64px] leading-none ${isLight ? "gold-num-light" : "gold-num"
+                  }`}
+              >
+                {m.num}
+              </div>
+              <div className="text-xs tracking-[0.18em] uppercase mt-2.5">{m.label}</div>
             </div>
-            <h2 className="text-2xl sm:text-4xl font-black tracking-tight">
-              Ready to Transform Your Organization?
+          ))}
+        </div>
+
+        {/* Vision & Mission Editorial Band */}
+        <div
+          style={{
+            backgroundColor: isLight ? "#6B1420" : "#F1E9D8",
+          }}
+          className={`${isLight ? "keep-band-dark text-center" : "keep-band-light"
+            } rounded-2xl overflow-hidden p-6 sm:p-12 flex flex-wrap gap-6 sm:gap-10 public-smooth-card`}
+        >
+          <div
+            style={{ border: "1px solid rgba(179, 154, 91, 0.35)" }}
+            className={`flex-1 min-w-[280px] rounded-xl p-6 sm:p-8 ${isLight ? "bg-black/15 flex flex-col items-center text-center" : "bg-white/40"
+              }`}
+          >
+            <div
+              style={{ color: isLight ? "#D9C080" : "#6B1420" }}
+              className="vision-label text-xs tracking-[0.3em] uppercase font-semibold mb-4"
+            >
+              Our Vision
+            </div>
+            <h2 className="font-luxury-serif font-medium text-3xl sm:text-[44px] leading-[1.08] mb-4 mt-0">
+              The global benchmark for infrastructure intelligence.
             </h2>
-            <p className={`text-xs sm:text-sm leading-relaxed ${isLight ? "text-stone-600" : "text-stone-300"}`}>
-              Connect with our executive team for a private demonstration tailored to your projects, portfolio size, and custom role structure.
+            <p
+              style={{ color: isLight ? "#E6DCC4" : "#4A4A52" }}
+              className={`vision-body text-[15px] leading-[1.7] m-0 ${isLight ? "max-w-[480px] mx-auto" : ""}`}
+            >
+              Transforming complex capital projects into predictable, transparent and highly profitable digital operations.
             </p>
           </div>
+
+          <div
+            style={{ border: "1px solid rgba(179, 154, 91, 0.35)" }}
+            className={`flex-1 min-w-[280px] rounded-xl p-6 sm:p-8 ${isLight ? "bg-black/15 flex flex-col items-center text-center" : "bg-white/40"
+              }`}
+          >
+            <div
+              style={{ color: isLight ? "#D9C080" : "#6B1420" }}
+              className="vision-label text-xs tracking-[0.3em] uppercase font-semibold mb-4"
+            >
+              Our Mission
+            </div>
+            <h2 className="font-luxury-serif font-medium text-3xl sm:text-[44px] leading-[1.08] mb-4 mt-0">
+              Leadership, field and finance, unified.
+            </h2>
+            <p
+              style={{ color: isLight ? "#E6DCC4" : "#4A4A52" }}
+              className={`vision-body text-[15px] leading-[1.7] m-0 ${isLight ? "max-w-[480px] mx-auto" : ""}`}
+            >
+              One sovereign platform connecting chairmen, directors, engineers, vendors and clients.
+            </p>
+          </div>
+        </div>
+
+        {/* Three Roman Numeral Architectural Pillars */}
+        <div
+          style={{ borderTop: `1px solid ${goldBorder}` }}
+          className="flex flex-wrap gap-6"
+        >
+          {[
+            {
+              roman: "I",
+              title: "Sovereign Tenancy",
+              desc: "Isolated, branded environments with custom roles and executive dashboards.",
+            },
+            {
+              roman: "II",
+              title: "Lifecycle Continuity",
+              desc: "From land and 3D design to procurement, site execution and handover.",
+            },
+            {
+              roman: "III",
+              title: "Institutional Audit",
+              desc: "Boardroom-grade approval trails and real-time portfolio oversight.",
+            },
+          ].map((p) => (
+            <div key={p.roman} className="flex-1 min-w-[260px] pt-9 pr-4">
+              <div style={{ color: romanAccent }} className="font-luxury-serif text-[32px]">
+                {p.roman}
+              </div>
+              <div className="font-luxury-serif text-[28px] my-2">{p.title}</div>
+              <div style={{ color: mutedFg }} className="text-sm leading-[1.7]">
+                {p.desc}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Bottom Executive Briefing Band */}
+        <div
+          style={{
+            backgroundColor: isLight ? "#14161C" : "#6B1420",
+            borderTop: `3px solid ${goldBorder}`,
+          }}
+          className="keep-band-dark p-8 sm:p-14 flex flex-wrap gap-8 items-center justify-between public-smooth-card"
+        >
+          <div className="max-w-[620px]">
+            <div className="font-luxury-serif text-4xl sm:text-[48px] leading-[1.05]">
+              Ready to transform your organization?
+            </div>
+            <div className="text-[15px] leading-[1.7] mt-3 opacity-90">
+              A private demonstration tailored to your portfolio and role structure.
+            </div>
+          </div>
+
           <Link
             href="/contact"
-            className="shrink-0 inline-flex items-center gap-2.5 px-7 py-4 rounded-full bg-gradient-to-r from-red-600 via-red-700 to-black hover:brightness-110 !text-white text-xs font-bold uppercase tracking-widest shadow-xl shadow-red-900/35 transition-all duration-300"
+            style={{
+              padding: "17px 36px",
+              backgroundColor: isLight ? "#6B1420" : "#F1E9D8",
+              border: `1px solid ${goldBorder}`,
+              color: isLight ? "#F1E9D8" : "#14161C",
+            }}
+            className={`${isLight ? "" : "cta-btn-light"
+              } text-xs font-semibold tracking-[0.2em] uppercase no-underline transition-all duration-300 hover:brightness-105`}
           >
-            Request Executive Briefing <ArrowRight className="h-4 w-4" />
+            Request Briefing
           </Link>
         </div>
-      </section>
+      </div>
     </main>
   );
 }

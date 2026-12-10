@@ -55,10 +55,10 @@ export default function ProductsPage() {
       name: "LMS",
       tag: "Corporate Learning",
       desc: "Enterprise learning management system for technical safety inductions, assessments, and skill certification.",
-      href: "https://lms-app-b93p.onrender.com/",
-      cta: "Launch LMS",
-      external: true,
-      isDummy: false,
+      href: "#",
+      cta: "Demo Link (Coming Soon)",
+      external: false,
+      isDummy: true,
       icon: <GraduationCap className="h-6 w-6 text-emerald-400" />,
       accent: "hover:border-emerald-500/50",
     },
@@ -79,10 +79,10 @@ export default function ProductsPage() {
       name: "AI CRM",
       tag: "Sales Intelligence",
       desc: "Intelligent customer relationship management, automated lead scoring, pipeline velocity, and conversion analytics.",
-      href: "https://ai-crm-zenelait.onrender.com",
-      cta: "Launch AI CRM",
-      external: true,
-      isDummy: false,
+      href: "#",
+      cta: "Demo Link (Coming Soon)",
+      external: false,
+      isDummy: true,
       icon: <TrendingUp className="h-6 w-6 text-red-500" />,
       accent: "hover:border-red-600/50",
     },
@@ -91,10 +91,10 @@ export default function ProductsPage() {
       name: "HRMS",
       tag: "People Operations",
       desc: "Workforce automation, biometric attendance, payroll engine, leave approvals, and performance appraisal workflows.",
-      href: "https://hrms-w61t.onrender.com",
-      cta: "Launch HRMS",
-      external: true,
-      isDummy: false,
+      href: "#",
+      cta: "Demo Link (Coming Soon)",
+      external: false,
+      isDummy: true,
       icon: <UserCheck className="h-6 w-6 text-blue-400" />,
       accent: "hover:border-blue-500/50",
     },
@@ -115,10 +115,10 @@ export default function ProductsPage() {
       name: "School Cab",
       tag: "Smart Transit",
       desc: "SafePassage smart school transport tracking, route safety telemetry, live GPS alerts, and parent portal.",
-      href: "https://safepassage-school-transport.onrender.com/",
-      cta: "Launch School Cab",
-      external: true,
-      isDummy: false,
+      href: "#",
+      cta: "Demo Link (Coming Soon)",
+      external: false,
+      isDummy: true,
       icon: <Bus className="h-6 w-6 text-amber-400" />,
       accent: "hover:border-amber-500/50",
     },
@@ -141,9 +141,8 @@ export default function ProductsPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 public-fade-up-1">
           {products.map((p) => {
-            const cardClass = `public-smooth-card rounded-2xl p-6 border flex flex-col justify-between ${p.accent} ${
-              isLight ? "bg-white border-slate-200 shadow-sm hover:shadow-md" : "bg-[#0d1424] border-white/10 hover:shadow-xl hover:shadow-black/30"
-            }`;
+            const cardClass = `public-smooth-card rounded-2xl p-6 border flex flex-col justify-between ${p.accent} ${isLight ? "bg-white border-slate-200 shadow-sm hover:shadow-md" : "bg-[#0d1424] border-white/10 hover:shadow-xl hover:shadow-black/30"
+              }`;
             const inner = (
               <>
                 <div>

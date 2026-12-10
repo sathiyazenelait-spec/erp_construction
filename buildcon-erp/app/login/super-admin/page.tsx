@@ -44,7 +44,7 @@ export default function SuperAdminLogin() {
       <div className="flex items-center justify-center p-8">
         <form onSubmit={submit} className="w-full max-w-sm">
           <div className="mb-3 flex justify-end">
-            <LanguageSwitcher variant="compact" />
+            <LanguageSwitcher variant="compact" tone="light" />
           </div>
           <h1 className="text-2xl font-bold mb-1">Super Admin Login</h1>
           <p className="text-sm text-slate-500 mb-6">Enter platform owner credentials.</p>

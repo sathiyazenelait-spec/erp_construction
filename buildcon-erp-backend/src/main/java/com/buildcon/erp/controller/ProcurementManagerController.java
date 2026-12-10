@@ -123,9 +123,9 @@ public class ProcurementManagerController {
         List<PmVendor> vendors = pmVendorRepository.findByOrganizationId(orgId);
         List<PmRequisition> requisitions = pmRequisitionRepository.findByOrganizationId(orgId);
 
-        // Seed Purchase Orders if empty
+        // Seed Purchase Orders only for default org (orgId == 1L)
         List<PurchaseOrder> pos = purchaseOrderRepository.findByOrganizationId(orgId);
-        if (pos.isEmpty()) {
+        if (pos.isEmpty() && orgId != null && orgId == 1L) {
             purchaseOrderRepository.save(new PurchaseOrder("PO-101", "OPC 53 Grade Cement", 3000.0, 520.0, 1560000.0, LocalDate.now().withDayOfMonth(1), "Approved", orgId));
             purchaseOrderRepository.save(new PurchaseOrder("PO-102", "TMT Steel Rebar (12mm)", 50.0, 60000.0, 3000000.0, LocalDate.now().withDayOfMonth(1), "Approved", orgId));
             pos = purchaseOrderRepository.findByOrganizationId(orgId);

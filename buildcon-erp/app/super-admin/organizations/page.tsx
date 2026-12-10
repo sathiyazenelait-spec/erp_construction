@@ -243,12 +243,12 @@ export default function ManageOrganizations() {
       {/* Search and Filters Bar */}
       <div className="bg-[#0e1628] border border-slate-800/80 rounded-xl p-4 flex flex-col md:flex-row gap-4 items-stretch md:items-center">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
           <input
             placeholder="Search organizations by name or domain..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[#080d18] border border-slate-800 rounded-lg pl-9 pr-4 py-2 text-xs text-white outline-none focus:border-emerald-500 transition"
+            className="w-full bg-[#080d18] border border-slate-800 rounded-lg pl-11 pr-4 py-2 text-xs text-white outline-none focus:border-emerald-500 transition"
           />
         </div>
 

@@ -492,7 +492,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
     let effectiveFloors = flrCount;
     if (flrMatch && flrMatch[1]) {
       const parsed = parseInt(flrMatch[1], 10);
-      if (parsed >= 1 && parsed <= 25) effectiveFloors = parsed;
+      if (parsed >= 1 && parsed <= 100) effectiveFloors = parsed;
     }
 
     const hasHelipad = pLower.includes("helipad") || pLower.includes("heli-pad") || pLower.includes("helicopter") || pLower.includes("chopper");
@@ -1365,10 +1365,10 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
   // Helper to project 3D isometric building coordinates
   const render3DBuilding = () => {
     const totalFlrs = floors || 7;
-    const floorHeight = 36; // px per floor
+    const floorHeight = totalFlrs > 35 ? 22 : totalFlrs > 18 ? 28 : 36; // px per floor
     const buildingWidth = 260; // px
     const buildingDepth = 190; // px
-    const svgHeight = Math.max(640, 220 + totalFlrs * floorHeight + 210);
+    const svgHeight = Math.max(640, 240 + totalFlrs * floorHeight + 210);
     const baseScreenY = svgHeight - 210;
     const rad = (orbitAngle * Math.PI) / 180;
     const cosO = Math.cos(rad);
@@ -1522,10 +1522,11 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
 
     return (
       <svg
-        width="800"
-        height={svgHeight}
+        width="100%"
+        height="100%"
         viewBox={`0 0 800 ${svgHeight}`}
-        className="select-none cursor-grab active:cursor-grabbing w-full h-auto"
+        preserveAspectRatio="xMidYMid meet"
+        className="select-none cursor-grab active:cursor-grabbing w-full h-full max-h-[680px]"
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -4352,7 +4353,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
             <input
               type="range"
               min="1"
-              max="12"
+              max="50"
               step="1"
               value={floors}
               onChange={(e) => {
@@ -4628,10 +4629,7 @@ export default function AiBlueprintStudio({ onSaveDrawing, orgId = 1, userRole =
 
             {/* Canvas Viewport */}
             <div
-              style={{
-                minHeight: viewMode !== "2D_CAD" && floors > 14 ? `${Math.min(1800, 620 + (floors - 14) * 36)}px` : undefined,
-              }}
-              className={`relative rounded-2xl border border-slate-800 overflow-hidden flex items-center justify-center min-h-[580px] ${viewMode === "2D_CAD" ? themeColors.bg : (lightingMode === "NIGHT" ? "bg-[#060A14]" : "bg-[#0A1222]")} transition-colors duration-200 shadow-2xl`}
+              className={`relative rounded-2xl border border-slate-800 overflow-hidden flex items-center justify-center ${viewMode !== "2D_CAD" ? "h-[600px] sm:h-[680px]" : "min-h-[580px]"} ${viewMode === "2D_CAD" ? themeColors.bg : (lightingMode === "NIGHT" ? "bg-[#060A14]" : "bg-[#0A1222]")} transition-colors duration-200 shadow-2xl`}
             >
               {viewMode !== "2D_CAD" ? (
                 /* 3D BUILDING MODEL RENDERER */

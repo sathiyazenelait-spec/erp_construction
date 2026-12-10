@@ -56,10 +56,10 @@ export default function ChairmanLogin() {
       <div className="flex items-center justify-center p-8">
         <div className="w-full max-w-sm">
           <div className="mb-4 flex items-center justify-between gap-2">
-            <Link href="/" className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-white transition-colors">
+            <Link href="/" className="inline-flex items-center gap-1 text-[11px] font-semibold text-black hover:text-slate-700 transition-colors">
               <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
             </Link>
-            <LanguageSwitcher variant="compact" />
+            <LanguageSwitcher variant="compact" tone="light" />
           </div>
           <form onSubmit={submit}>
             <h1 className="text-2xl font-bold mb-1">Chairman Sign in</h1>

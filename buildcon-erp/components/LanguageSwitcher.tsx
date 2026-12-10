@@ -6,9 +6,10 @@ import { useLanguage, AppLanguage } from "@/lib/i18n";
 interface Props {
   variant?: "floating" | "inline" | "compact";
   forceShow?: boolean;
+  tone?: "dark" | "light";
 }
 
-export default function LanguageSwitcher({ variant = "inline", forceShow = false }: Props) {
+export default function LanguageSwitcher({ variant = "inline", forceShow = false, tone = "dark" }: Props) {
   const { language, setLanguage, canSwitchLanguage } = useLanguage();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -83,14 +84,18 @@ export default function LanguageSwitcher({ variant = "inline", forceShow = false
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-slate-200 hover:text-white transition ${
+        className={`flex items-center gap-2 rounded-xl border transition ${
+          tone === "light"
+            ? "border-slate-300 bg-white hover:bg-slate-100 text-black font-semibold"
+            : "border-white/15 bg-white/5 hover:bg-white/10 text-slate-200 hover:text-white"
+        } ${
           variant === "compact" ? "px-2.5 py-1.5 text-[11px]" : "px-3.5 py-2 text-xs font-semibold"
         }`}
         title="Language Settings"
       >
-        <Globe className="h-3.5 w-3.5 text-emerald-400" />
-        <span>{language === "ta" ? "தமிழ் (Tamil)" : "English"}</span>
-        <ChevronDown className="h-3 w-3 text-slate-400" />
+        <Globe className={`h-3.5 w-3.5 ${tone === "light" ? "text-emerald-600" : "text-emerald-400"}`} />
+        <span className={tone === "light" ? "text-black" : ""}>{language === "ta" ? "தமிழ் (Tamil)" : "English"}</span>
+        <ChevronDown className={`h-3 w-3 ${tone === "light" ? "text-black" : "text-slate-400"}`} />
       </button>
 
       {open && (
