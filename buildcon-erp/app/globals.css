@@ -2,18 +2,46 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { --bg: #f8fafc; }
-html, body { height: 100%; max-width: 100%; overflow-x: hidden; scroll-behavior: smooth; }
-body { background: var(--bg); color: #0f172a; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+:root {
+  --bg: #f8fafc;
+}
+
+html,
+body {
+  height: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg);
+  color: #0f172a;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+}
 
 @keyframes publicFadeUp {
-  0% { opacity: 0; transform: translateY(18px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes publicFloatSlow {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-6px); }
+
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-6px);
+  }
 }
 
 .public-fade-up {
@@ -45,18 +73,42 @@ body { background: var(--bg); color: #0f172a; font-family: ui-sans-serif, system
 }
 
 @layer components {
-  .card { @apply bg-white rounded-xl shadow-card border border-slate-100; }
-  .kpi { @apply card p-4 flex items-center gap-3; }
-  .pill { @apply text-xs font-medium px-2 py-0.5 rounded-full; }
-  .btn-primary { @apply inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-white text-sm font-medium hover:bg-blue-700 transition; }
-  .btn-ghost { @apply inline-flex items-center justify-center rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100; }
-  .input { @apply w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100; }
-  .sidebar-link { @apply flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white transition; }
-  .sidebar-link.active { @apply bg-blue-600/90 text-white; }
+  .card {
+    @apply bg-white rounded-xl shadow-card border border-slate-100;
+  }
+
+  .kpi {
+    @apply card p-4 flex items-center gap-3;
+  }
+
+  .pill {
+    @apply text-xs font-medium px-2 py-0.5 rounded-full;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-white text-sm font-medium hover:bg-blue-700 transition;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100;
+  }
+
+  .sidebar-link {
+    @apply flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white transition;
+  }
+
+  .sidebar-link.active {
+    @apply bg-blue-600/90 text-white;
+  }
 }
 
 /* Mobile & Tablet responsive layout overrides (< 1024px) */
 @media (max-width: 1023px) {
+
   /* Hide sidebars offscreen and slide-in when toggled */
   aside {
     position: fixed !important;
@@ -71,21 +123,26 @@ body { background: var(--bg); color: #0f172a; font-family: ui-sans-serif, system
     transform: translateX(-105%) !important;
     transition: transform 0.28s ease-in-out !important;
   }
-  
+
   aside.mobile-open {
     transform: translateX(0) !important;
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.5) !important;
   }
 
   /* Reset fixed desktop sidebar offsets */
-  [class*="ml-64"], [class*="ml-72"], [class*="ml-60"],
-  [class*="pl-64"], [class*="pl-72"], [class*="pl-60"] {
+  [class*="ml-64"],
+  [class*="ml-72"],
+  [class*="ml-60"],
+  [class*="pl-64"],
+  [class*="pl-72"],
+  [class*="pl-60"] {
     margin-left: 0 !important;
     padding-left: 0 !important;
   }
 
   /* Make main dashboard content full width without horizontal overflow */
-  main, .flex-1 {
+  main,
+  .flex-1 {
     min-width: 0 !important;
     max-width: 100% !important;
   }
@@ -99,7 +156,7 @@ body { background: var(--bg); color: #0f172a; font-family: ui-sans-serif, system
     padding-right: 1rem !important;
   }
 
-  header > div {
+  header>div {
     width: 100% !important;
   }
 
@@ -111,9 +168,16 @@ body { background: var(--bg); color: #0f172a; font-family: ui-sans-serif, system
   }
 
   /* Stack grids into 1-column layouts */
-  .grid-cols-2, .grid-cols-3, .grid-cols-4, .grid-cols-5,
-  .lg\:grid-cols-2, .lg\:grid-cols-3, .lg\:grid-cols-4,
-  .md\:grid-cols-2, .md\:grid-cols-3, .md\:grid-cols-4 {
+  .grid-cols-2,
+  .grid-cols-3,
+  .grid-cols-4,
+  .grid-cols-5,
+  .lg\:grid-cols-2,
+  .lg\:grid-cols-3,
+  .lg\:grid-cols-4,
+  .md\:grid-cols-2,
+  .md\:grid-cols-3,
+  .md\:grid-cols-4 {
     grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
   }
 
@@ -132,11 +196,12 @@ body { background: var(--bg); color: #0f172a; font-family: ui-sans-serif, system
   }
 
   /* Keep charts, canvases, and modals within viewport */
-  .recharts-wrapper, canvas {
+  .recharts-wrapper,
+  canvas {
     max-width: 100% !important;
   }
 
-  .fixed.inset-0 > div {
+  .fixed.inset-0>div {
     max-width: calc(100vw - 1.5rem) !important;
     max-height: 92dvh !important;
     overflow-y: auto !important;
@@ -186,17 +251,36 @@ body { background: var(--bg); color: #0f172a; font-family: ui-sans-serif, system
 
 /* Tablet 2-column collapse for dense grids (640px - 1023px) */
 @media (min-width: 640px) and (max-width: 1023px) {
-  .grid-cols-3, .grid-cols-4, .grid-cols-5, .grid-cols-6,
-  .lg\:grid-cols-3, .lg\:grid-cols-4, .lg\:grid-cols-5, .xl\:grid-cols-4 {
+
+  .grid-cols-3,
+  .grid-cols-4,
+  .grid-cols-5,
+  .grid-cols-6,
+  .lg\:grid-cols-3,
+  .lg\:grid-cols-4,
+  .lg\:grid-cols-5,
+  .xl\:grid-cols-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
 
 /* Phone 1-column collapse & compact padding (< 640px) */
 @media (max-width: 639px) {
-  .grid-cols-2, .grid-cols-3, .grid-cols-4, .grid-cols-5, .grid-cols-6,
-  .sm\:grid-cols-2, .md\:grid-cols-2, .md\:grid-cols-3, .md\:grid-cols-4,
-  .lg\:grid-cols-2, .lg\:grid-cols-3, .lg\:grid-cols-4, .lg\:grid-cols-5, .xl\:grid-cols-4 {
+
+  .grid-cols-2,
+  .grid-cols-3,
+  .grid-cols-4,
+  .grid-cols-5,
+  .grid-cols-6,
+  .sm\:grid-cols-2,
+  .md\:grid-cols-2,
+  .md\:grid-cols-3,
+  .md\:grid-cols-4,
+  .lg\:grid-cols-2,
+  .lg\:grid-cols-3,
+  .lg\:grid-cols-4,
+  .lg\:grid-cols-5,
+  .xl\:grid-cols-4 {
     grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
   }
 
@@ -223,17 +307,17 @@ body.light-theme {
 }
 
 /* Font color overrides: convert white/light text to black/dark slate inside main content and headers */
-.light-theme main h1, 
+.light-theme main h1,
 .light-theme header h1,
-.light-theme main h2, 
+.light-theme main h2,
 .light-theme header h2,
-.light-theme main h3, 
+.light-theme main h3,
 .light-theme header h3,
-.light-theme main h4, 
+.light-theme main h4,
 .light-theme header h4,
-.light-theme main h5, 
+.light-theme main h5,
 .light-theme header h5,
-.light-theme main h6, 
+.light-theme main h6,
 .light-theme header h6,
 .light-theme main .text-white,
 .light-theme header .text-white,
@@ -286,7 +370,7 @@ body.light-theme {
   color: #000000 !important;
 }
 
-.light-theme main p, 
+.light-theme main p,
 .light-theme header p,
 .light-theme main span:where(:not(.text-transparent):not([class*="text-[#"]):not([class*="text-emerald"]):not([class*="text-blue"]):not([class*="text-red"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-orange"]):not([class*="text-yellow"]):not([class*="recharts-tooltip"])),
 .light-theme header span:where(:not(.text-transparent):not([class*="text-[#"]):not([class*="text-emerald"]):not([class*="text-blue"]):not([class*="text-red"]):not([class*="text-green"]):not([class*="text-amber"]):not([class*="text-orange"]):not([class*="text-yellow"])),
@@ -304,8 +388,8 @@ body.light-theme {
   background-image: linear-gradient(to right, #000000, #334155, #dc2626) !important;
 }
 
-.light-theme main .border-white\/10, 
-.light-theme header .border-white\/10, 
+.light-theme main .border-white\/10,
+.light-theme header .border-white\/10,
 .light-theme main .border-white\/5,
 .light-theme header .border-white\/5,
 .light-theme main .border-slate-800,
@@ -364,7 +448,7 @@ body.light-theme {
   display: none !important;
 }
 
-.light-theme section > *:not(.absolute) {
+.light-theme section>*:not(.absolute) {
   position: relative;
   z-index: 2;
 }
@@ -502,6 +586,7 @@ body.light-theme {
 .light-theme [class*="bg-red-200"] {
   color: #991b1b !important;
 }
+
 .light-theme [class*="bg-emerald-100"] span,
 .light-theme [class*="bg-emerald-100"],
 .light-theme [class*="bg-emerald-200"] {
@@ -915,30 +1000,30 @@ html body.light-theme main .recharts-default-tooltip span,
 /* ==========================================
    LIGHT THEME: LANGUAGE SWITCHER (ENGLISH / TAMIL) BLACK TEXT
    ========================================== */
-.light-theme .lang-switcher-root > button {
+.light-theme .lang-switcher-root>button {
   background-color: #ffffff !important;
   border-color: rgba(15, 23, 42, 0.18) !important;
   color: #000000 !important;
 }
 
-.light-theme .lang-switcher-root > button span,
-.light-theme .lang-switcher-root > button svg {
+.light-theme .lang-switcher-root>button span,
+.light-theme .lang-switcher-root>button svg {
   color: #000000 !important;
 }
 
-.light-theme .lang-switcher-root > div {
+.light-theme .lang-switcher-root>div {
   background-color: #ffffff !important;
   border-color: rgba(15, 23, 42, 0.15) !important;
   box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14) !important;
 }
 
-.light-theme .lang-switcher-root > div > div,
-.light-theme .lang-switcher-root > div button,
-.light-theme .lang-switcher-root > div button span {
+.light-theme .lang-switcher-root>div>div,
+.light-theme .lang-switcher-root>div button,
+.light-theme .lang-switcher-root>div button span {
   color: #000000 !important;
 }
 
-.light-theme .lang-switcher-root > div button:hover {
+.light-theme .lang-switcher-root>div button:hover {
   background-color: #f1f5f9 !important;
 }
 
@@ -1087,12 +1172,15 @@ html body.light-theme main #login-brand-panel .text-slate-950 {
   background-color: transparent !important;
   color: #ffffff !important;
 }
+
 .light-theme #tab-switcher-dark button[class*="bg-cyan"] {
   background-color: #0891b2 !important;
 }
+
 .light-theme #tab-switcher-dark button[class*="bg-emerald"] {
   background-color: #059669 !important;
 }
+
 .light-theme #tab-switcher-dark button[class*="bg-rose"] {
   background-color: #e11d48 !important;
 }
@@ -1132,8 +1220,8 @@ html body.light-theme main .dark-welcome-banner [class*="text-amber"] {
 }
 
 /* Construction Manager Delay Risk Overview & AI Recommendation dark boxes */
-html body.light-theme main .dark-delay-risk-box > div,
-html body.light-theme main .dark-delay-risk-box > span,
+html body.light-theme main .dark-delay-risk-box>div,
+html body.light-theme main .dark-delay-risk-box>span,
 html body.light-theme main .dark-delay-risk-box p {
   color: #ffffff !important;
 }

@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight, Building2, CheckCircle2, Layers, Mail, Rocket, ShieldCheck,
@@ -60,6 +60,12 @@ const ACCENT_STYLES: Record<
     link: "text-cyan-300",
     glow: "hover:shadow-cyan-500/20",
   },
+};
+
+const forceWhite = (el: HTMLElement | null) => {
+  if (!el) return;
+  el.style.setProperty("color", "#ffffff", "important");
+  el.style.setProperty("-webkit-text-fill-color", "#ffffff", "important");
 };
 
 const INDUSTRY_SOFTWARE_LIST: IndustrySoftware[] = [
@@ -215,6 +221,7 @@ export default function ServicesPage() {
     "All" | "Construction & Real Estate" | "Partners & Consultants" | "Enterprise Verticals"
   >("All");
   const [selectedIndustry, setSelectedIndustry] = useState<IndustrySoftware | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -224,6 +231,17 @@ export default function ServicesPage() {
       document.body.classList.toggle("light-theme", saved === "light");
     }
   }, []);
+
+  useEffect(() => {
+    if (!mainRef.current) return;
+    mainRef.current.querySelectorAll(".keep-dark-surface").forEach((card) => {
+      card.querySelectorAll("h1, h2, h3, p, div, span, a").forEach((node) => {
+        if (!node.classList.contains("bg-clip-text")) {
+          (node as HTMLElement).style.setProperty("color", "#ffffff", "important");
+        }
+      });
+    });
+  }, [theme, category]);
 
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";
@@ -242,7 +260,7 @@ export default function ServicesPage() {
       : INDUSTRY_SOFTWARE_LIST.filter((s) => s.category === category);
 
   return (
-    <main id="services-page" className={`min-h-screen font-sans transition-colors duration-300 ${isLight ? "bg-slate-50 text-slate-900" : "bg-[#050914] text-white"}`}>
+    <main ref={mainRef} id="services-page" className={`min-h-screen font-sans transition-colors duration-300 ${isLight ? "bg-slate-50 text-slate-900" : "bg-[#050914] text-white"}`}>
       <style dangerouslySetInnerHTML={{
         __html: `
         #services-page .keep-dark-surface,
@@ -375,20 +393,20 @@ export default function ServicesPage() {
 
                   <div className="relative z-10 p-5 flex flex-col justify-between w-[80%]">
                     <div>
-                      <div className={`h-10 w-10 rounded-xl flex items-center justify-center shadow-lg mb-3.5 ${st.iconBg}`}>
+                      <div ref={forceWhite} className={`h-10 w-10 rounded-xl flex items-center justify-center shadow-lg mb-3.5 ${st.iconBg}`}>
                         {item.icon}
                       </div>
-                      <h2 className="text-base font-extrabold tracking-tight leading-snug !text-white" style={{ color: "#ffffff" }}>
+                      <h2 ref={forceWhite} className="keep-white-text text-base font-extrabold tracking-tight leading-snug">
                         {item.title}
                       </h2>
-                      <div className="text-[11px] font-semibold mt-0.5 mb-2 !text-slate-100" style={{ color: "#f1f5f9" }}>
+                      <div ref={forceWhite} className="keep-white-text text-[11px] font-semibold mt-0.5 mb-2">
                         {item.tagline}
                       </div>
-                      <p className="text-[11px] leading-relaxed line-clamp-2 !text-slate-200" style={{ color: "#e2e8f0" }}>
+                      <p ref={forceWhite} className="keep-white-text text-[11px] leading-relaxed line-clamp-2">
                         {item.desc}
                       </p>
                     </div>
-                    <span className={`mt-3 inline-flex items-center gap-1 text-xs font-bold ${st.link}`}>
+                    <span ref={forceWhite} className="keep-white-text mt-3 inline-flex items-center gap-1 text-xs font-bold">
                       Learn More <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                     </span>
                   </div>
@@ -468,21 +486,21 @@ export default function ServicesPage() {
                       <div className={`h-9 w-9 rounded-xl flex items-center justify-center shadow-md shrink-0 ${st.iconBg}`}>
                         {item.icon}
                       </div>
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider !text-slate-200" style={{ color: "#e2e8f0" }}>
+                      <span ref={forceWhite} className="keep-white-text text-[10px] font-mono font-bold uppercase tracking-wider">
                         {item.softwareProvided}
                       </span>
                     </div>
-                    <h3 className="text-base font-extrabold tracking-tight leading-snug !text-white" style={{ color: "#ffffff" }}>
+                    <h3 ref={forceWhite} className="keep-white-text text-base font-extrabold tracking-tight leading-snug">
                       {item.title}
                     </h3>
-                    <div className="text-[11px] font-semibold mt-0.5 mb-1.5 !text-slate-100" style={{ color: "#f1f5f9" }}>
+                    <div ref={forceWhite} className="keep-white-text text-[11px] font-semibold mt-0.5 mb-1.5">
                       {item.tagline}
                     </div>
-                    <p className="text-[11px] leading-relaxed line-clamp-2 !text-slate-200" style={{ color: "#e2e8f0" }}>
+                    <p ref={forceWhite} className="keep-white-text text-[11px] leading-relaxed line-clamp-2">
                       {item.desc}
                     </p>
                   </div>
-                  <span className={`mt-3 inline-flex items-center gap-1 text-xs text-white font-bold ${st.link}`}>
+                  <span ref={forceWhite} className="keep-white-text mt-3 inline-flex items-center gap-1 text-xs font-bold">
                     Learn More <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                   </span>
                 </div>
@@ -520,7 +538,7 @@ export default function ServicesPage() {
                 <div className="text-[10px] uppercase tracking-widest text-red-400 font-semibold mb-1">
                   {selectedIndustry.category}
                 </div>
-                <h3 className="text-xl font-bold">{selectedIndustry.title}</h3>
+                <h3 className="text-xl text-white font-bold" >{selectedIndustry.title}</h3>
               </div>
             </div>
 
