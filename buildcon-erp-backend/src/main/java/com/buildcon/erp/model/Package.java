@@ -26,6 +26,13 @@ public class Package {
 
     private Boolean isCustomizable = false;
 
+    private String planGroup;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "package_variations", joinColumns = @JoinColumn(name = "package_id"))
+    @Column(name = "variation")
+    private List<String> planVariations = new ArrayList<>();
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "package_features", joinColumns = @JoinColumn(name = "package_id"))
     @Column(name = "feature")
@@ -118,5 +125,21 @@ public class Package {
 
     public void setAllowedRoles(List<String> allowedRoles) {
         this.allowedRoles = allowedRoles;
+    }
+
+    public String getPlanGroup() {
+        return planGroup;
+    }
+
+    public void setPlanGroup(String planGroup) {
+        this.planGroup = planGroup;
+    }
+
+    public List<String> getPlanVariations() {
+        return planVariations;
+    }
+
+    public void setPlanVariations(List<String> planVariations) {
+        this.planVariations = planVariations;
     }
 }

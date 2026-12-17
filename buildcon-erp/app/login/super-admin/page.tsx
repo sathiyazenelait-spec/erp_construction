@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Eye, EyeOff } from "lucide-react";
 import ZenelaitHoverLogo from "@/components/ZenelaitHoverLogo";
 import { login, homeForRole } from "@/lib/auth";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -11,6 +11,7 @@ export default function SuperAdminLogin() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [err, setErr] = useState("");
 
   async function submit(e: React.FormEvent) {
@@ -53,7 +54,22 @@ export default function SuperAdminLogin() {
           <input className="input mt-1 mb-4" value={email} onChange={(e) => setEmail(e.target.value)} />
 
           <label className="text-xs font-medium text-slate-600">Password</label>
-          <input type="password" className="input mt-1 mb-4" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <div className="relative mt-1 mb-4">
+            <input
+              type={showPassword ? "text" : "password"}
+              className="input pr-10"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 transition-colors"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
 
           {err && <div className="text-sm text-red-600 mb-3">{err}</div>}
           <button className="btn-primary w-full bg-emerald-600 hover:bg-emerald-700 hover:border-emerald-600">Sign in as Admin</button>

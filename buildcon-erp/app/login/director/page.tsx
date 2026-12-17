@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Users, Building2, ShieldAlert, ArrowLeft } from "lucide-react";
+import { Users, Building2, ShieldAlert, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { login, homeForRole, Role, getLastAuthError } from "@/lib/auth";
 import ForgotPasswordModal from "@/components/ForgotPasswordModal";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -22,6 +22,7 @@ export default function DirectorLogin() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [orgName, setOrgName] = useState<string>("");
   const [orgId, setOrgId] = useState<number | null>(null);
   const [activeSlugs, setActiveSlugs] = useState<Set<string> | null>(null);
@@ -153,13 +154,23 @@ export default function DirectorLogin() {
 
             <div>
               <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Password</label>
-              <input 
-                type="password" 
-                className="w-full bg-[#111C30] border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 outline-none focus:ring-1 focus:ring-blue-500" 
-                value={password} 
-                onChange={(e)=>setPassword(e.target.value)} 
-                required 
-              />
+              <div className="relative">
+                <input 
+                  type={showPassword ? "text" : "password"}
+                  className="w-full bg-[#111C30] border border-slate-800 rounded-xl pl-3 pr-10 py-2.5 text-xs text-slate-100 outline-none focus:ring-1 focus:ring-blue-500" 
+                  value={password} 
+                  onChange={(e)=>setPassword(e.target.value)} 
+                  required 
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
             {err && (

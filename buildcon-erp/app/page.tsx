@@ -4,7 +4,7 @@ import Link from "next/link";
 import {
   Building2, Crown, Users, Wrench, ShieldCheck,
   ArrowRight, Landmark, Info, KeyRound, Timer, AlertCircle, Sparkles,
-  Sun, Moon, User, Lock, GraduationCap, TrendingUp, UserCheck, Bus, ExternalLink, Menu, X
+  Sun, Moon, User, Lock, Eye, EyeOff, GraduationCap, TrendingUp, UserCheck, Bus, ExternalLink, Menu, X
 } from "lucide-react";
 import DemoModal from "@/components/DemoModal";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -71,6 +71,7 @@ export default function Home() {
   // Organization Login Credentials States
   const [orgUsername, setOrgUsername] = useState("");
   const [orgPassword, setOrgPassword] = useState("");
+  const [showOrgPassword, setShowOrgPassword] = useState(false);
   const [authError, setAuthError] = useState("");
 
   // Set random background image on mount
@@ -1166,12 +1167,12 @@ export default function Home() {
                   Organization Password
                 </label>
                 <div className="relative">
-                  <Lock className={`absolute left-3.5 top-3 h-4 w-4 ${theme === "light" ? "text-slate-500" : "text-slate-400"}`} />
+                  <Lock className={`absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 ${theme === "light" ? "text-slate-500" : "text-slate-400"}`} />
                   <input
-                    type="password"
+                    type={showOrgPassword ? "text" : "password"}
                     required
                     placeholder="••••••••"
-                    className={`w-full border rounded-xl pl-10 pr-4 py-2.5 text-xs focus:outline-none focus:ring-2 ${
+                    className={`w-full border rounded-xl pl-10 pr-10 py-2.5 text-xs focus:outline-none focus:ring-2 ${
                       theme === "light"
                         ? "bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400 focus:ring-red-500"
                         : "bg-[#071321] border-blue-900/40 text-white focus:ring-[#dc2626]"
@@ -1182,6 +1183,14 @@ export default function Home() {
                       setAuthError("");
                     }}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowOrgPassword(!showOrgPassword)}
+                    aria-label={showOrgPassword ? "Hide password" : "Show password"}
+                    className={`absolute right-3 top-1/2 -translate-y-1/2 transition-colors ${theme === "light" ? "text-slate-500 hover:text-slate-900" : "text-slate-400 hover:text-white"}`}
+                  >
+                    {showOrgPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
               </div>
 

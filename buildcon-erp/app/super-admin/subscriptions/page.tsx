@@ -25,9 +25,52 @@ interface Package {
   description: string;
   themeColor: string;
   isCustomizable?: boolean;
+  planGroup?: string;
+  planVariations?: string[];
   features: string[];
   allowedRoles?: string[];
 }
+
+const PLAN_GROUPS = [
+  "Growth Plan",
+  "Premium Plan",
+  "Enterprise Plan",
+  "Custom Quote Plan",
+] as const;
+
+const ALL_PLAN_VARIATIONS = [
+  "1 Month (Monthly)",
+  "3 Months",
+  "6 Months",
+  "Yearly (12 Months)",
+] as const;
+
+const GROWTH_ROLES_FALLBACK = [
+  "Chairman",
+  "Project Manager",
+  "Senior Site Engineer",
+  "Site Management",
+  "Construction Manager",
+  "Subcontractor",
+  "Workforce & Labour",
+];
+
+const PREMIUM_ROLES_FALLBACK = [
+  "Chairman",
+  "Managing Director",
+  "Project Director",
+  "Project Manager",
+  "Construction Manager",
+  "Quantity Surveyor",
+  "Procurement Manager",
+  "Store Manager",
+  "QA/QC Engineer",
+  "Finance & Accounts",
+  "HR Manager",
+  "Sales Executive",
+  "Site Management",
+  "Subcontractor",
+];
 
 export default function ManageSubscriptions() {
   const [orgs, setOrgs] = useState<DbOrganization[]>([]);
@@ -48,6 +91,13 @@ export default function ManageSubscriptions() {
   const [formDescription, setFormDescription] = useState("");
   const [formThemeColor, setFormThemeColor] = useState("blue");
   const [formIsCustomizable, setFormIsCustomizable] = useState(false);
+  const [formPlanGroup, setFormPlanGroup] = useState<string>("Growth Plan");
+  const [formPlanVariations, setFormPlanVariations] = useState<string[]>([
+    "1 Month (Monthly)",
+    "3 Months",
+    "6 Months",
+  ]);
+  const [selectedVariationByPkg, setSelectedVariationByPkg] = useState<Record<string, string>>({});
   const [formFeatures, setFormFeatures] = useState<string[]>([]);
   const [formAllowedRoles, setFormAllowedRoles] = useState<string[]>([]);
   const [newFeatureText, setNewFeatureText] = useState("");
@@ -85,6 +135,53 @@ export default function ManageSubscriptions() {
     fetchPackages();
   }, []);
 
+  const inferPlanGroup = (pkg: Package): string => {
+    if (pkg.planGroup && pkg.planGroup.trim()) return pkg.planGroup;
+    const n = (pkg.name || "").toLowerCase();
+    if (pkg.isCustomizable || n.includes("custom")) return "Custom Quote Plan";
+    if (n.includes("enterprise")) return "Enterprise Plan";
+    if (n.includes("premium")) return "Premium Plan";
+    return "Growth Plan";
+  };
+
+  const getDefaultVariationsForGroup = (group: string): string[] => {
+    if (group.toLowerCase().includes("growth")) {
+      return ["1 Month (Monthly)", "3 Months", "6 Months"];
+    }
+    return [...ALL_PLAN_VARIATIONS];
+  };
+
+  const getPlanVariations = (pkg: Package): string[] => {
+    if (pkg.planVariations && pkg.planVariations.length > 0) return pkg.planVariations;
+    return getDefaultVariationsForGroup(inferPlanGroup(pkg));
+  };
+
+  const getVariationMultiplier = (variation: string): { months: number; label: string } => {
+    const v = variation.toLowerCase();
+    if (v.includes("year") || v.includes("12")) return { months: 12, label: "Expires in 12 Months (Yearly)" };
+    if (v.includes("6")) return { months: 6, label: "Expires in 6 Months" };
+    if (v.includes("3")) return { months: 3, label: "Expires in 3 Months" };
+    return { months: 1, label: "Expires in 1 Month (Monthly)" };
+  };
+
+  const getVariationPriceDisplay = (basePrice: string, variation: string): string => {
+    const numMatch = (basePrice || "").replace(/,/g, "").match(/\d+/);
+    const { months } = getVariationMultiplier(variation);
+    if (!numMatch) return basePrice || "Custom Quote";
+    const monthly = parseInt(numMatch[0], 10);
+    if (Number.isNaN(monthly) || monthly <= 0) return basePrice;
+    const total = monthly * months;
+    return `₹${total.toLocaleString("en-IN")}`;
+  };
+
+  const getRolesForPlan = (pkg: Package): string[] => {
+    if (pkg.allowedRoles && pkg.allowedRoles.length > 0) return pkg.allowedRoles;
+    const grp = inferPlanGroup(pkg).toLowerCase();
+    if (grp.includes("growth")) return GROWTH_ROLES_FALLBACK;
+    if (grp.includes("premium")) return PREMIUM_ROLES_FALLBACK;
+    return [...ERP_ROLES_CATALOG];
+  };
+
   const openAddModal = () => {
     setEditPkg(null);
     setFormName("");
@@ -93,6 +190,8 @@ export default function ManageSubscriptions() {
     setFormDescription("");
     setFormThemeColor("blue");
     setFormIsCustomizable(false);
+    setFormPlanGroup("Growth Plan");
+    setFormPlanVariations(["1 Month (Monthly)", "3 Months", "6 Months"]);
     setFormFeatures([]);
     setFormAllowedRoles([]);
     setNewFeatureText("");
@@ -100,6 +199,7 @@ export default function ManageSubscriptions() {
   };
 
   const openEditModal = (pkg: Package) => {
+    const grp = inferPlanGroup(pkg);
     setEditPkg(pkg);
     setFormName(pkg.name);
     setFormBadge(pkg.badge);
@@ -107,10 +207,18 @@ export default function ManageSubscriptions() {
     setFormDescription(pkg.description);
     setFormThemeColor(pkg.themeColor);
     setFormIsCustomizable(Boolean(pkg.isCustomizable || pkg.name.toLowerCase().includes("custom")));
+    setFormPlanGroup(grp);
+    setFormPlanVariations(getPlanVariations(pkg));
     setFormFeatures([...(pkg.features || [])]);
     setFormAllowedRoles([...(pkg.allowedRoles || [])]);
     setNewFeatureText("");
     setShowModal(true);
+  };
+
+  const toggleVariation = (variation: string) => {
+    setFormPlanVariations((prev) =>
+      prev.includes(variation) ? prev.filter((v) => v !== variation) : [...prev, variation]
+    );
   };
 
   const toggleRole = (role: string) => {
@@ -145,6 +253,8 @@ export default function ManageSubscriptions() {
       description: formDescription,
       themeColor: formThemeColor,
       isCustomizable: formIsCustomizable,
+      planGroup: formPlanGroup,
+      planVariations: formPlanVariations,
       features: formFeatures,
       allowedRoles: formAllowedRoles
     };
@@ -281,20 +391,33 @@ export default function ManageSubscriptions() {
           {error}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
           {packages.map((p) => {
             const theme = getThemeClasses(p.themeColor);
+            const grp = inferPlanGroup(p);
+            const variations = getPlanVariations(p);
+            const pkgKey = String(p.id || p.name);
+            const activeVar = selectedVariationByPkg[pkgKey] && variations.includes(selectedVariationByPkg[pkgKey])
+              ? selectedVariationByPkg[pkgKey]
+              : variations[0] || "1 Month (Monthly)";
+            const varMeta = getVariationMultiplier(activeVar);
+            const displayPrice = getVariationPriceDisplay(p.price, activeVar);
             return (
               <div
-                key={p.id}
+                key={pkgKey}
                 className={`bg-[#0e1628] border rounded-xl p-5 relative overflow-hidden flex flex-col justify-between hover:scale-[1.01] transition-all duration-300 ${theme.border}`}
               >
                 <div>
-                  <div className="flex justify-between items-start mb-2">
-                    <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${theme.badge}`}>
-                      {p.badge}
-                    </span>
-                    <div className="flex gap-2">
+                  <div className="flex justify-between items-start mb-2 gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${theme.badge}`}>
+                        {p.badge}
+                      </span>
+                      <span className="px-2 py-0.5 rounded text-[9px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                        {grp}
+                      </span>
+                    </div>
+                    <div className="flex gap-2 shrink-0">
                       <button
                         onClick={() => openEditModal(p)}
                         className="p-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded transition-colors"
@@ -313,7 +436,31 @@ export default function ManageSubscriptions() {
                   </div>
 
                   <div className="text-xs text-slate-400 font-semibold uppercase tracking-wider">{p.name} Plan</div>
-                  <div className="text-2xl font-bold text-white mb-2">{p.price}</div>
+                  <div className="text-2xl font-bold text-white mt-0.5">{displayPrice}</div>
+                  <div className="text-[10px] font-semibold text-emerald-400 mb-2">{varMeta.label}</div>
+
+                  {/* Duration / Expiry Plan Variations */}
+                  <div className="flex flex-wrap gap-1.5 mb-3">
+                    {variations.map((v) => {
+                      const shortLabel = v.includes("Year") || v.includes("12") ? "Yearly" : v.includes("6") ? "6 Months" : v.includes("3") ? "3 Months" : "1 Month";
+                      const isSel = activeVar === v;
+                      return (
+                        <button
+                          key={v}
+                          type="button"
+                          onClick={() => setSelectedVariationByPkg((prev) => ({ ...prev, [pkgKey]: v }))}
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold border transition ${
+                            isSel
+                              ? "bg-red-600/90 text-white border-red-400"
+                              : "bg-[#080d18] text-slate-400 border-slate-700 hover:text-white"
+                          }`}
+                        >
+                          {shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+
                   <p className="text-xs text-slate-400 mb-4 min-h-[32px]">{p.description}</p>
 
                   <ul className="text-xs text-slate-350 space-y-2 mb-4 border-t border-slate-800/80 pt-4">
@@ -468,6 +615,69 @@ export default function ManageSubscriptions() {
         </div>
       </div>
 
+      {/* Roles by Plan (After Organization Listing) */}
+      <div className="bg-[#0e1628] border border-slate-800/80 rounded-xl p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+          <div>
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+              <Users className="h-4 w-4 text-red-400" />
+              Roles by Subscription Plan
+            </h3>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              Complete breakdown of active role portals and plan duration variations across Growth, Premium, Enterprise, and Custom Quote plans
+            </p>
+          </div>
+          <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-slate-800 text-slate-300 border border-slate-700">
+            {packages.length} Active Plans
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {packages.map((p) => {
+            const grp = inferPlanGroup(p);
+            const variations = getPlanVariations(p);
+            const roles = getRolesForPlan(p);
+            const orgCount = orgs.filter(
+              (o) => (o.subscriptionTier || "").toLowerCase() === (p.name || "").toLowerCase()
+            ).length;
+            return (
+              <div
+                key={`roles-plan-${p.id || p.name}`}
+                className="bg-[#080d18] border border-slate-800 rounded-xl p-4 flex flex-col gap-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-white uppercase tracking-wider">{p.name} Plan</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-red-600/15 text-red-300 border border-red-500/30 font-semibold">
+                        {grp}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-slate-400 mt-0.5">
+                      {orgCount} {orgCount === 1 ? "Organization" : "Organizations"} • Variations: {variations.join(" · ")}
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    {roles.length} Roles
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {roles.map((roleName) => (
+                    <span
+                      key={roleName}
+                      className="px-2 py-1 rounded-md bg-slate-900 border border-slate-700/70 text-[10px] font-medium text-slate-200"
+                    >
+                      {roleName}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Package Form Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 transition-all duration-300">
@@ -515,16 +725,38 @@ export default function ManageSubscriptions() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Price Rate</label>
+                  <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Plan Group</label>
+                  <select
+                    value={formPlanGroup}
+                    onChange={(e) => {
+                      const nextGrp = e.target.value;
+                      setFormPlanGroup(nextGrp);
+                      if (!editPkg) {
+                        setFormPlanVariations(getDefaultVariationsForGroup(nextGrp));
+                        setFormIsCustomizable(nextGrp.toLowerCase().includes("custom"));
+                      }
+                    }}
+                    className="w-full bg-[#080d18] border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500"
+                  >
+                    {PLAN_GROUPS.map((g) => (
+                      <option key={g} value={g}>{g}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Price Rate (Monthly Base)</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. ₹3,299 / month"
+                    placeholder="e.g. ₹2,299 / month"
                     value={formPrice}
                     onChange={(e) => setFormPrice(e.target.value)}
                     className="w-full bg-[#080d18] border border-slate-800 rounded-lg px-3 py-2 text-white outline-none focus:border-emerald-500"
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Theme Accent Color</label>
                   <select
@@ -538,6 +770,22 @@ export default function ManageSubscriptions() {
                     <option value="rose">Rose (Premium Alternative)</option>
                     <option value="amber">Amber (Warning / Trial)</option>
                   </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Plan Variations (Expiry)</label>
+                  <div className="grid grid-cols-2 gap-1.5 bg-[#080d18] border border-slate-800 rounded-lg p-2">
+                    {ALL_PLAN_VARIATIONS.map((v) => (
+                      <label key={v} className="flex items-center gap-1.5 text-[10px] text-slate-200 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={formPlanVariations.includes(v)}
+                          onChange={() => toggleVariation(v)}
+                          className="rounded border-slate-700 bg-slate-900 text-red-500"
+                        />
+                        <span>{v.includes("Year") ? "Yearly" : v.includes("6") ? "6 Months" : v.includes("3") ? "3 Months" : "1 Month"}</span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
               </div>
 

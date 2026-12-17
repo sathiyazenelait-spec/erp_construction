@@ -36,6 +36,8 @@ public class PackageController {
             pack.setDescription(packageDetails.getDescription());
             pack.setThemeColor(packageDetails.getThemeColor());
             pack.setIsCustomizable(packageDetails.getIsCustomizable() != null ? packageDetails.getIsCustomizable() : false);
+            pack.setPlanGroup(packageDetails.getPlanGroup());
+            pack.setPlanVariations(packageDetails.getPlanVariations() != null ? packageDetails.getPlanVariations() : new java.util.ArrayList<>());
             pack.setFeatures(packageDetails.getFeatures() != null ? packageDetails.getFeatures() : new java.util.ArrayList<>());
             pack.setAllowedRoles(packageDetails.getAllowedRoles() != null ? packageDetails.getAllowedRoles() : new java.util.ArrayList<>());
             Package updated = packageRepository.save(pack);
