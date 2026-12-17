@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { Building2, Plus, Search, ShieldCheck, Mail, MapPin, Globe, Sparkles, Trash2, Upload, Link2, X, Sliders } from "lucide-react";
+import { Building2, Plus, Search, ShieldCheck, Mail, MapPin, Globe, Sparkles, Trash2, Upload, Link2, X, Sliders, Calendar, Clock, Check } from "lucide-react";
 import { ERP_ROLES_CATALOG, ERP_FEATURES_CATALOG, buildAllRoleFeatureKeys } from "@/lib/erpCatalog";
 import OrgRoleFeatureModal, { CustomizableOrg } from "@/components/OrgRoleFeatureModal";
 
@@ -13,6 +13,8 @@ interface Org {
   address: string;
   status: string;
   subscriptionTier: string;
+  billingPeriod?: string;
+  subscriptionExpiresAt?: string;
   logoUrl?: string;
   customRoles?: string[];
   customFeatures?: string[];
@@ -52,6 +54,67 @@ export default function ManageOrganizations() {
 
   // Customize existing org modal
   const [editingOrg, setEditingOrg] = useState<CustomizableOrg | null>(null);
+
+  // Live running expiry clock & inline expiry editor
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [editingExpiryOrgId, setEditingExpiryOrgId] = useState<number | null>(null);
+  const [expiryInput, setExpiryInput] = useState<string>("");
+  const [savingExpiry, setSavingExpiry] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const handleSaveExpiry = async (orgId: number) => {
+    if (!expiryInput) return;
+    setSavingExpiry(true);
+    try {
+      const res = await fetch(`http://localhost:8081/api/organizations/${orgId}/expiry?expiresAt=${encodeURIComponent(expiryInput)}`, {
+        method: "PUT",
+        headers: getHeaders(),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setOrgs((prev) => prev.map((o) => (o.id === orgId ? { ...o, subscriptionExpiresAt: updated.subscriptionExpiresAt } : o)));
+        setEditingExpiryOrgId(null);
+      } else {
+        alert("Failed to update organization expiry date.");
+      }
+    } catch {
+      alert("Network error while updating expiry date.");
+    } finally {
+      setSavingExpiry(false);
+    }
+  };
+
+  const getRunningExpiryInfo = (expiresAt?: string) => {
+    if (!expiresAt) return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(expiresAt);
+    if (!m) return null;
+    const endOfDay = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59, 999);
+    const diffMs = endOfDay.getTime() - nowMs;
+    const formattedDate = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+    if (diffMs <= 0) {
+      return { formattedDate, countdown: "Expired", isExpired: true, isExpiringSoon: true };
+    }
+    const totalSec = Math.floor(diffMs / 1000);
+    const d = Math.floor(totalSec / 86400);
+    const h = Math.floor((totalSec % 86400) / 3600);
+    const min = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    const countdown = `${d}d ${String(h).padStart(2, "0")}h ${String(min).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
+    return {
+      formattedDate,
+      countdown,
+      isExpired: false,
+      isExpiringSoon: d <= 7,
+    };
+  };
 
   const getHeaders = () => {
     const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
@@ -299,6 +362,7 @@ export default function ManageOrganizations() {
                   <th className="p-4 font-semibold">Domain</th>
                   <th className="p-4 font-semibold">Chairman Email</th>
                   <th className="p-4 font-semibold">Subscription Tier</th>
+                  <th className="p-4 font-semibold">Plan Expiry (Running)</th>
                   <th className="p-4 font-semibold">Location</th>
                   <th className="p-4 font-semibold">Status</th>
                   <th className="p-4 font-semibold text-right">Actions</th>
@@ -352,6 +416,74 @@ export default function ManageOrganizations() {
                           {o.customRoles?.length || 0} roles • {o.customFeatures?.length || 0} features
                         </div>
                       )}
+                    </td>
+                    <td className="p-4" onClick={(e) => e.stopPropagation()}>
+                      {editingExpiryOrgId === o.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="date"
+                            value={expiryInput}
+                            onChange={(e) => setExpiryInput(e.target.value)}
+                            className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white outline-none focus:border-red-500"
+                          />
+                          <button
+                            type="button"
+                            disabled={savingExpiry}
+                            onClick={() => handleSaveExpiry(o.id)}
+                            className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white"
+                            title="Save Expiry Date"
+                          >
+                            <Check className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingExpiryOrgId(null)}
+                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
+                            title="Cancel"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ) : (() => {
+                        const exp = getRunningExpiryInfo(o.subscriptionExpiresAt);
+                        return (
+                          <div className="flex items-center gap-2">
+                            {exp ? (
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white">
+                                  <Calendar className="h-3 w-3 text-slate-400" />
+                                  <span>{exp.formattedDate}</span>
+                                </div>
+                                <div
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
+                                    exp.isExpired
+                                      ? "bg-red-600/20 border-red-500/50 text-red-300"
+                                      : exp.isExpiringSoon
+                                      ? "bg-red-500/15 border-red-500/45 text-amber-300 animate-pulse"
+                                      : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                                  }`}
+                                >
+                                  <Clock className="h-2.5 w-2.5" />
+                                  <span>{exp.countdown}</span>
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="text-[11px] text-slate-500 italic">Not set</span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingExpiryOrgId(o.id);
+                                setExpiryInput(o.subscriptionExpiresAt || new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10));
+                              }}
+                              className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition"
+                              title="Set / Update Expiry Date"
+                            >
+                              <Calendar className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="p-4 text-slate-400">
                       <span className="flex items-center gap-1">

@@ -95,6 +95,18 @@ public class DatabaseInitializer implements CommandLineRunner {
     private MarketingTaskRepository marketingTaskRepository;
 
     @Autowired
+    private OrgAdminRepository orgAdminRepository;
+
+    @Autowired
+    private ClientAppointmentRepository clientAppointmentRepository;
+
+    @Autowired
+    private LabourAttendanceRecordRepository labourAttendanceRecordRepository;
+
+    @Autowired
+    private ComplaintFeedbackRepository complaintFeedbackRepository;
+
+    @Autowired
     private ContentPlanItemRepository contentPlanItemRepository;
 
     @Autowired
@@ -429,6 +441,48 @@ public class DatabaseInitializer implements CommandLineRunner {
                 );
                 hr.setOrganizationId(defaultOrg.getId());
                 hrManagerRepository.save(hr);
+            }
+
+            // Seed default Org Admin for BuildWell Constructions Ltd (orgId = 1)
+            Long buildwellOrgId = organizationRepository.findById(1L).map(Organization::getId).orElse(defaultOrg.getId());
+            if (orgAdminRepository.findByEmail("orgadmin@buildcon.com").isEmpty()) {
+                OrgAdmin orgAdmin = new OrgAdmin(
+                    "orgadmin",
+                    "orgadmin@buildcon.com",
+                    passwordEncoder.encode("password123"),
+                    buildwellOrgId
+                );
+                orgAdminRepository.save(orgAdmin);
+            }
+
+            // Seed Client Appointments for BuildWell Constructions Ltd (orgId = 1)
+            if (clientAppointmentRepository.countByOrganizationId(buildwellOrgId) == 0) {
+                String today = java.time.LocalDate.now().toString();
+                String tomorrow = java.time.LocalDate.now().plusDays(1).toString();
+                String nextWeek = java.time.LocalDate.now().plusDays(3).toString();
+                clientAppointmentRepository.save(new ClientAppointment(buildwellOrgId, "Aravind Krishnan", "aravind.k@clientmail.com", "+91 98401 11223", "SkyVilla High-Rise - Tower A", "Flat Inspection & Slab 14 Walkthrough", tomorrow, "10:30 AM", "Pending", "Awaiting admin slot confirmation"));
+                clientAppointmentRepository.save(new ClientAppointment(buildwellOrgId, "Meenakshi Sundaram", "meenakshi.s@clientmail.com", "+91 98402 44556", "Phoenix Commercial", "Commercial Floor Handover & Agreement Review", nextWeek, "02:00 PM", "Pending", "Requested meeting with Admin & Project Manager"));
+                clientAppointmentRepository.save(new ClientAppointment(buildwellOrgId, "Rajeshwar Rao", "rajesh.rao@clientmail.com", "+91 98403 77889", "Emerald Heights", "Milestone Payment Schedule Clarification", today, "04:00 PM", "Approved", "Confirmed conference room B at site office"));
+                clientAppointmentRepository.save(new ClientAppointment(buildwellOrgId, "Kavitha Natarajan", "kavitha.n@clientmail.com", "+91 98404 99001", "Skyline Tech Park - Tower B", "MEP & Fire Safety Briefing", nextWeek, "11:30 AM", "Rescheduled", "Moved to 11:30 AM per site engineer availability"));
+            }
+
+            // Seed Labour Attendance records for BuildWell Constructions Ltd (orgId = 1)
+            if (labourAttendanceRecordRepository.countByOrganizationId(buildwellOrgId) == 0) {
+                String today = java.time.LocalDate.now().toString();
+                labourAttendanceRecordRepository.save(new LabourAttendanceRecord(buildwellOrgId, "Murugan S.", "Mason", "SkyVilla High-Rise - Tower A", today, "Day Shift", "Present", 8.5, "Slab 14 shuttering & concreting"));
+                labourAttendanceRecordRepository.save(new LabourAttendanceRecord(buildwellOrgId, "Karthikeyan P.", "Bar Bender", "SkyVilla High-Rise - Tower A", today, "Day Shift", "Present", 9.0, "Fe550D rebar tying at core wall"));
+                labourAttendanceRecordRepository.save(new LabourAttendanceRecord(buildwellOrgId, "Senthil Kumar", "Electrician", "Phoenix Commercial", today, "Day Shift", "Present", 8.0, "Main DB conduit layout"));
+                labourAttendanceRecordRepository.save(new LabourAttendanceRecord(buildwellOrgId, "Ramesh Babu", "Plumber", "Emerald Heights", today, "Day Shift", "Half Day", 4.5, "Riser pressure testing"));
+                labourAttendanceRecordRepository.save(new LabourAttendanceRecord(buildwellOrgId, "Velu M.", "Carpenter", "Skyline Tech Park - Tower B", today, "Day Shift", "Absent", 0.0, "Medical leave informed"));
+                labourAttendanceRecordRepository.save(new LabourAttendanceRecord(buildwellOrgId, "Anbazhagan R.", "Crane Operator", "SkyVilla High-Rise - Tower A", today, "Night Shift", "Present", 8.0, "Tower crane #1 material hoist"));
+            }
+
+            // Seed Complaint & Feedback records for BuildWell Constructions Ltd (orgId = 1)
+            if (complaintFeedbackRepository.countByOrganizationId(buildwellOrgId) == 0) {
+                complaintFeedbackRepository.save(new ComplaintFeedback(buildwellOrgId, "Aravind Krishnan", "Client", "SkyVilla High-Rise - Tower A", "Quality Issue", "Balcony railing alignment check on 9th Floor", "Noticed minor alignment gap on east balcony railing during visit. Kindly inspect before painting.", "High", "Open", ""));
+                complaintFeedbackRepository.save(new ComplaintFeedback(buildwellOrgId, "Meenakshi Sundaram", "Client", "Phoenix Commercial", "Feedback", "Very satisfied with weekly progress updates", "The Client Portal photos and milestone schedule updates are very clear and helpful.", "Low", "Resolved", "Thank you for your kind feedback! We will continue sharing weekly milestone updates."));
+                complaintFeedbackRepository.save(new ComplaintFeedback(buildwellOrgId, "M. Vignesh", "Site Management", "Skyline Tech Park - Tower B", "Complaint", "Material hoist waiting time during morning shift", "Peak morning material hoist queue adds 30 mins delay for upper floor masonry teams.", "Medium", "In Review", "Coordinating staggered hoist slots with Store Manager."));
+                complaintFeedbackRepository.save(new ComplaintFeedback(buildwellOrgId, "Rajeshwar Rao", "Client", "Emerald Heights", "Delay Concern", "Requesting updated completion date for Lobby", "Please share revised tiling completion timeline for Tower B main lobby.", "Medium", "Open", ""));
             }
 
             // Seed default Training Schedules

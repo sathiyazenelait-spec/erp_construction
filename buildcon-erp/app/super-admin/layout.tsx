@@ -4,7 +4,7 @@ import AuthGuard from "@/components/AuthGuard";
 import { usePathname, useRouter } from "next/navigation";
 import LinkComponent from "next/link";
 import {
-  LayoutDashboard, Building2, CreditCard, Box, Activity, Cpu, LogOut, Calendar, Bell, KeyRound, MessageSquare
+  LayoutDashboard, Building2, CreditCard, Box, Activity, Cpu, LogOut, Calendar, Bell, KeyRound, MessageSquare, QrCode
 } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
 import { HeaderNotificationBell } from "@/components/HeaderControls";
@@ -39,6 +39,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
     { href: "/super-admin", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
     { href: "/super-admin/organizations", label: "Organizations", icon: <Building2 className="h-4 w-4" /> },
     { href: "/super-admin/subscriptions", label: "Subscriptions", icon: <CreditCard className="h-4 w-4" /> },
+    { href: "/super-admin/payments", label: "Payments & QR", icon: <QrCode className="h-4 w-4" /> },
     { href: "/super-admin/modules", label: "ERP Modules", icon: <Box className="h-4 w-4" /> },
     { href: "/super-admin/ai", label: "AI Configuration", icon: <Cpu className="h-4 w-4" /> },
     { href: "/super-admin/health", label: "System Health", icon: <Activity className="h-4 w-4" />, badge: 0 },

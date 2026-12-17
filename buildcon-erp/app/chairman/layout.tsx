@@ -103,10 +103,6 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
               s.trialExpired = true;
               localStorage.setItem("buildcon_session", JSON.stringify(s));
             }
-            if (pathname !== "/chairman/subscription") {
-              router.replace("/chairman/subscription");
-              return;
-            }
           }
           setLoading(false);
         })
@@ -121,35 +117,61 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
           setLoading(false);
         });
 
-      // Dynamically load real pending notifications from approvals API & localStorage
-      fetch(`http://localhost:8081/api/chairman/approvals/org/${orgId}`, {
-        headers: token ? { "Authorization": `Bearer ${token}` } : {}
-      })
-        .then((r) => r.json())
-        .then((appData: any[]) => {
+      // Dynamically load real pending notifications from approvals API, plan expiry notifications & localStorage
+      Promise.all([
+        fetch(`http://localhost:8081/api/chairman/approvals/org/${orgId}`, {
+          headers: token ? { "Authorization": `Bearer ${token}` } : {}
+        }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
+        fetch(`http://localhost:8081/api/notifications/org/${orgId}`, {
+          headers: token ? { "Authorization": `Bearer ${token}` } : {}
+        }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ])
+        .then(([appData, notifData]: [any[], any]) => {
           const localStr = localStorage.getItem(`chairman_approvals_org_${orgId}`);
           let localList: any[] = [];
           if (localStr) {
             try { localList = JSON.parse(localStr); } catch (e) {}
           }
-          const combined = [...(Array.isArray(appData) ? appData : []), ...localList.filter((l: any) => !appData.some((a: any) => a.id === l.id))];
+          const safeApp = Array.isArray(appData) ? appData : [];
+          const combined = [...safeApp, ...localList.filter((l: any) => !safeApp.some((a: any) => a.id === l.id))];
           const pending = combined.filter((a: any) => a.status === "Pending");
-          if (pending.length > 0) {
-            const dynamicNotifs = pending.slice(0, 6).map((item: any, idx: number) => {
-              const is3d = item.type === "3D_MODEL" || (item.details && item.details.toLowerCase().includes("3d"));
-              const parts = (item.details || "").split("(");
-              const cleanTitle = parts[0]?.trim() || item.details;
-              return {
-                id: `notif-${item.id || idx}`,
-                title: is3d ? "New 3D Architectural Model Received" : `Pending ${item.type || "PO"} Approval`,
-                desc: `${cleanTitle} (${item.amount || "₹ 0.0"}) awaiting Chairman sign-off.`,
-                time: item.date || "Just now",
-                type: is3d ? "3d" : (item.type?.toLowerCase() || "po"),
-                href: "/chairman/approvals",
-                unread: true
-              };
-            });
-            setNotifications(dynamicNotifs);
+
+          const expiryLogs = Array.isArray(notifData?.logs)
+            ? notifData.logs.filter(
+                (n: any) =>
+                  n.templateName === "PLAN_EXPIRY_7_DAY_ALERT" &&
+                  (!n.metadataJson || n.metadataJson.includes("CHAIRMAN") || n.recipientName === "Chairman")
+              )
+            : [];
+
+          const expiryNotifs = expiryLogs.slice(0, 2).map((n: any, idx: number) => ({
+            id: `exp-notif-${n.id || idx}`,
+            title: n.subject || "Plan Expiring This Week",
+            desc: n.messageContent || "Your organization subscription plan expires this week.",
+            time: n.sentAt ? String(n.sentAt).slice(0, 10) : "Urgent",
+            type: "subscription",
+            href: "/chairman/subscription",
+            unread: true,
+          }));
+
+          const dynamicNotifs = pending.slice(0, 6).map((item: any, idx: number) => {
+            const is3d = item.type === "3D_MODEL" || (item.details && item.details.toLowerCase().includes("3d"));
+            const parts = (item.details || "").split("(");
+            const cleanTitle = parts[0]?.trim() || item.details;
+            return {
+              id: `notif-${item.id || idx}`,
+              title: is3d ? "New 3D Architectural Model Received" : `Pending ${item.type || "PO"} Approval`,
+              desc: `${cleanTitle} (${item.amount || "₹ 0.0"}) awaiting Chairman sign-off.`,
+              time: item.date || "Just now",
+              type: is3d ? "3d" : (item.type?.toLowerCase() || "po"),
+              href: "/chairman/approvals",
+              unread: true
+            };
+          });
+
+          const merged = [...expiryNotifs, ...dynamicNotifs];
+          if (merged.length > 0) {
+            setNotifications(merged);
           }
         })
         .catch(() => {});

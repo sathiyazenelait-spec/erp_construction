@@ -88,6 +88,9 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Autowired
     private VendorSupplierRepository vendorSupplierRepository;
 
+    @Autowired
+    private OrgAdminRepository orgAdminRepository;
+
     @Override
     @Transactional
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
@@ -295,6 +298,14 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             var v = vs.get();
             return new UserDetailsImpl(v.getId(), v.getUsername(), v.getEmail(), v.getPassword(), v.getOrganizationId(),
                 List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(v.getRoleName())));
+        }
+
+        // 26. Organization Admin check
+        var oa = orgAdminRepository.findByUsername(cleanUser).or(() -> orgAdminRepository.findByEmail(cleanUser));
+        if (oa.isPresent()) {
+            var a = oa.get();
+            return new UserDetailsImpl(a.getId(), a.getUsername(), a.getEmail(), a.getPassword(), a.getOrganizationId(),
+                List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(a.getRoleName())));
         }
 
         // 26. Legacy/Generic Users table fallback

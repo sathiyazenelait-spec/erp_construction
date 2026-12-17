@@ -32,6 +32,7 @@ const ALL_ROLE_OPTIONS: RoleOption[] = [
   { value: "sales-executive", label: "Sales Executive", group: "Sales & Marketing" },
   { value: "marketing-manager", label: "Marketing Manager", group: "Sales & Marketing" },
   { value: "hr-manager", label: "HR Manager", group: "Corporate & HR Support" },
+  { value: "org-admin", label: "Admin", group: "Corporate & HR Support" },
   { value: "client-portal", label: "Client Portal", group: "Client & Vendor Portals" },
   { value: "vendor-portal", label: "Vendor Portal", group: "Client & Vendor Portals" }
 ];
@@ -70,12 +71,12 @@ export default function CentralizedManagerLogin() {
     const t = (currentTier || "Enterprise").toLowerCase();
     if (t === "growth") {
       return ALL_ROLE_OPTIONS.filter(o =>
-        ["project-manager", "senior-site-engineer", "site-management", "construction-manager", "subcontractor", "workforce-manager"].includes(o.value)
+        ["org-admin", "project-manager", "senior-site-engineer", "site-management", "construction-manager", "subcontractor", "workforce-manager"].includes(o.value)
       );
     }
     if (t === "premium") {
       return ALL_ROLE_OPTIONS.filter(o =>
-        ["project-manager", "construction-manager", "quantity-surveyor", "procurement-manager", "store-manager", "qa-qc-engineer", "finance-accounts", "hr-manager", "sales-executive", "site-management", "subcontractor"].includes(o.value)
+        ["org-admin", "project-manager", "construction-manager", "quantity-surveyor", "procurement-manager", "store-manager", "qa-qc-engineer", "finance-accounts", "hr-manager", "sales-executive", "site-management", "subcontractor"].includes(o.value)
       );
     }
     return ALL_ROLE_OPTIONS;
@@ -145,6 +146,7 @@ export default function CentralizedManagerLogin() {
               <li>• site@buildcon.com / site123 (Site Management)</li>
               <li>• workforce@buildcon.com / workforce123 (Workforce & Labour)</li>
               <li>• cm@buildcon.com / cm123 (Construction Manager)</li>
+              <li>• orgadmin@buildcon.com / password123 (Admin)</li>
             </ul>
           </div>
         </div>

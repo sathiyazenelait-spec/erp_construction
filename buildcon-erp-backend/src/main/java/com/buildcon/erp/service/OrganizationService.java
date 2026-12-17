@@ -14,4 +14,5 @@ public interface OrganizationService {
     Organization updateOrganizationSubscription(Long id, String tier, String billingPeriod, String billingPrice);
     Organization updateOrganizationLogo(Long id, String logoUrl);
     Organization updateOrganizationCustomization(Long id, String tier, List<String> customRoles, List<String> customFeatures);
+    Organization updateOrganizationExpiry(Long id, java.time.LocalDate expiresAt);
 }

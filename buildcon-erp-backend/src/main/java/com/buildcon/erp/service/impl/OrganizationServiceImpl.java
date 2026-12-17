@@ -93,6 +93,9 @@ public class OrganizationServiceImpl implements OrganizationService {
     @Autowired
     private WorkforceManagerRepository workforceManagerRepository;
 
+    @Autowired
+    private com.buildcon.erp.service.SubscriptionExpiryNotificationService subscriptionExpiryNotificationService;
+
     @Override
     @Transactional
     public Organization createOrganization(OrgCreationRequest request) {
@@ -142,6 +145,12 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         if (request.getCustomFeatures() != null) {
             org.setCustomFeatures(new java.util.ArrayList<>(request.getCustomFeatures()));
+        }
+        if (org.getBillingPeriod() == null || org.getBillingPeriod().isBlank()) {
+            org.setBillingPeriod("Monthly");
+        }
+        if (org.getSubscriptionExpiresAt() == null) {
+            org.setSubscriptionExpiresAt(java.time.LocalDate.now().plusMonths(1));
         }
         org = repository.save(org);
 
@@ -268,7 +277,20 @@ public class OrganizationServiceImpl implements OrganizationService {
             }
         }
         org.setSubscriptionExpiresAt(java.time.LocalDate.now().plusMonths(months));
-        return repository.save(org);
+        Organization saved = repository.save(org);
+        subscriptionExpiryNotificationService.ensureExpiryNotificationsForOrg(saved);
+        return saved;
+    }
+
+    @Override
+    @Transactional
+    public Organization updateOrganizationExpiry(Long id, java.time.LocalDate expiresAt) {
+        Organization org = repository.findById(id)
+                .orElseThrow(() -> new CustomValidationException("Error: Organization not found with ID: " + id));
+        org.setSubscriptionExpiresAt(expiresAt);
+        Organization saved = repository.save(org);
+        subscriptionExpiryNotificationService.ensureExpiryNotificationsForOrg(saved);
+        return saved;
     }
 
     @Override

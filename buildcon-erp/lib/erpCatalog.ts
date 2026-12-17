@@ -148,6 +148,14 @@ export const ERP_ROLE_FEATURES_MAP: Record<string, string[]> = {
     "Active Purchase Orders",
     "Settlement & Payment Pipeline",
   ],
+  "Admin": [
+    "Admin Overview",
+    "Subscription & Upgrade",
+    "Client Appointments",
+    "Site Management",
+    "Labour Attendance",
+    "Complaint & Feedback",
+  ],
 };
 
 export const ERP_ROLES_CATALOG: string[] = Object.keys(ERP_ROLE_FEATURES_MAP);

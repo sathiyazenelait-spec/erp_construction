@@ -433,7 +433,8 @@ public class ChairmanController {
         boolean trialExpired = false;
         if (orgOpt.isPresent()) {
             var orgObj = orgOpt.get();
-            if ("Trial".equalsIgnoreCase(orgObj.getSubscriptionTier()) || "0".equals(orgObj.getSubscriptionTier())) {
+            String tierStr = orgObj.getSubscriptionTier() != null ? orgObj.getSubscriptionTier().trim().toLowerCase() : "";
+            if (tierStr.equals("0") || tierStr.contains("trial") || tierStr.contains("demo")) {
                 trialExpired = orgObj.getCreatedAt() != null && orgObj.getCreatedAt().plusDays(3).isBefore(java.time.LocalDateTime.now());
             }
         }

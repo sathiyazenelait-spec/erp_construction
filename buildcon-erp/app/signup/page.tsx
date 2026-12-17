@@ -29,7 +29,8 @@ const ROLES_MAP: Record<string, string> = {
   "ROLE_QA_QC_ENGINEER": "QA/QC Engineer",
   "ROLE_STORE_MANAGER": "Store Manager",
   "ROLE_CUSTOMER": "Client Portal",
-  "ROLE_VENDOR": "Vendor Portal"
+  "ROLE_VENDOR": "Vendor Portal",
+  "ROLE_ORG_ADMIN": "Admin"
 };
 
 const LABEL_TO_ROLE_KEY: Record<string, string> = {
@@ -59,6 +60,7 @@ const LABEL_TO_ROLE_KEY: Record<string, string> = {
   "customer / client portal": "ROLE_CUSTOMER",
   "vendor portal": "ROLE_VENDOR",
   "vendor / material supplier": "ROLE_VENDOR",
+  "admin": "ROLE_ORG_ADMIN",
 };
 
 export default function Signup() {
@@ -119,7 +121,9 @@ export default function Signup() {
         roleSegment = "admin";
       }
 
-      const endpoint = `http://localhost:8081/api/${roleSegment}/signup`;
+      const endpoint = roleSegment === "org-admin"
+        ? "http://localhost:8081/api/org-admin/register"
+        : `http://localhost:8081/api/${roleSegment}/signup`;
       const payload = { username, email, password, role, organizationId };
 
       const res = await fetch(endpoint, {

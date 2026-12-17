@@ -14,6 +14,9 @@ public class NotificationGatewayService {
     @Autowired
     private NotificationLogRepository notificationLogRepository;
 
+    @Autowired
+    private SubscriptionExpiryNotificationService subscriptionExpiryNotificationService;
+
     public NotificationLog dispatch(NotificationLog request) {
         if (request.getSentAt() == null) {
             request.setSentAt(LocalDateTime.now());
@@ -30,6 +33,7 @@ public class NotificationGatewayService {
 
     public List<NotificationLog> getLogs(Long orgId) {
         seedNotificationData(orgId);
+        subscriptionExpiryNotificationService.ensureExpiryNotificationsForOrg(orgId);
         return notificationLogRepository.findByOrganizationIdOrderBySentAtDesc(orgId);
     }
 

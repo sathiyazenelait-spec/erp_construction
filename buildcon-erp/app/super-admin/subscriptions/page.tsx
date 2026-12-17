@@ -56,6 +56,7 @@ const ALL_PLAN_VARIATIONS = [
 
 const GROWTH_ROLES_FALLBACK = [
   "Chairman",
+  "Admin",
   "Project Manager",
   "Senior Site Engineer",
   "Site Management",
@@ -66,6 +67,7 @@ const GROWTH_ROLES_FALLBACK = [
 
 const PREMIUM_ROLES_FALLBACK = [
   "Chairman",
+  "Admin",
   "Managing Director",
   "Project Director",
   "Project Manager",

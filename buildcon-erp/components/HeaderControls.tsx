@@ -77,13 +77,19 @@ export function HeaderNotificationBell({ isSuperAdmin = false }: { isSuperAdmin?
           if (notifRes.status === "fulfilled" && notifRes.value.ok) {
             const nData = await notifRes.value.json();
             const logs = Array.isArray(nData?.logs) ? nData.logs : Array.isArray(nData) ? nData : [];
-            logs.slice(0, 5).forEach((n: any, idx: number) => {
+            const sortedLogs = [...logs].sort((a: any, b: any) => {
+              const aExp = a.templateName === "PLAN_EXPIRY_7_DAY_ALERT" ? 1 : 0;
+              const bExp = b.templateName === "PLAN_EXPIRY_7_DAY_ALERT" ? 1 : 0;
+              return bExp - aExp;
+            });
+            sortedLogs.slice(0, 6).forEach((n: any, idx: number) => {
+              const isExpiry = n.templateName === "PLAN_EXPIRY_7_DAY_ALERT";
               collected.push({
                 id: `nt-${n.id ?? idx}`,
                 title: n.subject || n.channel || "Notification",
                 message: n.messageContent || n.recipientName || "Dispatched update",
                 time: n.sentAt ? String(n.sentAt).slice(0, 10) : "Recent",
-                severity: "info",
+                severity: isExpiry ? "warning" : "info",
                 read: false,
               });
             });

@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { Check, Sparkles, ShieldCheck, Crown, ArrowUpRight, Loader2 } from "lucide-react";
 import AIAssistantBar from "@/components/AIAssistantBar";
+import UpiQrPaymentModal from "@/components/UpiQrPaymentModal";
 
 interface OrgDetails {
   id: number;
@@ -32,6 +33,9 @@ export default function SubscriptionPage() {
   const [loading, setLoading] = useState(true);
   const [updatingTier, setUpdatingTier] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [qrPayTarget, setQrPayTarget] = useState<{ tier: string; period: string; price: string } | null>(null);
+  const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
+  const [paymentNotice, setPaymentNotice] = useState<string>("");
 
   const getHeaders = () => {
     const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
@@ -67,9 +71,23 @@ export default function SubscriptionPage() {
         setActiveBillingPeriod(data.billingPeriod);
         localStorage.setItem("selected_billing_period", data.billingPeriod);
       }
+      fetchPaymentHistory(orgId);
     } catch (err: any) {
       setError(err.message || "An error occurred.");
     }
+  };
+
+  const fetchPaymentHistory = async (targetOrgId: number) => {
+    try {
+      const res = await fetch(`http://localhost:8081/api/payments/org/${targetOrgId}`, {
+        headers: getHeaders(),
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const list = await res.json();
+        if (Array.isArray(list)) setPaymentHistory(list);
+      }
+    } catch {}
   };
 
   const fetchPackages = async () => {
@@ -182,33 +200,11 @@ export default function SubscriptionPage() {
 
   const handleUpgrade = async (tierName: string, chosenPeriod?: string, chosenPrice?: string) => {
     if (!org) return;
-    try {
-      setUpdatingTier(tierName);
-      const params = new URLSearchParams({ tier: tierName });
-      if (chosenPeriod) params.set("billingPeriod", chosenPeriod);
-      if (chosenPrice) params.set("billingPrice", chosenPrice);
-      const res = await fetch(`http://localhost:8081/api/organizations/${org.id}/subscription?${params.toString()}`, {
-        method: "PUT",
-        headers: getHeaders()
-      });
-      if (!res.ok) throw new Error("Failed to upgrade plan.");
-      
-      const updatedOrg = await res.json();
-      setOrg(updatedOrg);
-      localStorage.setItem("selected_login_tier", tierName);
-      if (chosenPeriod) {
-        localStorage.setItem("selected_billing_period", chosenPeriod);
-        setActiveBillingPeriod(chosenPeriod);
-      }
-      
-      // Give a tiny timeout for success state, then reload page to update navigation sidebar
-      setTimeout(() => {
-        window.location.reload();
-      }, 1200);
-    } catch (err: any) {
-      alert(err.message);
-      setUpdatingTier(null);
-    }
+    setQrPayTarget({
+      tier: tierName,
+      period: chosenPeriod || "1 Month (Monthly)",
+      price: chosenPrice || "₹4,799",
+    });
   };
 
   const getTierRank = (name: string): number => {
@@ -505,6 +501,74 @@ export default function SubscriptionPage() {
         })}
       </div>
 
+      {paymentNotice && (
+        <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/40 px-4 py-3 text-xs font-semibold text-emerald-300">
+          {paymentNotice}
+        </div>
+      )}
+
+      {/* Payment Submissions & Verification Status */}
+      {paymentHistory.length > 0 && (
+        <div className="bg-[#0e1628] border border-slate-800 rounded-xl p-5 space-y-3">
+          <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+            UPI QR Payment Submissions &amp; Verification Status
+          </h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left text-slate-300">
+              <thead className="text-[10px] uppercase text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th className="py-2 pr-4">Order ID</th>
+                  <th className="py-2 pr-4">Plan</th>
+                  <th className="py-2 pr-4">Amount</th>
+                  <th className="py-2 pr-4">UTR / Method</th>
+                  <th className="py-2 pr-4">Status</th>
+                  <th className="py-2">Remarks / Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {paymentHistory.map((tx: any) => (
+                  <tr key={tx.id}>
+                    <td className="py-2.5 pr-4 font-mono text-white">{tx.orderId}</td>
+                    <td className="py-2.5 pr-4">{tx.planTier} ({tx.billingPeriod})</td>
+                    <td className="py-2.5 pr-4 font-bold text-emerald-400">{tx.amountLabel}</td>
+                    <td className="py-2.5 pr-4 font-mono">{tx.utrNumber} · {tx.paymentMethod}</td>
+                    <td className="py-2.5 pr-4">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        tx.paymentStatus === "VERIFIED"
+                          ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                          : tx.paymentStatus === "REJECTED"
+                          ? "bg-red-500/15 text-red-300 border border-red-500/30"
+                          : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                      }`}>
+                        {tx.paymentStatus}
+                      </span>
+                    </td>
+                    <td className="py-2.5">
+                      {tx.paymentStatus === "REJECTED" ? (
+                        <div className="flex items-center gap-2">
+                          <span className="text-red-300 text-[11px]">{tx.rejectionReason || "Verification failed"}</span>
+                          <button
+                            type="button"
+                            onClick={() => setQrPayTarget({ tier: tx.planTier, period: tx.billingPeriod || "1 Month (Monthly)", price: tx.amountLabel || "₹4,799" })}
+                            className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-[10px] font-bold hover:bg-red-500"
+                          >
+                            Resubmit
+                          </button>
+                        </div>
+                      ) : tx.paymentStatus === "VERIFIED" ? (
+                        <span className="text-emerald-400 text-[11px]">Activated</span>
+                      ) : (
+                        <span className="text-amber-300 text-[11px]">Awaiting Super Admin verification</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Safety Notice / FAQ */}
       <div className="bg-white dark:bg-[#111A2E]/50 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3 shadow-sm">
         <div className="flex items-center gap-2">
@@ -512,9 +576,22 @@ export default function SubscriptionPage() {
           <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Enterprise billing terms</h3>
         </div>
         <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-          Upgrades take effect immediately. Features corresponding to the upgraded tier will become visible in the navigation sidebar upon automatic workspace refresh. The difference will be added to the next invoice cycle automatically.
+          Upgrades take effect immediately once Super Admin verifies your submitted UPI UTR and payment screenshot. If verification fails, the plan is not upgraded and you can resubmit proof.
         </p>
       </div>
+
+      <UpiQrPaymentModal
+        open={Boolean(qrPayTarget)}
+        onClose={() => setQrPayTarget(null)}
+        planTier={qrPayTarget?.tier || ""}
+        billingPeriod={qrPayTarget?.period || "1 Month (Monthly)"}
+        amountLabel={qrPayTarget?.price || ""}
+        organizationId={org?.id || 1}
+        onSubmitted={(tx) => {
+          setPaymentNotice(`Payment proof submitted (${tx.orderId} · PENDING_VERIFICATION). Your ${tx.planTier} plan will activate once Super Admin verifies the UTR & screenshot.`);
+          if (org?.id) fetchPaymentHistory(org.id);
+        }}
+      />
 
       <AIAssistantBar suggestions={["Compare plan features", "Invoice history", "Payment methods", "Subscription analytics"]} />
     </div>

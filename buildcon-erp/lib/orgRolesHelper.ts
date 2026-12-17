@@ -38,10 +38,13 @@ const LABEL_TO_ROLE_META: Record<string, { enumKey: string; slug: string }> = {
   "vendor portal": { enumKey: "ROLE_VENDOR", slug: "vendor-portal" },
   "vendor / material supplier": { enumKey: "ROLE_VENDOR", slug: "vendor-portal" },
   "vendor / supplier portal": { enumKey: "ROLE_VENDOR", slug: "vendor-portal" },
+  "admin": { enumKey: "ROLE_ORG_ADMIN", slug: "org-admin" },
+  "org admin": { enumKey: "ROLE_ORG_ADMIN", slug: "org-admin" },
 };
 
 const GROWTH_SLUGS = [
   "chairman",
+  "org-admin",
   "project-manager",
   "senior-site-engineer",
   "site-management",
@@ -52,6 +55,7 @@ const GROWTH_SLUGS = [
 
 const PREMIUM_SLUGS = [
   "chairman",
+  "org-admin",
   "md",
   "project-director",
   "project-manager",

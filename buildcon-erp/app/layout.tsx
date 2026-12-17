@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import ClientResponsiveHelper from "@/components/ClientResponsiveHelper";
+import PlanExpiryMarquee from "@/components/PlanExpiryMarquee";
 import { LanguageProvider } from "@/lib/i18n";
 
 export const metadata: Metadata = {
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <LanguageProvider>
+          <PlanExpiryMarquee />
           {children}
           <ClientResponsiveHelper />
         </LanguageProvider>

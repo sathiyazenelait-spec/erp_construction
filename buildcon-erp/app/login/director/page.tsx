@@ -14,9 +14,10 @@ const DIRECTOR_SEATS: { value: Role; label: string }[] = [
   { value: "project-director", label: "Project Director" },
   { value: "business-director", label: "Business Development Director" },
   { value: "finance-director", label: "Finance Director" },
+  { value: "org-admin", label: "Admin" },
 ];
 
-const ALLOWED: Role[] = ["md", "project-director", "business-director", "finance-director"];
+const ALLOWED: Role[] = ["md", "project-director", "business-director", "finance-director", "org-admin"];
 
 export default function DirectorLogin() {
   const router = useRouter();

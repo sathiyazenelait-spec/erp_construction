@@ -10,4 +10,5 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
     List<NotificationLog> findByOrganizationIdOrderBySentAtDesc(Long organizationId);
     List<NotificationLog> findByOrganizationIdAndChannel(Long organizationId, String channel);
     List<NotificationLog> findByOrganizationIdAndDeliveryStatus(Long organizationId, String deliveryStatus);
+    List<NotificationLog> findByOrganizationIdAndTemplateName(Long organizationId, String templateName);
 }

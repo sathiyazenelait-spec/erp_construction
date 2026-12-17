@@ -95,4 +95,11 @@ public class OrganizationController {
         Organization res = service.updateOrganizationCustomization(id, tier, roles, features);
         return ResponseEntity.ok(res);
     }
+
+    @PutMapping("/{id}/expiry")
+    public ResponseEntity<?> updateExpiry(@PathVariable Long id, @RequestParam String expiresAt) {
+        java.time.LocalDate parsed = java.time.LocalDate.parse(expiresAt);
+        Organization res = service.updateOrganizationExpiry(id, parsed);
+        return ResponseEntity.ok(res);
+    }
 }

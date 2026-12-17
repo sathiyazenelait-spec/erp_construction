@@ -1,6 +1,6 @@
 "use client";
 
-export type Role = "chairman" | "md" | "project-director" | "business-director" | "finance-director" | "super-admin" | "admin" | "construction-manager" | "marketing-manager" | "hr-manager" | "digital-marketing-tl" | "digital-marketing-executive" | "sales-executive" | "project-manager" | "quantity-surveyor" | "procurement-manager" | "finance-accounts" | "site-management" | "workforce-manager" | "subcontractor" | "senior-site-engineer" | "qa-qc-engineer" | "store-manager" | "customer" | "vendor" | "client-portal" | "vendor-portal";
+export type Role = "chairman" | "md" | "project-director" | "business-director" | "finance-director" | "super-admin" | "admin" | "org-admin" | "construction-manager" | "marketing-manager" | "hr-manager" | "digital-marketing-tl" | "digital-marketing-executive" | "sales-executive" | "project-manager" | "quantity-surveyor" | "procurement-manager" | "finance-accounts" | "site-management" | "workforce-manager" | "subcontractor" | "senior-site-engineer" | "qa-qc-engineer" | "store-manager" | "customer" | "vendor" | "client-portal" | "vendor-portal";
 
 export interface Session { email: string; role: Role; name: string; organizationId?: number; userId?: number; trialExpired?: boolean; }
 
@@ -140,6 +140,7 @@ export function homeForRole(role: Role): string {
     case "finance-director": return "/finance-director";
     case "super-admin":
     case "admin": return "/super-admin";
+    case "org-admin": return "/org-admin";
     case "construction-manager": return "/construction-manager";
     case "marketing-manager": return "/marketing-manager";
     case "digital-marketing-tl": return "/digital-marketing-tl";

@@ -1404,3 +1404,54 @@ body.light-theme main .keep-dark-surface .bg-clip-text {
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
 }
+
+/* Plan Expiry Running Marquee & Unique Animations */
+@keyframes zenMarqueeScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes zenShimmerSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+@keyframes zenGlowPulse {
+  0%, 100% {
+    box-shadow: 0 6px 24px rgba(220, 38, 38, 0.25), 0 0 0 1px rgba(239, 68, 68, 0.45);
+  }
+  50% {
+    box-shadow: 0 8px 34px rgba(220, 38, 38, 0.48), 0 0 0 2px rgba(248, 113, 113, 0.72);
+  }
+}
+
+.zen-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: zenMarqueeScroll 26s linear infinite;
+}
+
+.zen-marquee-wrapper:hover .zen-marquee-track {
+  animation-play-state: paused;
+}
+
+.zen-expiry-shimmer {
+  animation: zenShimmerSweep 4.5s ease-in-out infinite;
+}
+
+.zen-expiry-glow {
+  animation: zenGlowPulse 2.8s ease-in-out infinite;
+}
+
+.zen-expiry-marquee-bar,
+.zen-expiry-marquee-bar * {
+  color: #ffffff;
+}

@@ -82,13 +82,11 @@ public class AuthController {
             var orgOpt = organizationRepository.findById(userDetails.getOrganizationId());
             if (orgOpt.isPresent()) {
                 var org = orgOpt.get();
-                if ("Trial".equalsIgnoreCase(org.getSubscriptionTier()) || "0".equals(org.getSubscriptionTier())) {
+                String tierStr = org.getSubscriptionTier() != null ? org.getSubscriptionTier().trim().toLowerCase() : "";
+                boolean isDemoOrTrial = tierStr.equals("0") || tierStr.contains("trial") || tierStr.contains("demo");
+                if (isDemoOrTrial) {
                     boolean expired = org.getCreatedAt() != null && org.getCreatedAt().plusDays(3).isBefore(java.time.LocalDateTime.now());
                     if (expired) {
-                        boolean isChairman = roles.contains("ROLE_CHAIRMAN");
-                        if (!isChairman) {
-                            return ResponseEntity.status(403).body(new MessageResponse("Error: Your organization's 3-day free trial has expired. Please contact your Chairman."));
-                        }
                         trialExpired = true;
                     }
                 }
