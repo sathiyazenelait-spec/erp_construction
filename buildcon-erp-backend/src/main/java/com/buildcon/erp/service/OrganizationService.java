@@ -11,6 +11,7 @@ public interface OrganizationService {
     void deleteOrganization(Long id);
     Organization updateOrganizationStatus(Long id, String status);
     Organization updateOrganizationSubscription(Long id, String tier);
+    Organization updateOrganizationSubscription(Long id, String tier, String billingPeriod, String billingPrice);
     Organization updateOrganizationLogo(Long id, String logoUrl);
     Organization updateOrganizationCustomization(Long id, String tier, List<String> customRoles, List<String> customFeatures);
 }

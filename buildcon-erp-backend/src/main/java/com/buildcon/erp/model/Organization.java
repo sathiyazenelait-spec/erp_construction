@@ -25,6 +25,15 @@ public class Organization {
 
     private String subscriptionTier = "Basic";
 
+    @Column(name = "billing_period")
+    private String billingPeriod;
+
+    @Column(name = "billing_price")
+    private String billingPrice;
+
+    @Column(name = "subscription_expires_at")
+    private java.time.LocalDate subscriptionExpiresAt;
+
     @Column(name = "org_username")
     private String orgUsername;
 
@@ -122,6 +131,30 @@ public class Organization {
 
     public void setSubscriptionTier(String subscriptionTier) {
         this.subscriptionTier = subscriptionTier;
+    }
+
+    public String getBillingPeriod() {
+        return billingPeriod;
+    }
+
+    public void setBillingPeriod(String billingPeriod) {
+        this.billingPeriod = billingPeriod;
+    }
+
+    public String getBillingPrice() {
+        return billingPrice;
+    }
+
+    public void setBillingPrice(String billingPrice) {
+        this.billingPrice = billingPrice;
+    }
+
+    public java.time.LocalDate getSubscriptionExpiresAt() {
+        return subscriptionExpiresAt;
+    }
+
+    public void setSubscriptionExpiresAt(java.time.LocalDate subscriptionExpiresAt) {
+        this.subscriptionExpiresAt = subscriptionExpiresAt;
     }
 
     public String getOrgUsername() {

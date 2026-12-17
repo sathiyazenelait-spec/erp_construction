@@ -71,8 +71,12 @@ public class OrganizationController {
     }
 
     @PutMapping("/{id}/subscription")
-    public ResponseEntity<?> updateSubscription(@PathVariable Long id, @RequestParam String tier) {
-        Organization res = service.updateOrganizationSubscription(id, tier);
+    public ResponseEntity<?> updateSubscription(
+            @PathVariable Long id,
+            @RequestParam String tier,
+            @RequestParam(required = false) String billingPeriod,
+            @RequestParam(required = false) String billingPrice) {
+        Organization res = service.updateOrganizationSubscription(id, tier, billingPeriod, billingPrice);
         return ResponseEntity.ok(res);
     }
 

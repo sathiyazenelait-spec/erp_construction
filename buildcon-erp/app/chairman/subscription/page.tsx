@@ -12,11 +12,23 @@ interface OrgDetails {
   address: string;
   status: string;
   subscriptionTier: string;
+  billingPeriod?: string;
+  billingPrice?: string;
+  subscriptionExpiresAt?: string;
+  createdAt?: string;
+}
+
+interface PlanVariationPrice {
+  duration: string;
+  price: string;
+  enabled?: boolean;
 }
 
 export default function SubscriptionPage() {
   const [org, setOrg] = useState<OrgDetails | null>(null);
   const [plans, setPlans] = useState<any[]>([]);
+  const [selectedPeriodByPlan, setSelectedPeriodByPlan] = useState<Record<string, string>>({});
+  const [activeBillingPeriod, setActiveBillingPeriod] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [updatingTier, setUpdatingTier] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -51,6 +63,10 @@ export default function SubscriptionPage() {
       if (!res.ok) throw new Error("Failed to load organization subscription info.");
       const data = await res.json();
       setOrg(data);
+      if (data.billingPeriod) {
+        setActiveBillingPeriod(data.billingPeriod);
+        localStorage.setItem("selected_billing_period", data.billingPeriod);
+      }
     } catch (err: any) {
       setError(err.message || "An error occurred.");
     }
@@ -59,6 +75,7 @@ export default function SubscriptionPage() {
   const fetchPackages = async () => {
     try {
       const res = await fetch("http://localhost:8081/api/packages", {
+        cache: "no-store",
         headers: getHeaders()
       });
       if (res.ok) {
@@ -119,6 +136,8 @@ export default function SubscriptionPage() {
   };
 
   useEffect(() => {
+    const savedPeriod = typeof window !== "undefined" ? localStorage.getItem("selected_billing_period") || "" : "";
+    if (savedPeriod) setActiveBillingPeriod(savedPeriod);
     const initData = async () => {
       setLoading(true);
       await Promise.all([fetchOrgDetails(), fetchPackages()]);
@@ -127,11 +146,48 @@ export default function SubscriptionPage() {
     initData();
   }, []);
 
-  const handleUpgrade = async (tierName: string) => {
+  const getPlanVariationsList = (p: any): PlanVariationPrice[] => {
+    if (p?.variationPricesJson) {
+      try {
+        const parsed = JSON.parse(p.variationPricesJson);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const enabledOnly = parsed.filter((x: any) => x.enabled !== false);
+          if (enabledOnly.length > 0) return enabledOnly;
+        }
+      } catch {}
+    }
+    const rawVars: string[] =
+      Array.isArray(p?.planVariations) && p.planVariations.length > 0
+        ? p.planVariations
+        : (p?.name || "").toLowerCase().includes("growth")
+          ? ["1 Month (Monthly)", "3 Months", "6 Months"]
+          : ["1 Month (Monthly)", "3 Months", "6 Months", "Yearly (12 Months)"];
+    const baseNumMatch = String(p?.price || "").replace(/,/g, "").match(/\d+/);
+    const baseMonthly = baseNumMatch ? parseInt(baseNumMatch[0], 10) : 0;
+    return rawVars.map((v) => {
+      const lower = v.toLowerCase();
+      let months = 1;
+      if (lower.includes("year") || lower.includes("12")) months = 12;
+      else {
+        const m = lower.match(/(\d+)/);
+        if (m) months = Math.max(1, parseInt(m[1], 10));
+      }
+      const priceStr =
+        baseMonthly > 0
+          ? `₹${(baseMonthly * months).toLocaleString("en-IN")}`
+          : p?.price || "Custom Quote";
+      return { duration: v, price: priceStr };
+    });
+  };
+
+  const handleUpgrade = async (tierName: string, chosenPeriod?: string, chosenPrice?: string) => {
     if (!org) return;
     try {
       setUpdatingTier(tierName);
-      const res = await fetch(`http://localhost:8081/api/organizations/${org.id}/subscription?tier=${tierName}`, {
+      const params = new URLSearchParams({ tier: tierName });
+      if (chosenPeriod) params.set("billingPeriod", chosenPeriod);
+      if (chosenPrice) params.set("billingPrice", chosenPrice);
+      const res = await fetch(`http://localhost:8081/api/organizations/${org.id}/subscription?${params.toString()}`, {
         method: "PUT",
         headers: getHeaders()
       });
@@ -140,6 +196,10 @@ export default function SubscriptionPage() {
       const updatedOrg = await res.json();
       setOrg(updatedOrg);
       localStorage.setItem("selected_login_tier", tierName);
+      if (chosenPeriod) {
+        localStorage.setItem("selected_billing_period", chosenPeriod);
+        setActiveBillingPeriod(chosenPeriod);
+      }
       
       // Give a tiny timeout for success state, then reload page to update navigation sidebar
       setTimeout(() => {
@@ -151,7 +211,14 @@ export default function SubscriptionPage() {
     }
   };
 
-  // plans loaded dynamically from packages API
+  const getTierRank = (name: string): number => {
+    const n = (name || "").toLowerCase();
+    if (n.includes("custom")) return 4;
+    if (n.includes("enterprise")) return 3;
+    if (n.includes("premium")) return 2;
+    if (n.includes("growth")) return 1;
+    return 2;
+  };
 
   if (loading) {
     return (
@@ -172,6 +239,29 @@ export default function SubscriptionPage() {
 
   const currentTier = org?.subscriptionTier || "Growth";
 
+  const parseMonthsFromPeriod = (period?: string): number => {
+    const lower = (period || "").toLowerCase();
+    if (lower.includes("year") || lower.includes("12")) return 12;
+    const m = lower.match(/(\d+)/);
+    return m ? Math.max(1, parseInt(m[1], 10)) : 1;
+  };
+
+  const expiryDateObj: Date | null = (() => {
+    if (org?.subscriptionExpiresAt) {
+      const d = new Date(org.subscriptionExpiresAt + "T23:59:59");
+      if (!Number.isNaN(d.getTime())) return d;
+    }
+    const base = org?.createdAt ? new Date(org.createdAt) : new Date();
+    if (Number.isNaN(base.getTime())) return null;
+    base.setMonth(base.getMonth() + parseMonthsFromPeriod(activeBillingPeriod || org?.billingPeriod));
+    return base;
+  })();
+
+  const isExpired = expiryDateObj ? expiryDateObj.getTime() < Date.now() : false;
+  const formattedExpiryDate = expiryDateObj
+    ? expiryDateObj.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+    : "—";
+
   return (
     <div className="space-y-8">
       {/* Page Title & Context */}
@@ -182,20 +272,41 @@ export default function SubscriptionPage() {
         </div>
         {org && (
           <div className="bg-white dark:bg-[#111A2E] border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-2.5 flex items-center gap-3 shadow-sm">
-            <Crown className="h-5 w-5 text-amber-500" />
+            <Crown className="h-5 w-5 text-amber-500 shrink-0" />
             <div>
               <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Current active plan</div>
-              <div className="text-xs font-bold text-slate-900 dark:text-white">{org.name} — <span className="text-blue-600 dark:text-amber-400">{currentTier}</span></div>
+              <div className="text-xs font-bold text-slate-900 dark:text-white">
+                {org.name} — <span className="text-blue-600 dark:text-amber-400">{currentTier}</span>
+                {activeBillingPeriod ? <span className="text-slate-400 font-medium"> ({activeBillingPeriod})</span> : null}
+              </div>
+              <div className="mt-0.5 flex items-center gap-2 text-[11px]">
+                <span className="text-slate-500 dark:text-slate-400">
+                  Expires on: <strong className={isExpired ? "text-red-500" : "text-emerald-500"}>{formattedExpiryDate}</strong>
+                </span>
+                <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${isExpired ? "bg-red-500/15 text-red-400 border border-red-500/30" : "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"}`}>
+                  {isExpired ? "Expired — Upgrade / Renew" : "Active"}
+                </span>
+              </div>
             </div>
           </div>
         )}
       </div>
 
       {/* Pricing Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className={`grid grid-cols-1 md:grid-cols-2 ${plans.length >= 4 ? "xl:grid-cols-4" : "lg:grid-cols-3"} gap-6`}>
         {plans.map((p) => {
           const isCurrent = currentTier.toLowerCase() === p.name.toLowerCase();
           const isUpdating = updatingTier === p.name;
+          const variations = getPlanVariationsList(p);
+          const planKey = String(p.id || p.name);
+          const effectiveActivePeriod =
+            activeBillingPeriod && variations.some((v) => v.duration === activeBillingPeriod)
+              ? activeBillingPeriod
+              : variations[0]?.duration || "1 Month (Monthly)";
+          const selectedVar = selectedPeriodByPlan[planKey] || effectiveActivePeriod;
+          const selectedVarObj = variations.find((v) => v.duration === selectedVar) || variations[0];
+          const displayPrice = selectedVarObj?.price || p.price;
+          const isSamePlanAndPeriod = isCurrent && !isExpired && selectedVar === effectiveActivePeriod;
           
           let cardStyle = "bg-white dark:bg-[#111A2E] border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-sm";
           let badgeStyle = "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700";
@@ -265,38 +376,63 @@ export default function SubscriptionPage() {
                 </p>
 
                 {/* Price */}
-                <div className={`mb-6 pb-6 border-b ${isCurrent ? "border-slate-700" : "border-slate-200 dark:border-slate-800"}`}>
-                  {p.price.includes("/") ? (
-                    <div className="flex items-baseline gap-1">
-                      <span 
-                        className={`text-3xl font-extrabold tracking-tight ${priceColor}`}
-                        style={isCurrent ? { color: "#ffffff" } : undefined}
-                      >
-                        {p.price.split("/")[0].trim()}
-                      </span>
-                      <span 
-                        className={`text-xs font-medium ${isCurrent ? "!text-slate-300" : "text-slate-500"}`}
-                        style={isCurrent ? { color: "#cbd5e1" } : undefined}
-                      >
-                        / {p.price.split("/")[1].trim()}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex items-baseline gap-1">
-                      <span 
-                        className={`text-3xl font-extrabold tracking-tight ${priceColor}`}
-                        style={isCurrent ? { color: "#ffffff" } : undefined}
-                      >
-                        {p.price}
-                      </span>
-                      <span 
-                        className={`text-xs font-medium ${isCurrent ? "!text-slate-300" : "text-slate-500"}`}
-                        style={isCurrent ? { color: "#cbd5e1" } : undefined}
-                      >
-                        / month
-                      </span>
-                    </div>
-                  )}
+                <div className={`mb-5 pb-5 border-b ${isCurrent ? "border-slate-700" : "border-slate-200 dark:border-slate-800"}`}>
+                  <div className="flex items-baseline gap-1.5 flex-wrap">
+                    <span 
+                      className={`text-3xl font-extrabold tracking-tight ${priceColor}`}
+                      style={isCurrent ? { color: "#ffffff" } : undefined}
+                    >
+                      {String(displayPrice).split("/")[0].trim()}
+                    </span>
+                    <span 
+                      className={`text-xs font-medium ${isCurrent ? "!text-slate-300" : "text-slate-500"}`}
+                      style={isCurrent ? { color: "#cbd5e1" } : undefined}
+                    >
+                      / {selectedVar}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Time Period Checkboxes (Synced from Super Admin Plans) */}
+                <div className="mb-5 space-y-2">
+                  <span
+                    className={`text-[10px] uppercase font-bold tracking-wider block ${isCurrent ? "!text-slate-300" : "text-slate-500 dark:text-slate-400"}`}
+                    style={isCurrent ? { color: "#cbd5e1" } : undefined}
+                  >
+                    Select Time Period:
+                  </span>
+                  <div className="space-y-1.5">
+                    {variations.map((v) => {
+                      const checked = selectedVar === v.duration;
+                      return (
+                        <label
+                          key={v.duration}
+                          className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs cursor-pointer transition ${
+                            checked
+                              ? isCurrent
+                                ? "bg-red-600/25 border-red-400 text-white"
+                                : "bg-red-50 dark:bg-red-950/30 border-red-500 text-slate-900 dark:text-white"
+                              : isCurrent
+                                ? "bg-slate-900/50 border-slate-700 text-slate-200 hover:border-slate-500"
+                                : "bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 font-semibold">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setSelectedPeriodByPlan((prev) => ({ ...prev, [planKey]: v.duration }))
+                              }
+                              className="h-3.5 w-3.5 rounded accent-red-600 cursor-pointer"
+                            />
+                            <span>{v.duration}</span>
+                          </span>
+                          <span className="font-bold">{v.price}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Features */}
@@ -324,24 +460,41 @@ export default function SubscriptionPage() {
               {/* Action Button */}
               <div>
                 <button
-                  onClick={() => !isCurrent && handleUpgrade(p.name)}
-                  disabled={isCurrent || isUpdating}
-                  className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${btnStyle}`}
+                  onClick={() => !isSamePlanAndPeriod && handleUpgrade(p.name, selectedVar, String(displayPrice))}
+                  disabled={isSamePlanAndPeriod || isUpdating}
+                  className={`w-full py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                    isSamePlanAndPeriod ? btnStyle : "bg-gradient-to-r from-red-600 to-red-800 hover:brightness-110 !text-white shadow-md cursor-pointer"
+                  }`}
                   style={{ color: "#ffffff" }}
                 >
                   {isUpdating ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin !text-white" />
-                      <span style={{ color: "#ffffff" }}>Upgrading plan...</span>
+                      <span style={{ color: "#ffffff" }}>Updating plan...</span>
                     </>
-                  ) : isCurrent ? (
+                  ) : isSamePlanAndPeriod ? (
                     <>
                       <Check className="h-4 w-4 !text-white" />
                       <span style={{ color: "#ffffff" }}>Current Plan</span>
                     </>
+                  ) : isCurrent && isExpired ? (
+                    <>
+                      <span style={{ color: "#ffffff" }}>Upgrade Plan ({selectedVar})</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 !text-white" />
+                    </>
+                  ) : isCurrent ? (
+                    <>
+                      <span style={{ color: "#ffffff" }}>Upgrade Plan ({selectedVar})</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 !text-white" />
+                    </>
+                  ) : getTierRank(p.name) < getTierRank(currentTier) ? (
+                    <>
+                      <span style={{ color: "#ffffff" }}>Downgrade Plan ({selectedVar})</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 !text-white" />
+                    </>
                   ) : (
                     <>
-                      <span style={{ color: "#ffffff" }}>Upgrade Plan</span>
+                      <span style={{ color: "#ffffff" }}>Upgrade Plan ({selectedVar})</span>
                       <ArrowUpRight className="h-3.5 w-3.5 !text-white" />
                     </>
                   )}

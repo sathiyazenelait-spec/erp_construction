@@ -11,10 +11,18 @@ interface DbOrganization {
   id: number;
   name: string;
   subscriptionTier: string;
+  billingPeriod?: string;
+  billingPrice?: string;
   status: string;
   createdAt?: string;
   customRoles?: string[];
   customFeatures?: string[];
+}
+
+interface PlanVariationPrice {
+  duration: string;
+  price: string;
+  enabled?: boolean;
 }
 
 interface Package {
@@ -27,6 +35,7 @@ interface Package {
   isCustomizable?: boolean;
   planGroup?: string;
   planVariations?: string[];
+  variationPricesJson?: string;
   features: string[];
   allowedRoles?: string[];
 }
@@ -97,6 +106,9 @@ export default function ManageSubscriptions() {
     "3 Months",
     "6 Months",
   ]);
+  const [formVariationPrices, setFormVariationPrices] = useState<PlanVariationPrice[]>([]);
+  const [customDurationLabel, setCustomDurationLabel] = useState("");
+  const [customDurationPrice, setCustomDurationPrice] = useState("");
   const [selectedVariationByPkg, setSelectedVariationByPkg] = useState<Record<string, string>>({});
   const [formFeatures, setFormFeatures] = useState<string[]>([]);
   const [formAllowedRoles, setFormAllowedRoles] = useState<string[]>([]);
@@ -159,12 +171,26 @@ export default function ManageSubscriptions() {
   const getVariationMultiplier = (variation: string): { months: number; label: string } => {
     const v = variation.toLowerCase();
     if (v.includes("year") || v.includes("12")) return { months: 12, label: "Expires in 12 Months (Yearly)" };
-    if (v.includes("6")) return { months: 6, label: "Expires in 6 Months" };
-    if (v.includes("3")) return { months: 3, label: "Expires in 3 Months" };
+    const numMatch = v.match(/(\d+)/);
+    if (numMatch) {
+      const m = parseInt(numMatch[1], 10);
+      if (!Number.isNaN(m) && m > 0) {
+        return { months: m, label: `Expires in ${m} ${m === 1 ? "Month" : "Months"}` };
+      }
+    }
     return { months: 1, label: "Expires in 1 Month (Monthly)" };
   };
 
-  const getVariationPriceDisplay = (basePrice: string, variation: string): string => {
+  const getVariationPriceDisplay = (basePrice: string, variation: string, pkg?: Package): string => {
+    if (pkg?.variationPricesJson) {
+      try {
+        const parsed: PlanVariationPrice[] = JSON.parse(pkg.variationPricesJson);
+        const found = Array.isArray(parsed)
+          ? parsed.find((x) => x.duration.toLowerCase() === variation.toLowerCase())
+          : undefined;
+        if (found && found.price && found.price.trim()) return found.price;
+      } catch {}
+    }
     const numMatch = (basePrice || "").replace(/,/g, "").match(/\d+/);
     const { months } = getVariationMultiplier(variation);
     if (!numMatch) return basePrice || "Custom Quote";
@@ -172,6 +198,26 @@ export default function ManageSubscriptions() {
     if (Number.isNaN(monthly) || monthly <= 0) return basePrice;
     const total = monthly * months;
     return `₹${total.toLocaleString("en-IN")}`;
+  };
+
+  const parsePackageVariationPrices = (pkg: Package): PlanVariationPrice[] => {
+    if (pkg.variationPricesJson) {
+      try {
+        const parsed = JSON.parse(pkg.variationPricesJson);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((x: any) => ({
+            duration: String(x.duration || ""),
+            price: String(x.price || ""),
+            enabled: x.enabled !== false,
+          }));
+        }
+      } catch {}
+    }
+    return getPlanVariations(pkg).map((v) => ({
+      duration: v,
+      price: getVariationPriceDisplay(pkg.price, v, pkg),
+      enabled: true,
+    }));
   };
 
   const getRolesForPlan = (pkg: Package): string[] => {
@@ -182,6 +228,13 @@ export default function ManageSubscriptions() {
     return [...ERP_ROLES_CATALOG];
   };
 
+  const buildDefaultVariationPrices = (vars: string[], basePrice: string): PlanVariationPrice[] =>
+    vars.map((v) => ({
+      duration: v,
+      price: getVariationPriceDisplay(basePrice, v),
+      enabled: true,
+    }));
+
   const openAddModal = () => {
     setEditPkg(null);
     setFormName("");
@@ -191,7 +244,11 @@ export default function ManageSubscriptions() {
     setFormThemeColor("blue");
     setFormIsCustomizable(false);
     setFormPlanGroup("Growth Plan");
-    setFormPlanVariations(["1 Month (Monthly)", "3 Months", "6 Months"]);
+    const defaultVars = ["1 Month (Monthly)", "3 Months", "6 Months"];
+    setFormPlanVariations(defaultVars);
+    setFormVariationPrices(buildDefaultVariationPrices(defaultVars, ""));
+    setCustomDurationLabel("");
+    setCustomDurationPrice("");
     setFormFeatures([]);
     setFormAllowedRoles([]);
     setNewFeatureText("");
@@ -208,16 +265,50 @@ export default function ManageSubscriptions() {
     setFormThemeColor(pkg.themeColor);
     setFormIsCustomizable(Boolean(pkg.isCustomizable || pkg.name.toLowerCase().includes("custom")));
     setFormPlanGroup(grp);
-    setFormPlanVariations(getPlanVariations(pkg));
+    const vp = parsePackageVariationPrices(pkg);
+    setFormVariationPrices(vp);
+    setFormPlanVariations(vp.map((x) => x.duration));
+    setCustomDurationLabel("");
+    setCustomDurationPrice("");
     setFormFeatures([...(pkg.features || [])]);
     setFormAllowedRoles([...(pkg.allowedRoles || [])]);
     setNewFeatureText("");
     setShowModal(true);
   };
 
-  const toggleVariation = (variation: string) => {
-    setFormPlanVariations((prev) =>
-      prev.includes(variation) ? prev.filter((v) => v !== variation) : [...prev, variation]
+  const addOrToggleVariation = (durationLabel: string, explicitPrice?: string) => {
+    const trimmed = durationLabel.trim();
+    if (!trimmed) return;
+    const normalized = /^\d+$/.test(trimmed)
+      ? `${trimmed} ${trimmed === "1" ? "Month" : "Months"}`
+      : trimmed;
+    const exists = formVariationPrices.some(
+      (v) => v.duration.toLowerCase() === normalized.toLowerCase()
+    );
+    if (exists) return;
+    const computedPrice = explicitPrice?.trim() || getVariationPriceDisplay(formPrice, normalized);
+    const next = [...formVariationPrices, { duration: normalized, price: computedPrice, enabled: true }];
+    setFormVariationPrices(next);
+    setFormPlanVariations(next.filter((x) => x.enabled !== false).map((x) => x.duration));
+  };
+
+  const toggleVariationEnabled = (durationLabel: string) => {
+    const next = formVariationPrices.map((v) =>
+      v.duration === durationLabel ? { ...v, enabled: v.enabled === false } : v
+    );
+    setFormVariationPrices(next);
+    setFormPlanVariations(next.filter((x) => x.enabled !== false).map((x) => x.duration));
+  };
+
+  const removeVariation = (durationLabel: string) => {
+    const next = formVariationPrices.filter((v) => v.duration !== durationLabel);
+    setFormVariationPrices(next);
+    setFormPlanVariations(next.filter((x) => x.enabled !== false).map((x) => x.duration));
+  };
+
+  const updateVariationPrice = (durationLabel: string, newPrice: string) => {
+    setFormVariationPrices((prev) =>
+      prev.map((v) => (v.duration === durationLabel ? { ...v, price: newPrice } : v))
     );
   };
 
@@ -254,7 +345,8 @@ export default function ManageSubscriptions() {
       themeColor: formThemeColor,
       isCustomizable: formIsCustomizable,
       planGroup: formPlanGroup,
-      planVariations: formPlanVariations,
+      planVariations: formVariationPrices.filter((x) => x.enabled !== false).map((x) => x.duration),
+      variationPricesJson: JSON.stringify(formVariationPrices),
       features: formFeatures,
       allowedRoles: formAllowedRoles
     };
@@ -401,7 +493,7 @@ export default function ManageSubscriptions() {
               ? selectedVariationByPkg[pkgKey]
               : variations[0] || "1 Month (Monthly)";
             const varMeta = getVariationMultiplier(activeVar);
-            const displayPrice = getVariationPriceDisplay(p.price, activeVar);
+            const displayPrice = getVariationPriceDisplay(p.price, activeVar, p);
             return (
               <div
                 key={pkgKey}
@@ -442,7 +534,7 @@ export default function ManageSubscriptions() {
                   {/* Duration / Expiry Plan Variations */}
                   <div className="flex flex-wrap gap-1.5 mb-3">
                     {variations.map((v) => {
-                      const shortLabel = v.includes("Year") || v.includes("12") ? "Yearly" : v.includes("6") ? "6 Months" : v.includes("3") ? "3 Months" : "1 Month";
+                      const shortLabel = v.includes("Year") || v.includes("12") ? "Yearly" : v.replace(" (Monthly)", "");
                       const isSel = activeVar === v;
                       return (
                         <button
@@ -566,8 +658,8 @@ export default function ManageSubscriptions() {
                           {o.subscriptionTier || "Growth"}
                         </span>
                       </td>
-                      <td className="p-3 font-semibold text-slate-200">{getPackagePrice(o.subscriptionTier)}</td>
-                      <td className="p-3 text-slate-400">Monthly</td>
+                      <td className="p-3 font-semibold text-slate-200">{o.billingPrice || getPackagePrice(o.subscriptionTier)}</td>
+                      <td className="p-3 text-slate-400">{o.billingPeriod || "Monthly"}</td>
                       <td className="p-3 text-slate-300">{getNextRenewal(o.createdAt)}</td>
                       <td className="p-3">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 w-fit ${o.status === "Active" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" :
@@ -732,7 +824,9 @@ export default function ManageSubscriptions() {
                       const nextGrp = e.target.value;
                       setFormPlanGroup(nextGrp);
                       if (!editPkg) {
-                        setFormPlanVariations(getDefaultVariationsForGroup(nextGrp));
+                        const defVars = getDefaultVariationsForGroup(nextGrp);
+                        setFormPlanVariations(defVars);
+                        setFormVariationPrices(buildDefaultVariationPrices(defVars, formPrice));
                         setFormIsCustomizable(nextGrp.toLowerCase().includes("custom"));
                       }
                     }}
@@ -771,21 +865,119 @@ export default function ManageSubscriptions() {
                     <option value="amber">Amber (Warning / Trial)</option>
                   </select>
                 </div>
-                <div>
-                  <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Plan Variations (Expiry)</label>
-                  <div className="grid grid-cols-2 gap-1.5 bg-[#080d18] border border-slate-800 rounded-lg p-2">
-                    {ALL_PLAN_VARIATIONS.map((v) => (
-                      <label key={v} className="flex items-center gap-1.5 text-[10px] text-slate-200 cursor-pointer">
+                <div className="flex items-end">
+                  <div className="w-full bg-[#080d18] border border-slate-800 rounded-lg px-3 py-2 text-[10px] text-slate-400">
+                    Add preset or custom time periods (e.g. 4 Months, 14 Months) with custom pricing below.
+                  </div>
+                </div>
+              </div>
+
+              {/* Dynamic Plans Inside Grouped Plan (Multi-Select Checkboxes + Custom Period Creator) */}
+              <div className="space-y-2.5 bg-[#080d18] border border-slate-800 rounded-xl p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="block text-[10px] uppercase font-bold text-slate-300">
+                    Plans in {formPlanGroup} ({formVariationPrices.filter((x) => x.enabled !== false).length} Selected)
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ALL_PLAN_VARIATIONS.map((preset) => {
+                      const added = formVariationPrices.some((x) => x.duration === preset);
+                      const shortLbl = preset.includes("Year") ? "+ Yearly" : preset.includes("6") ? "+ 6 Months" : preset.includes("3") ? "+ 3 Months" : "+ 1 Month";
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          disabled={added}
+                          onClick={() => addOrToggleVariation(preset)}
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold border transition ${
+                            added
+                              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30 opacity-60 cursor-default"
+                              : "bg-slate-900 text-slate-200 border-slate-700 hover:border-red-500 hover:text-white"
+                          }`}
+                        >
+                          {shortLbl}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Create New Plan Inside Grouped Plan (e.g., 4 Months, 14 Months) */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <input
+                    type="text"
+                    placeholder="New plan in group (e.g. 4 Months, 14 Months)"
+                    value={customDurationLabel}
+                    onChange={(e) => setCustomDurationLabel(e.target.value)}
+                    className="sm:col-span-5 bg-[#0e1628] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-xs outline-none focus:border-red-500"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Price (e.g. ₹18,500)"
+                    value={customDurationPrice}
+                    onChange={(e) => setCustomDurationPrice(e.target.value)}
+                    className="sm:col-span-4 bg-[#0e1628] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white text-xs outline-none focus:border-red-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (customDurationLabel.trim()) {
+                        addOrToggleVariation(customDurationLabel, customDurationPrice);
+                        setCustomDurationLabel("");
+                        setCustomDurationPrice("");
+                      }
+                    }}
+                    className="sm:col-span-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg px-2.5 py-1.5 text-[11px] transition"
+                  >
+                    + Add Plan
+                  </button>
+                </div>
+
+                {/* Multi-Select Checkboxes + Editable Price for Each Plan in Group */}
+                <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                  {formVariationPrices.map((vp) => {
+                    const isChecked = vp.enabled !== false;
+                    return (
+                      <div
+                        key={vp.duration}
+                        className={`flex items-center gap-2 border rounded-lg px-2.5 py-1.5 transition ${
+                          isChecked
+                            ? "bg-[#0e1628] border-emerald-500/40"
+                            : "bg-[#0a101d] border-slate-800 opacity-65"
+                        }`}
+                      >
                         <input
                           type="checkbox"
-                          checked={formPlanVariations.includes(v)}
-                          onChange={() => toggleVariation(v)}
-                          className="rounded border-slate-700 bg-slate-900 text-red-500"
+                          checked={isChecked}
+                          onChange={() => toggleVariationEnabled(vp.duration)}
+                          className="h-3.5 w-3.5 rounded accent-emerald-500 cursor-pointer shrink-0"
+                          title="Check to make this plan available to organization Chairmen"
                         />
-                        <span>{v.includes("Year") ? "Yearly" : v.includes("6") ? "6 Months" : v.includes("3") ? "3 Months" : "1 Month"}</span>
-                      </label>
-                    ))}
-                  </div>
+                        <span className="flex-1 text-[11px] font-semibold text-white truncate">
+                          {vp.duration}
+                        </span>
+                        <input
+                          type="text"
+                          value={vp.price}
+                          onChange={(e) => updateVariationPrice(vp.duration, e.target.value)}
+                          placeholder="Price"
+                          className="w-32 bg-[#080d18] border border-slate-700 rounded px-2 py-1 text-[11px] text-emerald-300 font-semibold outline-none focus:border-emerald-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeVariation(vp.duration)}
+                          className="p-1 text-slate-400 hover:text-rose-400 transition"
+                          title="Delete plan from group"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                  {formVariationPrices.length === 0 && (
+                    <div className="text-[10px] text-slate-400 text-center py-2">
+                      No plans added in this group yet. Click a preset or add a new plan above.
+                    </div>
+                  )}
                 </div>
               </div>
 

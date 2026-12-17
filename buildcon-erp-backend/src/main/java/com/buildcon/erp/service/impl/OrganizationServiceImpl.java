@@ -238,9 +238,36 @@ public class OrganizationServiceImpl implements OrganizationService {
     @Override
     @Transactional
     public Organization updateOrganizationSubscription(Long id, String tier) {
+        return updateOrganizationSubscription(id, tier, null, null);
+    }
+
+    @Override
+    @Transactional
+    public Organization updateOrganizationSubscription(Long id, String tier, String billingPeriod, String billingPrice) {
         Organization org = repository.findById(id)
                 .orElseThrow(() -> new CustomValidationException("Error: Organization not found with ID: " + id));
         org.setSubscriptionTier(tier);
+        if (billingPeriod != null && !billingPeriod.trim().isEmpty()) {
+            org.setBillingPeriod(billingPeriod.trim());
+        }
+        if (billingPrice != null && !billingPrice.trim().isEmpty()) {
+            org.setBillingPrice(billingPrice.trim());
+        }
+        int months = 1;
+        if (billingPeriod != null) {
+            String lower = billingPeriod.toLowerCase();
+            if (lower.contains("year") || lower.contains("12")) {
+                months = 12;
+            } else {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)").matcher(lower);
+                if (m.find()) {
+                    try {
+                        months = Math.max(1, Integer.parseInt(m.group(1)));
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        }
+        org.setSubscriptionExpiresAt(java.time.LocalDate.now().plusMonths(months));
         return repository.save(org);
     }
 

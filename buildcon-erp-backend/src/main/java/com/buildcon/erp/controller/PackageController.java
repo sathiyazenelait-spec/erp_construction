@@ -38,6 +38,7 @@ public class PackageController {
             pack.setIsCustomizable(packageDetails.getIsCustomizable() != null ? packageDetails.getIsCustomizable() : false);
             pack.setPlanGroup(packageDetails.getPlanGroup());
             pack.setPlanVariations(packageDetails.getPlanVariations() != null ? packageDetails.getPlanVariations() : new java.util.ArrayList<>());
+            pack.setVariationPricesJson(packageDetails.getVariationPricesJson());
             pack.setFeatures(packageDetails.getFeatures() != null ? packageDetails.getFeatures() : new java.util.ArrayList<>());
             pack.setAllowedRoles(packageDetails.getAllowedRoles() != null ? packageDetails.getAllowedRoles() : new java.util.ArrayList<>());
             Package updated = packageRepository.save(pack);
