@@ -134,7 +134,7 @@ export default function ReportsAnalytics() {
               </div>
               <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
                 <span className="text-slate-500 block text-[10px] uppercase font-bold">Data Source</span>
-                <span className="text-emerald-400 font-medium">BuildWell MySQL Live</span>
+                <span className="text-emerald-400 font-medium">MySQL Live</span>
               </div>
             </div>
 

@@ -373,7 +373,7 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
         {/* Main Content Area */}
         <div className="flex-1 min-w-0 flex flex-col">
           {/* TopBar */}
-          <header className="bg-[#0E1726]/50 backdrop-blur-md border-b border-slate-800 px-6 py-4 flex items-center gap-4">
+          <header className="relative z-50 bg-[#0E1726]/50 backdrop-blur-md border-b border-slate-800 px-6 py-4 flex items-center gap-4">
             <div className="flex-1">
               <h1 className="text-lg font-bold text-white flex items-center gap-2">
                 <TimeGreeting />, {profileName} <span className="animate-pulse">👋</span>
@@ -409,7 +409,7 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
                 </button>
 
                 {showFilter && (
-                  <div className="absolute right-0 top-11 w-72 bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-4 z-50 text-slate-200 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="fixed inset-x-3 top-16 sm:inset-x-auto sm:absolute sm:right-0 sm:top-11 sm:w-72 bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-4 z-[90] text-slate-200 animate-in fade-in zoom-in-95 duration-150">
                     <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-3">
                       <div className="flex items-center gap-2 font-bold text-xs text-white">
                         <SlidersHorizontal className="w-3.5 h-3.5 text-blue-400" />
@@ -539,72 +539,97 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
                 </button>
 
                 {showNotifications && (
-                  <div className="absolute right-0 top-11 w-80 sm:w-96 bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-4 z-50 text-slate-200 animate-in fade-in zoom-in-95 duration-150">
-                    <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-2">
+                  <div
+                    className="keep-dark-surface fixed inset-x-3 top-16 sm:inset-x-auto sm:absolute sm:right-0 sm:top-12 sm:w-96 rounded-2xl border border-red-400/50 bg-gradient-to-br from-[#991b1b] via-[#7f1d1d] to-[#1a0508] shadow-2xl shadow-red-950/60 p-4 z-[90] text-white"
+                    style={{ color: "#ffffff" }}
+                  >
+                    <div className="flex items-center justify-between pb-2.5 border-b border-white/20 mb-2.5">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-xs text-white">Executive Notifications</span>
-                        <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30">
+                        <span className="font-bold text-xs text-white" style={{ color: "#ffffff" }}>
+                          Executive Notifications
+                        </span>
+                        <span
+                          className="px-2 py-0.5 rounded-full bg-black/35 text-white text-[10px] font-bold border border-white/25"
+                          style={{ color: "#ffffff" }}
+                        >
                           {notifications.filter((n) => n.unread).length} New
                         </span>
                       </div>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() =>
                             setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
                           }
-                          className="text-[10px] text-blue-400 hover:text-blue-300 hover:underline px-1.5 py-0.5"
+                          className="text-[10px] font-semibold text-white/90 hover:text-white hover:underline px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 transition"
+                          style={{ color: "#ffffff" }}
                         >
                           Mark all read
                         </button>
                         <button
                           onClick={() => setShowNotifications(false)}
-                          className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800"
+                          className="text-white/85 hover:text-white p-1 rounded-lg bg-white/10 hover:bg-white/20 transition"
+                          style={{ color: "#ffffff" }}
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
 
-                    <div className="space-y-2 max-h-80 overflow-y-auto pr-1 divide-y divide-slate-800/60">
-                      {notifications.map((n) => (
-                        <div
-                          key={n.id}
-                          onClick={() => {
-                            setShowNotifications(false);
-                            router.push(n.href);
-                          }}
-                          className={`pt-2 pb-1 px-2 rounded-xl transition cursor-pointer flex items-start gap-2.5 ${
-                            n.unread ? "bg-slate-800/40 hover:bg-slate-800/70" : "hover:bg-slate-800/20"
-                          }`}
-                        >
-                          <div className="p-1.5 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 shrink-0 mt-0.5">
-                            {n.type === "3d" ? (
-                              <Building2 className="w-4 h-4 text-cyan-400" />
-                            ) : n.type === "po" || n.type === "capex" ? (
-                              <FileText className="w-4 h-4 text-amber-400" />
-                            ) : (
-                              <AlertTriangle className="w-4 h-4 text-rose-400" />
-                            )}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="text-xs font-bold text-white truncate">{n.title}</span>
-                              <span className="text-[10px] text-slate-400 shrink-0 font-mono">{n.time}</span>
-                            </div>
-                            <p className="text-[11px] text-slate-300 line-clamp-2 mt-0.5">{n.desc}</p>
-                          </div>
+                    <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                      {notifications.length === 0 ? (
+                        <div className="py-6 text-center text-xs text-white/80" style={{ color: "#ffffff" }}>
+                          No pending notifications right now.
                         </div>
-                      ))}
+                      ) : (
+                        notifications.map((n) => (
+                          <div
+                            key={n.id}
+                            onClick={() => {
+                              setShowNotifications(false);
+                              router.push(n.href);
+                            }}
+                            className={`p-2.5 rounded-xl border transition cursor-pointer flex items-start gap-2.5 ${
+                              n.unread
+                                ? "bg-black/30 border-white/25 hover:bg-black/45"
+                                : "bg-white/10 border-white/15 hover:bg-white/15"
+                            }`}
+                          >
+                            <div className="p-1.5 rounded-lg bg-white/15 border border-white/20 text-white shrink-0 mt-0.5">
+                              {n.type === "3d" ? (
+                                <Building2 className="w-4 h-4 text-white" />
+                              ) : n.type === "po" || n.type === "capex" ? (
+                                <FileText className="w-4 h-4 text-white" />
+                              ) : (
+                                <AlertTriangle className="w-4 h-4 text-amber-200" />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-bold text-white truncate" style={{ color: "#ffffff" }}>
+                                  {n.title}
+                                </span>
+                                <span className="text-[10px] text-white/80 shrink-0 font-mono" style={{ color: "#f1f5f9" }}>
+                                  {n.time}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-white/90 line-clamp-2 mt-0.5 leading-relaxed" style={{ color: "#f8fafc" }}>
+                                {n.desc}
+                              </p>
+                            </div>
+                          </div>
+                        ))
+                      )}
                     </div>
 
-                    <div className="pt-2.5 mt-2 border-t border-slate-800 text-center">
+                    <div className="pt-2.5 mt-2.5 border-t border-white/20 text-center">
                       <button
                         onClick={() => {
                           setShowNotifications(false);
                           router.push("/chairman/approvals");
                         }}
-                        className="text-xs font-bold text-blue-400 hover:text-blue-300 flex items-center justify-center gap-1 mx-auto"
+                        className="w-full py-2 rounded-xl bg-black/35 hover:bg-black/50 border border-white/20 text-xs font-bold text-white flex items-center justify-center gap-1 transition"
+                        style={{ color: "#ffffff" }}
                       >
                         <span>Open Board Approvals Portal</span>
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -630,7 +655,7 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
                 </button>
 
                 {showQuickAction && (
-                  <div className="absolute right-0 top-11 w-80 bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-3 z-50 text-slate-200 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="fixed inset-x-3 top-16 sm:inset-x-auto sm:absolute sm:right-0 sm:top-11 sm:w-80 bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-3 z-[90] text-slate-200 animate-in fade-in zoom-in-95 duration-150">
                     <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-2 px-1">
                       <span className="font-bold text-xs text-white">Executive Directives & Hubs</span>
                       <button

@@ -105,7 +105,7 @@ export default function ProposalsCenter() {
             <FileEdit className="h-5 w-5 text-blue-400" />
             08. PROPOSALS
           </h2>
-          <p className="text-xs text-slate-400">Track sent proposals, accepted bids, and value distributions • <strong className="text-cyan-300">BuildWell Constructions Ltd</strong></p>
+          <p className="text-xs text-slate-400">Track sent proposals, accepted bids, and value distributions • <strong className="text-cyan-300">Organization Portal</strong></p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -353,7 +353,7 @@ export default function ProposalsCenter() {
                     {activeKpiModal === "REJECTED" && "Unsuccessful Proposals Analysis"}
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Live dynamic records from <strong className="text-cyan-300">BuildWell Constructions Ltd</strong> MySQL database
+                    Live dynamic records from <strong className="text-cyan-300">Organization Portal</strong> MySQL database
                   </p>
                 </div>
               </div>

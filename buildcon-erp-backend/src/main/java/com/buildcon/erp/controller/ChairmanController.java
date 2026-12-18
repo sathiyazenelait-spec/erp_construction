@@ -350,7 +350,7 @@ public class ChairmanController {
                 activeProjects++;
             } else if ("Delayed".equalsIgnoreCase(status) || "Critical".equalsIgnoreCase(status) || "Suspended".equalsIgnoreCase(status)) {
                 delayedProjects++;
-            } else {
+            } else if ("Planning".equalsIgnoreCase(status) || "Pending".equalsIgnoreCase(status)) {
                 planningProjects++;
             }
 
@@ -802,7 +802,131 @@ public class ChairmanController {
         approval.setApprovedBy("Chairman (Executive Board)");
         approval.setActionDate(java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a")));
 
-        return ResponseEntity.ok(boardApprovalRepository.save(approval));
+        com.buildcon.erp.model.BoardApproval savedApproval = boardApprovalRepository.save(approval);
+
+        if ("Approved".equalsIgnoreCase(savedApproval.getStatus()) && "3D_MODEL".equalsIgnoreCase(savedApproval.getType())) {
+            syncApproved3DModelToProject(savedApproval, remarks);
+        }
+
+        return ResponseEntity.ok(savedApproval);
+    }
+
+    private void syncApproved3DModelToProject(com.buildcon.erp.model.BoardApproval approval, String remarks) {
+        try {
+            Long orgId = approval.getOrganizationId() != null ? approval.getOrganizationId() : 1L;
+            String rawTitle = approval.getDetails() != null ? approval.getDetails() : "Approved 3D Model Project";
+            int floors = 1;
+            double perFloorSqft = 0.0;
+            double totalCostINR = 0.0;
+            double materialCostINR = 0.0;
+            double laborCostINR = 0.0;
+            String stabilityScore = "92";
+
+            if (approval.getAiAnalysisJson() != null && !approval.getAiAnalysisJson().isBlank()) {
+                com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                com.fasterxml.jackson.databind.JsonNode root = mapper.readTree(approval.getAiAnalysisJson());
+
+                if (root.hasNonNull("title") && !root.get("title").asText().isBlank()) {
+                    rawTitle = root.get("title").asText();
+                }
+                if (root.hasNonNull("floors") && root.get("floors").asInt() > 0) {
+                    floors = root.get("floors").asInt();
+                } else if (root.path("building3D").hasNonNull("floors") && root.path("building3D").get("floors").asInt() > 0) {
+                    floors = root.path("building3D").get("floors").asInt();
+                }
+                perFloorSqft = root.path("dimensions").path("builtupAreaSqft").asDouble(0.0);
+                totalCostINR = root.path("takeoff").path("totalEstimatedCostINR").asDouble(0.0);
+                materialCostINR = root.path("takeoff").path("estimatedMaterialCostINR").asDouble(0.0);
+                laborCostINR = root.path("takeoff").path("estimatedLaborCostINR").asDouble(0.0);
+                if (root.path("aiInsights").hasNonNull("structuralStabilityScore")) {
+                    stabilityScore = root.path("aiInsights").get("structuralStabilityScore").asText("92");
+                }
+            }
+
+            // Fallback parse floors from details if still 1
+            if (floors == 1 && approval.getDetails() != null) {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)\\s*(?:Stories|Floors)", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(approval.getDetails());
+                if (m.find()) {
+                    floors = Math.max(1, Integer.parseInt(m.group(1)));
+                }
+            }
+
+            // Fallback parse budget from approval.amount if totalCostINR == 0
+            if (totalCostINR <= 0 && approval.getAmount() != null) {
+                String numStr = approval.getAmount().replaceAll("[^0-9.]", "");
+                if (!numStr.isEmpty()) {
+                    double val = Double.parseDouble(numStr);
+                    String amtLower = approval.getAmount().toLowerCase();
+                    if (amtLower.contains("cr")) {
+                        totalCostINR = val * 10000000.0;
+                    } else if (amtLower.contains("lakh")) {
+                        totalCostINR = val * 100000.0;
+                    } else {
+                        totalCostINR = val;
+                    }
+                }
+            }
+            if (totalCostINR <= 0) totalCostINR = 24500000.0;
+            if (materialCostINR <= 0) materialCostINR = totalCostINR * 0.62;
+            if (laborCostINR <= 0) laborCostINR = totalCostINR * 0.38;
+
+            double totalBuiltupSqft = perFloorSqft > 0 ? perFloorSqft * floors : floors * 2400.0;
+            int estimatedHours = Math.max(1200, (int) Math.round(totalBuiltupSqft * 1.6));
+
+            // Derive scaled workforce allocation from floors & GFA
+            int masons = Math.max(8, floors * 3);
+            int helpers = Math.max(12, floors * 4);
+            int barBenders = Math.max(6, floors * 2);
+            int mepTechs = Math.max(4, (int) Math.ceil(floors * 1.5));
+            int engineers = Math.max(2, (int) Math.ceil(floors / 3.0));
+            int totalCrew = masons + helpers + barBenders + mepTechs + engineers;
+            String workforceSummary = String.format(
+                "Total %d Crew | %d Masons, %d Helpers, %d Bar Benders, %d MEP Techs, %d Engineers",
+                totalCrew, masons, helpers, barBenders, mepTechs, engineers
+            );
+
+            String cleanName = rawTitle.replaceAll("\\s*\\(.*\\)\\s*-\\s*3D Building Model.*$", "").trim();
+            if (cleanName.length() > 95) cleanName = cleanName.substring(0, 95);
+            if (cleanName.isBlank()) cleanName = "Approved 3D Project #" + approval.getId();
+
+            final String targetName = cleanName;
+            Project project = projectRepository.findByOrganizationId(orgId).stream()
+                .filter(p -> p.getName() != null && p.getName().equalsIgnoreCase(targetName))
+                .findFirst()
+                .orElseGet(Project::new);
+
+            project.setOrganizationId(orgId);
+            project.setName(targetName);
+            if (project.getLocation() == null || project.getLocation().isBlank()) {
+                project.setLocation("Approved 3D Site (Org #" + orgId + ")");
+            }
+            project.setBudget(totalCostINR);
+            project.setAiSuggestedBudget(totalCostINR);
+            project.setAiEstimatedHours(estimatedHours);
+            project.setBuiltupSqft(totalBuiltupSqft);
+            project.setFloors(floors);
+            project.setWorkforceDetails(workforceSummary);
+            project.setDesignPlanName(cleanName + " (" + floors + "F CAD)");
+            project.setArchitectName(approval.getRequester() != null ? approval.getRequester() : "AI Blueprint Studio");
+            project.setStatus("Active");
+            project.setApprovedBy(approval.getApprovedBy());
+            project.setApprovalDate(java.time.LocalDate.now());
+            if (project.getStartDate() == null) {
+                project.setStartDate(java.time.LocalDate.now());
+            }
+            if (project.getEndDate() == null) {
+                project.setEndDate(java.time.LocalDate.now().plusMonths(Math.max(6L, floors * 2L)));
+            }
+            project.setChairmanRemarks(remarks);
+            project.setAiHazardWarnings(String.format(
+                "Material Est: ₹%.2f Cr | Labor Est: ₹%.2f Cr | Structural Score: %s/100",
+                materialCostINR / 10000000.0, laborCostINR / 10000000.0, stabilityScore
+            ));
+
+            projectRepository.save(project);
+        } catch (Exception e) {
+            System.err.println("Failed to sync approved 3D model to project: " + e.getMessage());
+        }
     }
 
     // ==========================================

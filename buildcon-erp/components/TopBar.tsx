@@ -36,7 +36,7 @@ export default function TopBar({ greeting, subtitle }: { greeting: string; subti
           <Plus className="h-4 w-4 mr-1" /> Quick Action
         </button>
         {showQuick && (
-          <div className="absolute right-0 top-11 w-56 max-w-[calc(100vw-2rem)] bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-2 z-50 text-xs text-slate-200">
+          <div className="fixed inset-x-3 top-16 sm:inset-x-auto sm:absolute sm:right-0 sm:top-11 sm:w-56 bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-2 z-[90] text-xs text-slate-200">
             <div className="flex items-center justify-between px-2 py-1.5 border-b border-slate-800 mb-1">
               <span className="font-bold text-slate-300">Quick Links</span>
               <button type="button" onClick={() => setShowQuick(false)} className="text-slate-400 hover:text-white">

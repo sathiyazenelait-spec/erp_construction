@@ -62,7 +62,7 @@ export default function MaterialTracking() {
           <p className="text-xs text-slate-400">Track cement bag stocks, structural steel tons, sand reserves, brick counts, and aggregate loads.</p>
         </div>
         <div className="text-xs text-amber-400 font-mono bg-amber-500/10 px-3 py-1 rounded-lg border border-amber-500/20">
-          Org: BuildWell Constructions Ltd (Org #1)
+          Org: Organization Workspace
         </div>
       </div>
 
@@ -246,7 +246,7 @@ export default function MaterialTracking() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-white">{selectedDossier.title}</h3>
-                <span className="text-xs text-slate-400 font-mono">BuildWell Constructions Ltd • Live MySQL</span>
+                <span className="text-xs text-slate-400 font-mono">Organization Portal • Live MySQL</span>
               </div>
             </div>
             <div className="bg-[#111C30] p-4 rounded-xl border border-slate-800">

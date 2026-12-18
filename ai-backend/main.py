@@ -910,70 +910,94 @@ def generic_chat(payload: GenericChatRequest):
         except Exception as e:
             print("Gemini generic chat failed:", e)
 
-    # Fallback to local rule-based response
+    # Context-aware & live-org-enriched fallback response across all 24+ roles
     clean_msg = payload.message.lower()
     role = payload.role.lower()
     profile_name = payload.profileName
-    
-    if role == "quantity-surveyor":
-        response = f"Hello {profile_name}! I'm your AI Cost Assistant. Current BOQ balance stands at ₹5.3 Cr. Steel wastage rate on slab reinforcement is 4.8%. Estimated cost to complete is ₹12.65 Cr based on materials index shifts."
+    org_id = payload.organizationId
+
+    # Fetch live org summary from Spring Boot if reachable
+    org_name = f"Organization #{org_id}"
+    proj_count = None
+    active_count = None
+    delayed_count = None
+    try:
+        with urllib.request.urlopen(f"http://localhost:8081/api/organizations/{org_id}", timeout=3) as r:
+            odata = json.loads(r.read().decode("utf-8"))
+            if odata.get("name"):
+                org_name = odata["name"]
+    except Exception:
+        pass
+    try:
+        with urllib.request.urlopen(f"http://localhost:8081/api/projects/org/{org_id}", timeout=3) as r:
+            pdata = json.loads(r.read().decode("utf-8"))
+            if isinstance(pdata, list):
+                proj_count = len(pdata)
+                active_count = sum(1 for p in pdata if str(p.get("status", "")).lower() == "active")
+                delayed_count = sum(1 for p in pdata if str(p.get("status", "")).lower() == "delayed")
+    except Exception:
+        pass
+
+    proj_summary = (
+        f"Currently tracking {proj_count} projects ({active_count} Active, {delayed_count} Delayed) for {org_name}."
+        if proj_count is not None
+        else f"Connected to {org_name} workspace."
+    )
+
+    # Cross-role security, password reset & access-control queries
+    if "security" in clean_msg or "policy" in clean_msg or "policies" in clean_msg:
+        response = (
+            f"Security Policies for {org_name}: All role portals enforce JWT bearer authentication, "
+            f"organization-ID tenant isolation, BCrypt password hashing, and subscription-tier route guards. "
+            f"Password reset requests require explicit Chairman or Super Admin approval before credentials are rotated."
+        )
+    elif "password" in clean_msg or "reset" in clean_msg:
+        response = (
+            f"Password Reset History ({org_name}): Reset requests submitted from the login screens are queued in MySQL "
+            f"and routed to the Forgot Passwords approval queue. Review pending, approved, and rejected requests directly in this panel."
+        )
+    elif "access" in clean_msg or "control" in clean_msg or "audit" in clean_msg or "log" in clean_msg:
+        response = (
+            f"Access Controls & Audit Logs ({org_name}): Every role is strictly scoped by organizationId and subscription tier "
+            f"(Growth, Premium, Enterprise, or Customizable). {proj_summary}"
+        )
+    elif role == "quantity-surveyor":
+        response = f"Hello {profile_name}! I'm your AI Cost & BOQ Assistant for {org_name}. {proj_summary} Steel wastage threshold is 3.5%, and variation orders + progress claim certifications are synced with MySQL."
         if "waste" in clean_msg or "steel" in clean_msg:
-            response = "Steel reinforcement wastage is currently tracked at 4.8% (standard allowable limit is 3.5%). Main loss occurs in the ground floor column lapping cuts. Recommend standardizing cut lengths."
+            response = f"Steel & Material Reconciliation ({org_name}): Standard allowable wastage is 3.5%. Review rebar cutting schedules and BOQ variance per project in BOQ Management."
         elif "boq" in clean_msg or "budget" in clean_msg:
-            response = "BOQ remaining balance is ₹5.3 Cr. Top items pending execution are MEP installation (₹2.1 Cr) and internal finishing (₹1.8 Cr)."
-    
+            response = f"BOQ & Budget Summary ({org_name}): {proj_summary} Check Floor-Wise BOQ items and certified contractor claims for real-time cost-to-complete."
     elif role == "project-manager":
-        response = f"Hello {profile_name}! I'm your AI Project Assistant. The skyline residences project is currently 64% complete with a low risk of delay. Let me know if you need timeline projections or budget forecasting."
+        response = f"Hello {profile_name}! I'm your AI Project Assistant for {org_name}. {proj_summary}"
         if "timeline" in clean_msg or "schedule" in clean_msg or "gantt" in clean_msg:
-            response = "Current milestone: Substructure and structural framing are completed. Roofing stage starts next week. Estimated project completion date is set for April 2026."
+            response = f"Timeline & WBS Status ({org_name}): {proj_summary} Inspect critical-path delayed packages in Project Timeline."
         elif "subcontractor" in clean_msg:
-            response = "Safety & Quality audit reveals MEP contracting team has unresolved issues. Recommend review in the weekly project command meeting."
-            
+            response = f"Subcontractor Oversight ({org_name}): {proj_summary} Review active subcontractor contracts and pending progress claims in Approval Center."
     elif role == "construction-manager":
-        response = f"Hello {profile_name}! I'm your AI Construction Assistant. Currently, we have 420 workers on site. Skyline Residences has a -3% target lag (Behind), while Phoenix Commercial is Critical at -12% lag. Safety score is 96% and QC pass rate is 98%."
+        response = f"Hello {profile_name}! I'm your AI Construction Assistant for {org_name}. {proj_summary} Daily Site Reports (DSR), equipment status, and delay risks are synced live."
         if "risk" in clean_msg or "delay" in clean_msg:
-            response = "Critical Project Alert: Phoenix Commercial is behind by 12 days. Reason identified as delay in concrete supplier dispatch. Action required: Expedite procurement release or shift to ready-mix."
-        elif "productivity" in clean_msg or "worker" in clean_msg:
-            response = "Labour productivity: Concrete work is at 92%, Masonry at 85%. Plastering crew has a slight efficiency dip to 75% due to material staging delays."
-            
-    elif role == "finance-director":
-        response = f"Hello {profile_name}! I'm your AI Finance Assistant. Current revenue is ₹24.5 Cr with liquid cash at ₹12.1 Cr. The forecasted cash flow for next 30 days is ₹14.3 Cr (up 18%)."
-        if "receivables" in clean_msg:
-            response = "Receivables update: ABC Builders has ₹1.2 Cr outstanding overdue by 45 days. Suggest initiating follow-up communication."
-        elif "payables" in clean_msg:
-            response = "Payables schedule: Global Steel Inc has ₹62 L due in 15 days, and Cement Supplier Corp has ₹48 L due in 7 days."
-            
-    elif role == "business-director":
-        response = f"Hello {profile_name}! I'm your AI Sales Assistant. Google Ads currently yields the highest quality leads (Qualified leads: 520, Win Ratio: 23.3%). Pipeline value is ₹124.8 Cr."
-        if "tender" in clean_msg:
-            response = "We have won 4 tenders MTD, and IT Park Phase - 2 (₹ 25.0 Cr) is currently shortlisted with a high conversion score."
-        elif "proposal" in clean_msg:
-            response = "We have sent 180 proposals MTD, and 60 proposals are currently under review by clients."
-            
-    elif role == "project-director":
-        response = f"Hello {profile_name}! I'm your AI Project Director Assistant. Currently tracking 8 active projects across the organization. Average execution progress is at 74.2% with a strong overall gross profit margin of 21.5%."
-        if "risk" in clean_msg or "delay" in clean_msg:
-            response = "Project risk analysis: Phoenix Mall Phase 1 has a medium-risk warning due to material supply delay. Skyline Residences is on track at 88% progress."
-        elif "margin" in clean_msg or "profit" in clean_msg:
-            response = "Gross profit margin is holding strong at 21.5%. Landmark Hub is our highest-yielding project (24.2% margin), while Highway Bypass is at 18.5% due to soil compliance overheads."
-
-    elif role == "md":
-        response = f"Hello {profile_name}! I'm your AI Executive Advisor. MTD Revenue stands at ₹45.8 Cr, and Net Profit is ₹8.2 Cr (17.9% margin). We have 14 active projects across 3 regions."
-        if "revenue" in clean_msg or "profit" in clean_msg:
-            response = "Financial performance is positive. Revenue MTD is ₹45.8 Cr, up 12% YoY. Corporate overheads are within budget at ₹3.4 Cr."
-        elif "region" in clean_msg or "project" in clean_msg:
-            response = "Region North is lead performer with 6 active projects. Region South is experiencing minor material supply bottlenecks."
-
+            response = f"Delay & Risk Brief ({org_name}): {proj_summary} Prioritize delayed sites by expediting material indents and shift allocations."
+    elif role in ("finance-director", "finance-accounts"):
+        response = f"Hello {profile_name}! I'm your AI Finance Assistant for {org_name}. {proj_summary} Accounts payable/receivable, GST/TDS ledgers, and approved claim payouts are tracked in MySQL."
+    elif role in ("business-director", "sales-executive", "marketing-manager", "digital-marketing-tl", "digital-marketing-executive"):
+        response = f"Hello {profile_name}! I'm your AI Growth & CRM Assistant for {org_name}. {proj_summary} Lead conversion velocity, campaign ROI, and pipeline stages are available in your CRM dashboard."
+    elif role in ("project-director", "md"):
+        response = f"Hello {profile_name}! I'm your AI Executive Command Assistant for {org_name}. {proj_summary} Portfolio progress, CapEx variance, and department KPIs are synced live."
+    elif role in ("org-admin", "admin", "super-admin"):
+        response = f"Hello {profile_name}! I'm your AI Admin Operations Assistant for {org_name}. {proj_summary} You can manage site progress, labour attendance, client appointments, feedback tickets, and UPI QR subscription upgrades."
+    elif role in ("hr-manager", "workforce-manager"):
+        response = f"Hello {profile_name}! I'm your AI Workforce & HR Assistant for {org_name}. {proj_summary} Employee rosters, leave approvals, headcount audits, and training schedules are synced with MySQL."
+    elif role in ("procurement-manager", "store-manager", "vendor-portal"):
+        response = f"Hello {profile_name}! I'm your AI Procurement & Inventory Assistant for {org_name}. {proj_summary} RFQs, Purchase Orders, GRNs, and inter-site stock transfers are tracked live."
+    elif role in ("qa-qc-engineer", "senior-site-engineer", "site-management", "subcontractor"):
+        response = f"Hello {profile_name}! I'm your AI Site & QA/QC Assistant for {org_name}. {proj_summary} Concrete cube tests, NCRs, drawings, daily logs, and crew attendance are synced with MySQL."
     elif role == "chairman":
-        response = f"Hello {profile_name}! I'm your AI Strategy Advisor. Total Group Assets are valued at ₹320 Cr. MTD Net Revenue is ₹68.4 Cr. Overall cash flow and ROI index remain in the green zone."
-        if "asset" in clean_msg or "value" in clean_msg or "financial" in clean_msg:
-            response = "Group assets are valued at ₹320 Cr, showing a 14% growth. Cash reserves stand at ₹52 Cr."
-        elif "warning" in clean_msg or "alert" in clean_msg:
-            response = "Strategic warning: The High-Rise Commercial project has a compliance warning regarding setback clearances. Legal team is addressing it."
-            
+        response = f"Hello {profile_name}! I'm your AI Strategy Advisor for {org_name}. {proj_summary} Review Board Approvals, Client Directory 360°, and Financial Command for executive decisions."
+        if "delay" in clean_msg or "warning" in clean_msg or "alert" in clean_msg:
+            response = f"Executive Risk Alert ({org_name}): {proj_summary} Check Board Approvals and Safety Audits for any open items requiring Chairman sign-off."
     else:
-        response = f"Hello {profile_name}! I'm the BuildWell AI Assistant. How can I assist you with your role as a {role_title}?"
-        
+        response = f"Hello {profile_name}! I'm the Zenelait ERP AI Assistant for {org_name} ({role_title}). {proj_summary} Ask me about projects, approvals, security, or operations."
+
     return {"response": response}
 
 class BlueprintGenerateRequest(BaseModel):

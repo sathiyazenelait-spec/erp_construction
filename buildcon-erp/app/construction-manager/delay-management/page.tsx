@@ -274,7 +274,7 @@ export default function DelayManagement() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="text-xs text-orange-400 font-mono bg-orange-500/10 px-3 py-1 rounded-lg border border-orange-500/20">
-            Org: BuildWell Constructions Ltd (Org #1)
+            Org: Organization Workspace
           </div>
           <button
             onClick={() => setShowLogModal(true)}
@@ -463,7 +463,7 @@ export default function DelayManagement() {
             <div>
               <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-1.5">
                 <ShieldAlert className="h-4 w-4 text-orange-400" />
-                BuildWell AI Predictive Schedule Risk Model
+                Zenelait AI Predictive Schedule Risk Model
               </h3>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 Deep neural schedule forecasting analyzed critical path dependencies, material lead times, and weather impact.
@@ -840,7 +840,7 @@ export default function DelayManagement() {
             {/* Action Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
               <div className="text-[11px] text-slate-400">
-                Managed under Org #1 (BuildWell Constructions Ltd) | Status:{" "}
+                Managed under Organization Workspace | Status:{" "}
                 <span className="text-white font-semibold">{selectedLog.mitigationStatus || "Action Required"}</span>
               </div>
               <div className="flex items-center gap-2">

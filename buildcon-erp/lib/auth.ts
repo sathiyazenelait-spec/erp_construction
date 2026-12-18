@@ -107,15 +107,22 @@ export async function login(email: string, password: string, allowedRoles: Role[
         localStorage.setItem(KEY, JSON.stringify(s));
         localStorage.setItem("buildcon_token", data.token); // Use token property from backend
         return s;
+      } else {
+        lastAuthError = "Invalid credentials or role mismatch.";
       }
     } else if (res && !res.ok) {
-      const errData = await res.json().catch(() => null);
-      if (errData?.message) {
-        lastAuthError = String(errData.message).replace(/^Error:\s*/i, "");
+      if (res.status >= 502 && res.status <= 504) {
+        lastAuthError = "Backend server down";
+      } else {
+        const errData = await res.json().catch(() => null);
+        if (errData?.message) {
+          lastAuthError = String(errData.message).replace(/^Error:\s*/i, "");
+        }
       }
     }
   } catch (e) {
     console.error("Backend signin failed", e);
+    lastAuthError = "Backend server down";
   }
 
   return null;

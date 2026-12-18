@@ -234,7 +234,7 @@ export default function DailySiteReports() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="text-xs text-emerald-400 font-mono bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/20">
-            Org: BuildWell Constructions Ltd (Org #1)
+            Org: Organization Workspace
           </div>
           <button
             onClick={() => setShowSubmitModal(true)}
@@ -681,7 +681,7 @@ export default function DailySiteReports() {
             {/* Modal Action Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
               <div className="text-[11px] text-slate-400">
-                Registered in MySQL for <span className="text-white font-semibold">{selectedReport.site}</span> (BuildWell Constructions Ltd)
+                Registered in MySQL for <span className="text-white font-semibold">{selectedReport.site}</span> (Organization Portal)
               </div>
               <div className="flex items-center gap-2">
                 <button

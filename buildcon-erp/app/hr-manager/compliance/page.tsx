@@ -302,10 +302,33 @@ export default function CompliancePage() {
                     </td>
                     <td className="p-4 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <button className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white" title="View details">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            alert(
+                              `Compliance Audit Details\n\nAudit: ${audit.auditName}\nCategory: ${audit.category}\nAuditor: ${audit.auditor}\nDate: ${audit.date}\nScore: ${audit.score}\nStatus: ${audit.status}`
+                            )
+                          }
+                          className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
+                          title="View details"
+                        >
                           <Eye className="h-3.5 w-3.5" />
                         </button>
-                        <button className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white" title="Download report">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const csv = `Audit Name,Category,Auditor,Date,Score,Status\n"${audit.auditName}","${audit.category}","${audit.auditor}","${audit.date}","${audit.score}","${audit.status}"\n`;
+                            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement("a");
+                            a.href = url;
+                            a.download = `compliance-audit-${audit.id || "report"}.csv`;
+                            a.click();
+                            URL.revokeObjectURL(url);
+                          }}
+                          className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
+                          title="Download report"
+                        >
                           <FileSpreadsheet className="h-3.5 w-3.5" />
                         </button>
                       </div>

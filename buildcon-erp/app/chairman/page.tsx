@@ -122,11 +122,12 @@ export default function ChairmanDashboard() {
 
   // Filter projects for modal views
   const filteredProjects = projectsList.filter((p) => {
+    const st = (p.status || "").toLowerCase();
     if (statusFilter === "ALL") return true;
-    if (statusFilter === "ACTIVE") return p.status === "Active";
-    if (statusFilter === "DELAYED") return p.status === "Delayed" || p.status === "Suspended";
-    if (statusFilter === "PLANNING") return p.status === "Planning";
-    if (statusFilter === "CRITICAL") return p.status === "Critical" || p.status === "Delayed";
+    if (statusFilter === "ACTIVE") return st === "active";
+    if (statusFilter === "DELAYED") return st === "delayed" || st === "suspended" || st === "critical";
+    if (statusFilter === "PLANNING") return st === "planning" || st === "pending";
+    if (statusFilter === "CRITICAL") return st === "critical" || st === "delayed";
     return true;
   });
 
@@ -397,13 +398,13 @@ export default function ChairmanDashboard() {
             {/* Modal Sub-Filters (for project views) */}
             {(activeModal === "TOTAL_PROJECTS" || activeModal === "STATUS_DISTRIBUTION" || activeModal === "TOTAL_BUDGET") && (
               <div className="px-5 py-2.5 bg-[#0A101D] border-b border-slate-800/80 flex items-center justify-between gap-2 overflow-x-auto">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-slate-400 font-medium mr-1">Filter:</span>
                   {[
                     { key: "ALL", label: `All (${projectsList.length})` },
-                    { key: "ACTIVE", label: `Active (${stats.activeProjects})` },
-                    { key: "DELAYED", label: `Delayed (${stats.delayedProjects})` },
-                    { key: "PLANNING", label: `Planning (${stats.planningProjects})` }
+                    { key: "ACTIVE", label: `Active (${projectsList.filter((p) => (p.status || "").toLowerCase() === "active").length})` },
+                    { key: "DELAYED", label: `Delayed (${projectsList.filter((p) => ["delayed", "suspended", "critical"].includes((p.status || "").toLowerCase())).length})` },
+                    { key: "PLANNING", label: `Planning (${projectsList.filter((p) => ["planning", "pending"].includes((p.status || "").toLowerCase())).length})` }
                   ].map((f) => (
                     <button
                       key={f.key}

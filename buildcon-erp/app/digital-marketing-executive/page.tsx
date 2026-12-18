@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { logout } from "@/lib/auth";
+import { HeaderNotificationBell } from "@/components/HeaderControls";
 import {
   CheckSquare, Target, Search, Send, Compass, Share2, Calendar,
   Globe, Star, Briefcase, Award, Sparkles, Settings, LogOut,
@@ -666,10 +667,7 @@ export default function DigitalMarketingExecutiveDashboard() {
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
 
-            <button className="relative p-2 rounded-lg bg-[#111C30] border border-slate-800 text-slate-350 hover:text-white transition-colors">
-              <Bell className="h-3.5 w-3.5" />
-              <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-indigo-500"></span>
-            </button>
+            <HeaderNotificationBell />
           </div>
         </header>
 

@@ -461,10 +461,11 @@ export default function SubscriptionPage() {
                           [planKey]: !prev[planKey],
                         }))
                       }
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
+                      style={{ color: "#ffffff" }}
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer !text-white ${
                         isCurrent
-                          ? "bg-white/10 border-white/25 !text-white hover:bg-white/20"
-                          : "bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+                          ? "bg-white/15 border-white/30 hover:bg-white/25"
+                          : "bg-slate-800 hover:bg-red-700 border-slate-700"
                       }`}
                     >
                       {expandedFeaturesByPlan[planKey] ? "Hide" : "More"}

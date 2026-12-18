@@ -98,7 +98,7 @@ export default function LeadsManagement() {
             <Target className="h-5 w-5 text-blue-400" />
             02. LEADS MANAGEMENT
           </h2>
-          <p className="text-xs text-slate-400">Incoming inquiries, marketing leads, and customer details • <strong className="text-cyan-300">BuildWell Constructions Ltd</strong></p>
+          <p className="text-xs text-slate-400">Incoming inquiries, marketing leads, and customer details • <strong className="text-cyan-300">Organization Portal</strong></p>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 overflow-x-auto">
@@ -365,7 +365,7 @@ export default function LeadsManagement() {
                     {activeKpiModal === "NEW" && "Fresh Inquiries & Uncontacted Leads"}
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Live dynamic records from <strong className="text-cyan-300">BuildWell Constructions Ltd</strong> MySQL database
+                    Live dynamic records from <strong className="text-cyan-300">Organization Portal</strong> MySQL database
                   </p>
                 </div>
               </div>

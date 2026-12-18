@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ShieldCheck, Eye, EyeOff } from "lucide-react";
 import ZenelaitHoverLogo from "@/components/ZenelaitHoverLogo";
-import { login, homeForRole } from "@/lib/auth";
+import { login, homeForRole, getLastAuthError } from "@/lib/auth";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 export default function SuperAdminLogin() {
@@ -18,7 +18,7 @@ export default function SuperAdminLogin() {
     e.preventDefault();
     setErr("");
     const s = await login(email, password, ["super-admin", "admin"]);
-    if (!s) { setErr("Invalid super admin credentials or role mismatch."); return; }
+    if (!s) { setErr(getLastAuthError() || "Invalid super admin credentials or role mismatch."); return; }
     router.push(homeForRole(s.role));
   }
 

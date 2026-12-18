@@ -231,7 +231,7 @@ export default function Home() {
         setAuthError(errData.message || "Invalid organization credentials. Check the credentials guide below.");
       }
     } catch (err) {
-      setAuthError("Error connecting to organization authentication server.");
+      setAuthError("Backend server down");
     }
   };
 

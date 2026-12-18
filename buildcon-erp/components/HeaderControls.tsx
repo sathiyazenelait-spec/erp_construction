@@ -124,7 +124,7 @@ export function HeaderNotificationBell({ isSuperAdmin = false }: { isSuperAdmin?
       </button>
 
       {open && (
-        <div className="absolute right-0 top-11 w-80 max-w-[calc(100vw-2rem)] bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-3 z-50 text-slate-200">
+        <div className="fixed inset-x-3 top-16 sm:inset-x-auto sm:absolute sm:right-0 sm:top-11 sm:w-80 bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-3 z-[90] text-slate-200">
           <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-2">
             <span className="text-xs font-bold flex items-center gap-1.5">
               <Bell className="h-3.5 w-3.5 text-amber-400" />
@@ -230,7 +230,7 @@ export function HeaderFilterButton() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-11 w-64 max-w-[calc(100vw-2rem)] bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-4 z-50 text-slate-200 space-y-3">
+        <div className="fixed inset-x-3 top-16 sm:inset-x-auto sm:absolute sm:right-0 sm:top-11 sm:w-64 bg-[#0E1726] border border-slate-700/80 rounded-2xl shadow-2xl p-4 z-[90] text-slate-200 space-y-3">
           <div className="flex items-center justify-between pb-2 border-b border-slate-800">
             <span className="text-xs font-bold flex items-center gap-1.5">
               <Filter className="h-3.5 w-3.5 text-blue-400" /> Global Filter

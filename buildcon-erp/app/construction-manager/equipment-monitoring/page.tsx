@@ -464,7 +464,7 @@ export default function EquipmentMonitoring() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-white">{selectedDossier.title}</h3>
-                <span className="text-xs text-slate-400 font-mono">BuildWell Constructions Ltd • Live MySQL</span>
+                <span className="text-xs text-slate-400 font-mono">Organization Portal • Live MySQL</span>
               </div>
             </div>
             <div className="bg-[#111C30] p-4 rounded-xl border border-slate-800">

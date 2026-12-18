@@ -1,11 +1,15 @@
 package com.buildcon.erp.controller;
 
 import com.buildcon.erp.model.ProgressClaim;
+import com.buildcon.erp.model.Project;
+import com.buildcon.erp.repository.ProjectRepository;
 import com.buildcon.erp.service.ProgressClaimService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @CrossOrigin(origins = "*", maxAge = 3600)
 @RestController
@@ -14,6 +18,9 @@ public class ProgressClaimController {
 
     @Autowired
     private ProgressClaimService service;
+
+    @Autowired
+    private ProjectRepository projectRepository;
 
     @PostMapping
     public ResponseEntity<ProgressClaim> submitClaim(@RequestBody ProgressClaim claim) {
@@ -58,6 +65,17 @@ public class ProgressClaimController {
     @GetMapping("/status/{status}")
     public ResponseEntity<List<ProgressClaim>> getClaimsByStatus(@PathVariable String status) {
         return ResponseEntity.ok(service.getClaimsByStatus(status));
+    }
+
+    @GetMapping("/org/{orgId}/status/{status}")
+    public ResponseEntity<List<ProgressClaim>> getClaimsByOrgAndStatus(@PathVariable Long orgId, @PathVariable String status) {
+        Set<Long> orgProjectIds = projectRepository.findByOrganizationId(orgId).stream()
+                .map(Project::getId)
+                .collect(Collectors.toSet());
+        List<ProgressClaim> filtered = service.getClaimsByStatus(status).stream()
+                .filter(c -> c.getProjectId() != null && orgProjectIds.contains(c.getProjectId()))
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(filtered);
     }
 
     @GetMapping("/{id}")

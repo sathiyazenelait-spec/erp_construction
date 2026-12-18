@@ -323,8 +323,10 @@ export default function ProjectManagerDashboard() {
 
   async function fetchPendingClaims() {
     try {
+      const s = getSession();
+      const orgId = s?.organizationId || 1;
       const token = localStorage.getItem("buildcon_token");
-      const res = await fetch("http://localhost:8081/api/progress-claims/status/PENDING", {
+      const res = await fetch(`http://localhost:8081/api/progress-claims/org/${orgId}/status/PENDING`, {
         headers: { "Authorization": `Bearer ${token}` }
       });
       if (res.ok) {
@@ -2407,39 +2409,56 @@ export default function ProjectManagerDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60">
-                    {[
-                      { code: "1.0", name: "Substructure Civil Excavation", days: 60, pred: "Start Milestone", crew: "Apex Earthmovers", crit: "YES", status: "Completed" },
-                      { code: "1.2", name: "Raft Foundation M35 Concrete", days: 75, pred: "1.0 (FS)", crew: "National RCC Works", crit: "YES", status: "Completed" },
-                      { code: "2.1", name: "Tower A Columns & Shear Walls", days: 120, pred: "1.2 (FS)", crew: "National RCC Works", crit: "YES", status: "Completed" },
-                      { code: "2.3", name: "Suspended Slab Shuttering & Pours", days: 135, pred: "2.1 (SS+15d)", crew: "National RCC Works", crit: "YES", status: "Completed" },
-                      { code: "3.2", name: "Concealed MEP Conduit Routing", days: 90, pred: "2.3 (SS+30d)", crew: "Voltech MEP Systems", crit: "NO", status: "In Progress" },
-                      { code: "4.1", name: "Vitrified Tile Flooring & Dado", days: 75, pred: "3.2 (FS)", crew: "Elite Tiling Crafts", crit: "NO", status: "Scheduled" },
-                      { code: "5.0", name: "Snag Rectification & Final Handover", days: 45, pred: "4.1 (FS)", crew: "BuildWell Internal QA", crit: "YES", status: "Scheduled" }
-                    ].map((w, idx) => (
-                      <tr key={idx} className="hover:bg-slate-800/30 transition">
-                        <td className="p-3 font-mono font-bold text-yellow-400">{w.code}</td>
-                        <td className="p-3 font-semibold text-white">{w.name}</td>
-                        <td className="p-3 font-mono text-slate-300">{w.days} Days</td>
-                        <td className="p-3 font-mono text-slate-400 text-[11px]">{w.pred}</td>
-                        <td className="p-3 text-slate-300">{w.crew}</td>
-                        <td className="p-3">
-                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded font-mono ${
-                            w.crit === "YES" ? "bg-rose-500/20 text-rose-400 border border-rose-500/40" : "bg-slate-800 text-slate-400"
-                          }`}>
-                            {w.crit}
-                          </span>
-                        </td>
-                        <td className="p-3">
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            w.status === "Completed" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" :
-                            w.status === "In Progress" ? "bg-yellow-500/10 text-yellow-400 border border-yellow-500/30" :
-                            "bg-slate-800 text-slate-400"
-                          }`}>
-                            {w.status}
-                          </span>
+                    {(selectedProject ? [selectedProject] : projects).length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="p-4 text-center text-slate-500">
+                          No organization projects or WBS packages found in MySQL.
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      (selectedProject ? [selectedProject] : projects).map((p: any, idx: number) => {
+                        const startMs = p.startDate ? new Date(p.startDate).getTime() : Date.now();
+                        const endMs = p.endDate ? new Date(p.endDate).getTime() : startMs + 180 * 86400000;
+                        const days = Math.max(30, Math.round((endMs - startMs) / 86400000));
+                        const prog = p.actualProgress ?? 0;
+                        const wStatus = prog >= 100 || p.status === "Completed" ? "Completed" : prog > 0 ? "In Progress" : "Scheduled";
+                        const matchedSub = subcontractorContracts[idx % Math.max(1, subcontractorContracts.length)];
+                        const w = {
+                          code: `${idx + 1}.0`,
+                          name: `${p.name} — Structural & Execution Package`,
+                          days,
+                          pred: idx === 0 ? "Start Milestone" : `${idx}.0 (FS)`,
+                          crew: matchedSub?.scopeName ? matchedSub.scopeName.split("-")[0].trim() : (p.location || "Site Team"),
+                          crit: p.status === "Delayed" ? "YES" : "NO",
+                          status: wStatus,
+                        };
+                        return (
+                          <tr key={idx} className="hover:bg-slate-800/30 transition">
+                            <td className="p-3 font-mono font-bold text-yellow-400">{w.code}</td>
+                            <td className="p-3 font-semibold text-white">{w.name}</td>
+                            <td className="p-3 font-mono text-slate-300">{w.days} Days</td>
+                            <td className="p-3 font-mono text-slate-400 text-[11px]">{w.pred}</td>
+                            <td className="p-3 text-slate-300">{w.crew}</td>
+                            <td className="p-3">
+                              <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded font-mono ${
+                                w.crit === "YES" ? "bg-rose-500/20 text-rose-400 border border-rose-500/40" : "bg-slate-800 text-slate-400"
+                              }`}>
+                                {w.crit}
+                              </span>
+                            </td>
+                            <td className="p-3">
+                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                w.status === "Completed" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" :
+                                w.status === "In Progress" ? "bg-yellow-500/10 text-yellow-400 border border-yellow-500/30" :
+                                "bg-slate-800 text-slate-400"
+                              }`}>
+                                {w.status}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
                   </tbody>
                 </table>
               </div>

@@ -110,7 +110,7 @@ export default function OpportunitiesOverview() {
             03. OPPORTUNITIES
           </h2>
           <p className="text-xs text-slate-400">
-            Track incoming client deals, estimates, and win probability matrices • <strong className="text-cyan-300">BuildWell Constructions Ltd</strong>
+            Track incoming client deals, estimates, and win probability matrices • <strong className="text-cyan-300">Organization Portal</strong>
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -365,7 +365,7 @@ export default function OpportunitiesOverview() {
                     {activeKpiModal === "WIN_RATE" && "Win Probability & Conversion Analytics"}
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Live dynamic records from <strong className="text-cyan-300">BuildWell Constructions Ltd</strong> MySQL database
+                    Live dynamic records from <strong className="text-cyan-300">Organization Portal</strong> MySQL database
                   </p>
                 </div>
               </div>

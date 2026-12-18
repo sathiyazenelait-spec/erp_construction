@@ -69,7 +69,7 @@ export default function SalesPipeline() {
             <TrendingUp className="h-5 w-5 text-violet-400" />
             07. SALES PIPELINE
           </h2>
-          <p className="text-xs text-slate-400">Live stages analysis, deals in pipeline, and weighted forecasts • <strong className="text-cyan-300">BuildWell Constructions Ltd</strong></p>
+          <p className="text-xs text-slate-400">Live stages analysis, deals in pipeline, and weighted forecasts • <strong className="text-cyan-300">Organization Portal</strong></p>
         </div>
         <button
           onClick={fetchData}
@@ -304,7 +304,7 @@ export default function SalesPipeline() {
                     {activeKpiModal === "TARGET" && "Quarterly Revenue Target Ledger"}
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Live dynamic records from <strong className="text-cyan-300">BuildWell Constructions Ltd</strong> MySQL database
+                    Live dynamic records from <strong className="text-cyan-300">Organization Portal</strong> MySQL database
                   </p>
                 </div>
               </div>

@@ -104,7 +104,7 @@ export default function TenderManagement() {
             <Trophy className="h-5 w-5 text-yellow-400" />
             06. TENDERS & PROCUREMENT
           </h2>
-          <p className="text-xs text-slate-400">Government & institutional e-procurement bids, technical evaluations, and contracts won • <strong className="text-cyan-300">BuildWell Constructions Ltd</strong></p>
+          <p className="text-xs text-slate-400">Government & institutional e-procurement bids, technical evaluations, and contracts won • <strong className="text-cyan-300">Organization Portal</strong></p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -349,7 +349,7 @@ export default function TenderManagement() {
                     {activeKpiModal === "WON" && "Awarded Tenders & Contracts Won"}
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Live dynamic records from <strong className="text-cyan-300">BuildWell Constructions Ltd</strong> MySQL database
+                    Live dynamic records from <strong className="text-cyan-300">Organization Portal</strong> MySQL database
                   </p>
                 </div>
               </div>
