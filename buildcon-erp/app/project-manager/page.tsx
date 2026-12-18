@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { logout, getSession } from "@/lib/auth";
+import OrganizationLogo, { OrganizationName } from "@/components/OrganizationLogo";
 import {
   LayoutDashboard, Activity, Calendar, DollarSign, Users, FileText,
   Clock, AlertTriangle, MessageSquare, Shield, FolderOpen, CheckSquare,
@@ -1951,12 +1952,14 @@ export default function ProjectManagerDashboard() {
       <aside className="w-64 shrink-0 bg-[#0F182A] border-r border-slate-800 flex flex-col justify-between">
         <div>
           <div className="p-5 border-b border-slate-800 flex items-center gap-3">
-            <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-yellow-500 to-orange-500 grid place-items-center shadow-lg shadow-yellow-500/20">
-              <Building2 className="h-5 w-5 text-slate-950 font-bold" />
-            </div>
-            <div>
-              <div className="font-bold text-white tracking-wide">BuildWell</div>
-              <div className="text-[10px] text-slate-400 font-semibold tracking-widest uppercase font-mono">Constructions</div>
+            <OrganizationLogo orgId={session?.organizationId} sizeClass="h-9 w-9" roundedClass="rounded-lg" />
+            <div className="min-w-0">
+              <div className="font-bold text-white tracking-wide truncate">
+                <OrganizationName orgId={session?.organizationId} fallback="Zenelait ERP" />
+              </div>
+              <div className="text-[10px] text-slate-400 font-semibold tracking-widest uppercase font-mono">
+                {orgTier} Tier
+              </div>
             </div>
           </div>
 
@@ -2192,11 +2195,12 @@ export default function ProjectManagerDashboard() {
                     <span className="text-[10px] text-slate-400 font-mono">Dynamic with MySQL</span>
                   </div>
                   <div className="space-y-3.5 text-xs">
-                    {(executiveSummary?.subcontractors || [
-                      { name: "Concrete Specialist", rate: "100%", status: "Completed", lead: "Er. Selvamurugan", scope: "Foundation, Raft & RCC Frame Casting" },
-                      { name: "MEP Contractor (Voltech)", rate: "92%", status: "On Track", lead: "Er. N. Ramanathan", scope: "High-Voltage Distribution & Fire Sprinklers" },
-                      { name: "Interior Finisher", rate: "88%", status: "On Track", lead: "Er. K. Balaji", scope: "Vitrified Tile Flooring, Joinery & Painting" }
-                    ]).map((s: any, idx: number) => (
+                    {(executiveSummary?.subcontractors || []).length === 0 ? (
+                      <div className="p-4 rounded-xl bg-[#0e1628] border border-slate-800 text-slate-400 text-center">
+                        No subcontractor contracts recorded for this organization yet.
+                      </div>
+                    ) : (
+                      (executiveSummary?.subcontractors || []).map((s: any, idx: number) => (
                       <div
                         key={idx}
                         onClick={() => setSelectedSubcontractor(s)}
@@ -2215,7 +2219,8 @@ export default function ProjectManagerDashboard() {
                             : "bg-blue-500/10 text-blue-400 border-blue-500/20"
                         }`}>{s.status}</span>
                       </div>
-                    ))}
+                    ))
+                    )}
                   </div>
                 </div>
               </div>
@@ -3611,7 +3616,7 @@ export default function ProjectManagerDashboard() {
                       Executive Dossier: {selectedExecutiveCard}
                     </h3>
                     <p className="text-[11px] text-slate-400 mt-0.5">
-                      Scope: <span className="text-yellow-400 font-semibold">{projectFilter}</span> • Org: <span className="text-emerald-400 font-mono">BuildWell Constructions Ltd (Org #1)</span>
+                      Scope: <span className="text-yellow-400 font-semibold">{projectFilter}</span> • Org: <span className="text-emerald-400 font-mono"><OrganizationName orgId={session?.organizationId} fallback="Organization" /> (Org #{session?.organizationId || 1})</span>
                     </p>
                   </div>
                   <button
@@ -3629,7 +3634,7 @@ export default function ProjectManagerDashboard() {
                       <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
                         <span className="text-[10px] text-slate-400">Total Valuation</span>
                         <div className="text-xl font-bold text-white font-mono mt-1">{executiveSummary?.projectValue || "₹ 58.1 Cr"}</div>
-                        <span className="text-[9px] text-emerald-400 font-mono">18 Active Construction Sites</span>
+                        <span className="text-[9px] text-emerald-400 font-mono">{projects.length} Active Construction Sites</span>
                       </div>
                       <div className="p-3 bg-slate-900/80 rounded-xl border border-slate-800">
                         <span className="text-[10px] text-slate-400">Committed POs & Contracts</span>

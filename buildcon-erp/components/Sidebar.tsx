@@ -4,7 +4,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { Building2, LogOut } from "lucide-react";
 import { logout, getSession } from "@/lib/auth";
 import { useEffect, useState } from "react";
-import LanguageSwitcher from "@/components/LanguageSwitcher";
 import OrganizationLogo, { OrganizationName } from "@/components/OrganizationLogo";
 import { fetchOrgCustomFeatures, isHrefAllowedForCustomOrg } from "@/lib/orgRolesHelper";
 
@@ -58,10 +57,6 @@ export default function Sidebar({ brand, items, footer }: { brand: string; items
       </nav>
 
       <div className="p-4 border-t border-white/10 space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Language</span>
-          <LanguageSwitcher variant="compact" />
-        </div>
         {footer}
         <div className="flex items-center gap-3">
           <div className="h-9 w-9 rounded-full bg-slate-700 grid place-items-center text-sm font-semibold">

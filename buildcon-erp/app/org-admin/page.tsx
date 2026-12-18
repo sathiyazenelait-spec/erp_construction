@@ -69,7 +69,7 @@ export default function OrgAdminOverviewPage() {
       featureName: "Labour Attendance",
       minTier: "growth" as const,
       desc: "Record daily labour rosters, shifts, trades, and Present / Half-Day / Absent status.",
-      stat: `${dashboard.presentLabour ?? 0} / ${dashboard.totalAttendanceRecords ?? 0} Present`,
+      stat: `${dashboard.presentLabour ?? 0} / ${dashboard.totalAttendance ?? 0} Present`,
       icon: <ClipboardCheck className="h-5 w-5 text-blue-400" />,
     },
     {
@@ -145,7 +145,7 @@ export default function OrgAdminOverviewPage() {
         </div>
         <div className="bg-[#0e1628] border border-slate-800 rounded-2xl p-4">
           <div className="text-[11px] text-slate-400 font-semibold">Labour Attendance</div>
-          <div className="text-2xl font-bold text-white mt-1">{dashboard.presentLabour ?? 0} / {dashboard.totalAttendanceRecords ?? 0}</div>
+          <div className="text-2xl font-bold text-white mt-1">{dashboard.presentLabour ?? 0} / {dashboard.totalAttendance ?? 0}</div>
           <div className="text-[11px] text-blue-400 mt-1">Present today</div>
         </div>
         <div className="bg-[#0e1628] border border-slate-800 rounded-2xl p-4">

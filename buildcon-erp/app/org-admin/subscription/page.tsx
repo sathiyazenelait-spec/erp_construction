@@ -108,8 +108,11 @@ export default function OrgAdminSubscriptionPage() {
                     {isCurrent && <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white">Active</span>}
                   </div>
                   <div className="text-lg font-bold text-white mt-2">{p.name}</div>
-                  <div className="text-2xl font-extrabold text-white mt-1">
-                    {String(displayPrice).split("/")[0].trim()} <span className="text-xs font-normal text-slate-400">/ {selectedVar}</span>
+                  <div className="flex items-baseline gap-1 whitespace-nowrap mt-1">
+                    <span className={`${String(displayPrice).toLowerCase().includes("custom") ? "text-sm xl:text-base" : "text-lg xl:text-xl"} font-extrabold text-white whitespace-nowrap`}>
+                      {String(displayPrice).split("/")[0].trim()}
+                    </span>
+                    <span className="text-[10px] font-normal text-slate-400 whitespace-nowrap">/ {selectedVar}</span>
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1 mb-3">{p.description}</p>
 

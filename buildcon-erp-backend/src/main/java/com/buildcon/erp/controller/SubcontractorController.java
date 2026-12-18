@@ -125,6 +125,11 @@ public class SubcontractorController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/contract")
+    public ResponseEntity<SubcontractorContract> createContract(@RequestBody SubcontractorContract contract) {
+        return ResponseEntity.ok(subcontractorContractRepository.save(contract));
+    }
+
     @PostMapping("/attendance")
     public ResponseEntity<?> logAttendance(@RequestBody SubcontractorAttendance attendance) {
         SubcontractorAttendance saved = subcontractorAttendanceRepository.save(attendance);

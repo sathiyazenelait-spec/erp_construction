@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { logout } from "@/lib/auth";
+import OrganizationLogo, { OrganizationName } from "@/components/OrganizationLogo";
 import {
   Home, CheckCircle2, FileText, CreditCard, LifeBuoy, Bot, Settings,
   LogOut, Plus, Calendar, Send, ShieldCheck, Clock, AlertCircle, X,
@@ -143,11 +144,11 @@ export default function ClientPortalDashboard() {
         <div>
           {/* LOGO */}
           <div className="p-5 border-b border-slate-800 flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-              <Home className="h-6 w-6 text-white" />
-            </div>
-            <div>
-              <div className="font-bold text-white tracking-wide">BuildWell</div>
+            <OrganizationLogo orgId={orgId} sizeClass="h-10 w-10" roundedClass="rounded-xl" />
+            <div className="min-w-0">
+              <div className="font-bold text-white tracking-wide truncate">
+                <OrganizationName orgId={orgId} fallback="Zenelait ERP" />
+              </div>
               <div className="text-[10px] text-emerald-400 font-mono tracking-widest uppercase">Client Portal</div>
             </div>
           </div>

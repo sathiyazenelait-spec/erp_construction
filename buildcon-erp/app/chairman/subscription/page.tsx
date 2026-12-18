@@ -36,6 +36,7 @@ export default function SubscriptionPage() {
   const [qrPayTarget, setQrPayTarget] = useState<{ tier: string; period: string; price: string } | null>(null);
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
   const [paymentNotice, setPaymentNotice] = useState<string>("");
+  const [expandedFeaturesByPlan, setExpandedFeaturesByPlan] = useState<Record<string, boolean>>({});
 
   const getHeaders = () => {
     const token = typeof window !== "undefined" ? localStorage.getItem("buildcon_token") : null;
@@ -43,6 +44,18 @@ export default function SubscriptionPage() {
       "Content-Type": "application/json",
       ...(token ? { "Authorization": `Bearer ${token}` } : {})
     };
+  };
+
+  const fetchWithRetry = async (url: string, options: RequestInit, retries = 2): Promise<Response> => {
+    for (let i = 0; i <= retries; i++) {
+      try {
+        return await fetch(url, options);
+      } catch (err) {
+        if (i === retries) throw err;
+        await new Promise((r) => setTimeout(r, 600));
+      }
+    }
+    throw new Error("Failed to fetch");
   };
 
   const fetchOrgDetails = async () => {
@@ -61,7 +74,7 @@ export default function SubscriptionPage() {
         return;
       }
 
-      const res = await fetch(`http://localhost:8081/api/organizations/${orgId}`, {
+      const res = await fetchWithRetry(`http://localhost:8081/api/organizations/${orgId}`, {
         headers: getHeaders()
       });
       if (!res.ok) throw new Error("Failed to load organization subscription info.");
@@ -92,7 +105,7 @@ export default function SubscriptionPage() {
 
   const fetchPackages = async () => {
     try {
-      const res = await fetch("http://localhost:8081/api/packages", {
+      const res = await fetchWithRetry("http://localhost:8081/api/packages", {
         cache: "no-store",
         headers: getHeaders()
       });
@@ -337,17 +350,17 @@ export default function SubscriptionPage() {
               className={`border rounded-2xl p-6 flex flex-col justify-between transition-all duration-300 ${cardStyle}`}
             >
               <div>
-                {/* Header */}
-                <div className="flex justify-between items-start mb-4">
-                  <div>
+                {/* Badge + Active Header */}
+                <div className="flex justify-between items-start gap-2 mb-3 min-h-[64px]">
+                  <div className="min-w-0">
                     <span 
-                      className={`px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${badgeStyle}`}
+                      className={`inline-block px-2.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border whitespace-nowrap ${badgeStyle}`}
                       style={isCurrent ? { color: "#ffffff" } : undefined}
                     >
                       {p.badge}
                     </span>
                     <h3 
-                      className={`text-xl font-bold mt-2 ${isCurrent ? "!text-white" : "text-slate-900 dark:text-white"}`}
+                      className={`text-lg font-bold mt-2 truncate ${isCurrent ? "!text-white" : "text-slate-900 dark:text-white"}`}
                       style={isCurrent ? { color: "#ffffff" } : undefined}
                     >
                       {p.name}
@@ -355,33 +368,33 @@ export default function SubscriptionPage() {
                   </div>
                   {isCurrent && (
                     <span 
-                      className="flex items-center gap-1 text-[11px] font-bold !text-white bg-emerald-600/90 px-2.5 py-1 rounded-full border border-emerald-500"
+                      className="shrink-0 flex items-center gap-1 text-[11px] font-bold !text-white bg-emerald-600/90 px-2.5 py-1 rounded-full border border-emerald-500"
                       style={{ color: "#ffffff" }}
                     >
-                      <ShieldCheck className="h-4 w-4 !text-white" />
+                      <ShieldCheck className="h-3.5 w-3.5 !text-white" />
                       Active
                     </span>
                   )}
                 </div>
 
                 <p 
-                  className={`text-xs mb-6 min-h-[36px] leading-relaxed ${isCurrent ? "!text-slate-200" : "text-slate-600 dark:text-slate-400"}`}
+                  className={`text-xs mb-4 min-h-[54px] leading-relaxed ${isCurrent ? "!text-slate-200" : "text-slate-600 dark:text-slate-400"}`}
                   style={isCurrent ? { color: "#e2e8f0" } : undefined}
                 >
                   {p.description}
                 </p>
 
                 {/* Price */}
-                <div className={`mb-5 pb-5 border-b ${isCurrent ? "border-slate-700" : "border-slate-200 dark:border-slate-800"}`}>
-                  <div className="flex items-baseline gap-1.5 flex-wrap">
+                <div className={`mb-5 pb-4 border-b ${isCurrent ? "border-slate-700" : "border-slate-200 dark:border-slate-800"}`}>
+                  <div className="flex items-baseline gap-1 whitespace-nowrap">
                     <span 
-                      className={`text-3xl font-extrabold tracking-tight ${priceColor}`}
+                      className={`${String(displayPrice).toLowerCase().includes("custom") ? "text-sm xl:text-base" : "text-lg xl:text-xl"} font-extrabold tracking-tight whitespace-nowrap ${priceColor}`}
                       style={isCurrent ? { color: "#ffffff" } : undefined}
                     >
                       {String(displayPrice).split("/")[0].trim()}
                     </span>
                     <span 
-                      className={`text-xs font-medium ${isCurrent ? "!text-slate-300" : "text-slate-500"}`}
+                      className={`text-[10px] font-medium whitespace-nowrap ${isCurrent ? "!text-slate-300" : "text-slate-500"}`}
                       style={isCurrent ? { color: "#cbd5e1" } : undefined}
                     >
                       / {selectedVar}
@@ -390,7 +403,7 @@ export default function SubscriptionPage() {
                 </div>
 
                 {/* Time Period Checkboxes (Synced from Super Admin Plans) */}
-                <div className="mb-5 space-y-2">
+                <div className="mb-5 space-y-2 min-h-[192px]">
                   <span
                     className={`text-[10px] uppercase font-bold tracking-wider block ${isCurrent ? "!text-slate-300" : "text-slate-500 dark:text-slate-400"}`}
                     style={isCurrent ? { color: "#cbd5e1" } : undefined}
@@ -413,43 +426,66 @@ export default function SubscriptionPage() {
                                 : "bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"
                           }`}
                         >
-                          <span className="flex items-center gap-2 font-semibold">
+                          <span className="flex items-center gap-2 font-semibold min-w-0">
                             <input
                               type="checkbox"
                               checked={checked}
                               onChange={() =>
                                 setSelectedPeriodByPlan((prev) => ({ ...prev, [planKey]: v.duration }))
                               }
-                              className="h-3.5 w-3.5 rounded accent-red-600 cursor-pointer"
+                              className="h-3.5 w-3.5 rounded accent-red-600 cursor-pointer shrink-0"
                             />
-                            <span>{v.duration}</span>
+                            <span className="truncate">{v.duration}</span>
                           </span>
-                          <span className="font-bold">{v.price}</span>
+                          <span className="font-bold whitespace-nowrap shrink-0 text-[11px]">{v.price}</span>
                         </label>
                       );
                     })}
                   </div>
                 </div>
 
-                {/* Features */}
-                <div className="space-y-3 mb-8">
-                  <span 
-                    className={`text-[10px] uppercase font-bold tracking-wider block ${isCurrent ? "!text-slate-300" : "text-slate-500 dark:text-slate-400"}`}
-                    style={isCurrent ? { color: "#cbd5e1" } : undefined}
-                  >
-                    Features included:
-                  </span>
-                  {p.features.map((f: string, i: number) => (
-                    <div key={i} className="flex items-start gap-2.5 text-xs">
-                      <Check className={`h-4 w-4 shrink-0 mt-0.5 ${isCurrent ? "!text-emerald-400" : "text-emerald-600 dark:text-emerald-400"}`} />
-                      <span 
-                        className={`leading-snug ${isCurrent ? "!text-white" : "text-slate-800 dark:text-slate-200"}`}
-                        style={isCurrent ? { color: "#ffffff" } : undefined}
-                      >
-                        {f}
-                      </span>
+                {/* Features (Hidden behind More button) */}
+                <div className="mb-6">
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <span
+                      className={`text-[10px] uppercase font-bold tracking-wider ${isCurrent ? "!text-slate-300" : "text-slate-500 dark:text-slate-400"}`}
+                      style={isCurrent ? { color: "#cbd5e1" } : undefined}
+                    >
+                      Features included ({Array.isArray(p.features) ? p.features.length : 0})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedFeaturesByPlan((prev) => ({
+                          ...prev,
+                          [planKey]: !prev[planKey],
+                        }))
+                      }
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
+                        isCurrent
+                          ? "bg-white/10 border-white/25 !text-white hover:bg-white/20"
+                          : "bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+                      }`}
+                    >
+                      {expandedFeaturesByPlan[planKey] ? "Hide" : "More"}
+                    </button>
+                  </div>
+
+                  {expandedFeaturesByPlan[planKey] && (
+                    <div className="space-y-2.5 pt-1">
+                      {p.features.map((f: string, i: number) => (
+                        <div key={i} className="flex items-start gap-2.5 text-xs">
+                          <Check className={`h-4 w-4 shrink-0 mt-0.5 ${isCurrent ? "!text-emerald-400" : "text-emerald-600 dark:text-emerald-400"}`} />
+                          <span
+                            className={`leading-snug ${isCurrent ? "!text-white" : "text-slate-800 dark:text-slate-200"}`}
+                            style={isCurrent ? { color: "#ffffff" } : undefined}
+                          >
+                            {f}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  )}
                 </div>
               </div>
 

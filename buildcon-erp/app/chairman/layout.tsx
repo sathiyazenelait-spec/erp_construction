@@ -249,10 +249,10 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
     }
   };
 
-  const sidebarList = sidebarMenus
+  const rawSidebarList = sidebarMenus
     ? [...sidebarMenus.split("|").map((n) => n.trim()).filter(Boolean), "Communication & Tickets", "Forgot Passwords"]
     : [
-        "Executive Summary",
+        "Dashboard",
         "Company Portfolio",
         "Financial Command",
         "Sales & Opportunities",
@@ -269,6 +269,10 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
         "Forgot Passwords",
         "Settings"
       ];
+
+  const sidebarList = rawSidebarList
+    .map((n) => (n === "Executive Summary" ? "Dashboard" : n))
+    .filter((n, idx, arr) => arr.indexOf(n) === idx);
 
   const filteredNav = sidebarList.filter(item => {
     const href = getSidebarHref(item);

@@ -382,7 +382,7 @@ export default function ChairmanDashboard() {
                     {activeModal === "STATUS_DISTRIBUTION" && "Projects Status Audit (On Track, Delayed, Critical)"}
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Live dynamic records from BuildWell Constructions Ltd database
+                    Live dynamic records from {stats.orgName || "Organization"} database
                   </p>
                 </div>
               </div>

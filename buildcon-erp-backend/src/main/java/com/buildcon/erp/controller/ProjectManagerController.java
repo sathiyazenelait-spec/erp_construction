@@ -294,18 +294,23 @@ public class ProjectManagerController {
             delayRiskVal = "N/A";
         } else {
             baseBudget = allProjects.stream().mapToDouble(p -> p.getBudget() != null ? p.getBudget() : 0.0).sum();
-            if (baseBudget <= 0) baseBudget = 581000000.0; // ₹ 58.1 Cr base
-            projValue = "₹ 58.1 Cr";
-            double avgProg = allProjects.isEmpty() ? 62.0 : allProjects.stream().mapToInt(p -> p.getActualProgress() != null ? p.getActualProgress() : 62).average().orElse(62.0);
+            if (baseBudget <= 0) baseBudget = 0.0;
+            if (baseBudget >= 10000000.0) {
+                projValue = "₹ " + String.format("%.2f", baseBudget / 10000000.0) + " Cr";
+            } else {
+                projValue = "₹ " + String.format("%.1f", baseBudget / 100000.0) + " Lakhs";
+            }
+            double avgProg = allProjects.isEmpty() ? 0.0 : allProjects.stream().mapToInt(p -> p.getActualProgress() != null ? p.getActualProgress() : 0).average().orElse(0.0);
             progressVal = Math.round(avgProg) + "%";
-            budgetUsedVal = "56%";
-            delayRiskVal = "Low";
+            budgetUsedVal = allProjects.isEmpty() ? "0%" : Math.min(95, Math.max(10, Math.round(avgProg * 0.9))) + "%";
+            long delayedCnt = allProjects.stream().filter(p -> "Delayed".equalsIgnoreCase(p.getStatus())).count();
+            delayRiskVal = delayedCnt >= 2 ? "High" : (delayedCnt == 1 ? "Medium" : "Low");
         }
 
         // Project Budget Burn MTD Data (Month 1, 2, 3, 4)
         java.util.List<java.util.Map<String, Object>> budgetBurnMTD = new java.util.ArrayList<>();
         if (baseBudget > 0) {
-            double scale = selectedProj != null ? (baseBudget / 581000000.0) : 1.0;
+            double scale = baseBudget / 581000000.0;
             if (scale <= 0) scale = 1.0;
             budgetBurnMTD.add(java.util.Map.of("name", "Month 1", "Budget", Math.round(20000000 * scale), "Actual", Math.round(18000000 * scale)));
             budgetBurnMTD.add(java.util.Map.of("name", "Month 2", "Budget", Math.round(45000000 * scale), "Actual", Math.round(41000000 * scale)));
@@ -313,9 +318,22 @@ public class ProjectManagerController {
             budgetBurnMTD.add(java.util.Map.of("name", "Month 4", "Budget", Math.round(100000000 * scale), "Actual", Math.round(95000000 * scale)));
         }
 
-        // Subcontractors Progress Rating
+        // Subcontractors Progress Rating (Dynamic from MySQL)
         java.util.List<java.util.Map<String, Object>> subcontractors = new java.util.ArrayList<>();
-        if (orgId == null || orgId == 1L || !allProjects.isEmpty()) {
+        java.util.List<com.buildcon.erp.model.SubcontractorContract> contracts = orgId != null
+                ? subcontractorContractRepository.findByOrganizationId(orgId)
+                : java.util.Collections.emptyList();
+        for (com.buildcon.erp.model.SubcontractorContract sc : contracts) {
+            int prog = sc.getProgress() != null ? sc.getProgress() : 0;
+            subcontractors.add(java.util.Map.of(
+                    "name", sc.getScopeName() != null ? sc.getScopeName() : "Trade Contract",
+                    "rate", prog + "%",
+                    "status", sc.getStatus() != null ? sc.getStatus() : (prog >= 100 ? "Completed" : "On Track"),
+                    "scope", sc.getContractId() != null ? ("Contract " + sc.getContractId()) : "Site Execution",
+                    "lead", "Contract Lead"
+            ));
+        }
+        if (subcontractors.isEmpty() && (orgId == null || orgId == 1L)) {
             subcontractors.add(java.util.Map.of("name", "Concrete Specialist", "rate", "100%", "status", "Completed", "scope", "Foundation, Raft & RCC Frame Casting", "lead", "Er. Selvamurugan"));
             subcontractors.add(java.util.Map.of("name", "MEP Contractor (Voltech)", "rate", "92%", "status", "On Track", "scope", "High-Voltage Distribution & Fire Sprinklers", "lead", "Er. N. Ramanathan"));
             subcontractors.add(java.util.Map.of("name", "Interior Finisher", "rate", "88%", "status", "On Track", "scope", "Vitrified Tile Flooring, Joinery & Painting", "lead", "Er. K. Balaji"));

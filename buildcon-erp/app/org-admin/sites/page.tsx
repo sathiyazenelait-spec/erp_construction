@@ -45,10 +45,10 @@ export default function OrgAdminSitesPage() {
   const handleSaveSite = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingSite) return;
-    const res = await fetch(`http://localhost:8081/api/org-admin/sites/${editingSite.id}/progress`, {
+    const res = await fetch(`http://localhost:8081/api/org-admin/sites/${editingSite.id}/status`, {
       method: "PUT",
       headers: getOrgAdminHeaders(),
-      body: JSON.stringify({ status: siteStatus, progressPercentage: Number(siteProgress) }),
+      body: JSON.stringify({ status: siteStatus, actualProgress: Number(siteProgress) }),
     });
     if (res.ok) {
       const updated = await res.json();
@@ -101,15 +101,15 @@ export default function OrgAdminSitesPage() {
                 </span>
               </div>
               <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
-                <div className="bg-gradient-to-r from-red-600 to-emerald-500 h-2" style={{ width: `${s.progressPercentage || 0}%` }} />
+                <div className="bg-gradient-to-r from-red-600 to-emerald-500 h-2" style={{ width: `${s.actualProgress ?? 0}%` }} />
               </div>
               <div className="flex items-center justify-between text-[11px] text-slate-400">
-                <span>Progress: <strong className="text-white">{s.progressPercentage || 0}%</strong></span>
+                <span>Progress: <strong className="text-white">{s.actualProgress ?? 0}%</strong></span>
                 <button
                   onClick={() => {
                     setEditingSite(s);
                     setSiteStatus(s.status || "Active");
-                    setSiteProgress(String(s.progressPercentage || 0));
+                    setSiteProgress(String(s.actualProgress ?? 0));
                   }}
                   className="text-red-400 hover:text-red-300 font-semibold"
                 >
@@ -124,10 +124,17 @@ export default function OrgAdminSitesPage() {
           <div className="pt-4 border-t border-slate-800">
             <div className="text-xs font-semibold text-slate-300 mb-2">Recent Site Logs ({siteLogs.length})</div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-              {siteLogs.slice(0, 6).map((l: any) => (
-                <div key={l.id} className="bg-[#080d18] border border-slate-800/70 rounded-xl px-3.5 py-2.5 text-xs flex justify-between items-center">
-                  <span className="text-white font-medium truncate pr-2">{l.taskCompleted || l.siteEngineer || "Daily Log"}</span>
-                  <span className="text-[11px] text-slate-400 shrink-0">{l.weather || "Clear"} • {l.workersPresent || 0} workers</span>
+              {siteLogs.slice(0, 8).map((l: any) => (
+                <div key={l.id} className="bg-[#080d18] border border-slate-800/70 rounded-xl px-3.5 py-2.5 text-xs flex justify-between items-center gap-2">
+                  <div className="min-w-0">
+                    <div className="text-white font-semibold truncate">{l.projectName || "Site"} ({l.dsrReference || "DSR"})</div>
+                    <div className="text-[11px] text-slate-400 truncate">
+                      By {l.senderName || "Site Engineer"} ({l.senderRole || "Engineer"}) · {l.reportDate || ""}
+                    </div>
+                  </div>
+                  <span className="text-[11px] text-slate-300 shrink-0 text-right">
+                    {l.weatherCondition || "Clear"} • {l.workersOnProject ?? 0} workers • <strong className="text-emerald-400">{l.actualProgress ?? 0}%</strong>
+                  </span>
                 </div>
               ))}
             </div>
