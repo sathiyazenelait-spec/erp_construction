@@ -96,6 +96,7 @@ export default function MDLayout({ children }: { children: React.ReactNode }) {
       case "Procurement Overview": return "/md/procurement";
       case "Safety & Compliance": return "/md/safety";
       case "Risk Management": return "/md/risk";
+      case "Approval Center":
       case "Approvals Center": return "/md/approvals";
       case "AI Business Assistant": return "/md/ai";
       case "Reports Center": return "/md/reports";

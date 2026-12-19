@@ -262,7 +262,7 @@ public class ChairmanController {
 
     private void seedChairmanConfigs(Long orgId) {
         dashboardShellConfigRepository.save(new DashboardShellConfig("chairman", "header_date", currentHeaderDate(), orgId));
-        dashboardShellConfigRepository.save(new DashboardShellConfig("chairman", "sidebar_menus", "Dashboard|Executive Summary|Board Approvals|Client Directory|Financial Snapshot|Investment Tracker|Safety Audits|Sales Pipeline|System Settings|Strategy Sandbox|Subscription Package|Workforce Overview", orgId));
+        dashboardShellConfigRepository.save(new DashboardShellConfig("chairman", "sidebar_menus", "Dashboard|Company Portfolio|Board Approvals|Client Directory|Financial Snapshot|Investment Tracker|Safety Audits|Sales Pipeline|System Settings|Strategy Sandbox|Subscription Package|Workforce Overview", orgId));
         dashboardShellConfigRepository.save(new DashboardShellConfig("chairman", "ai_suggestions", "Profile settings|System preferences|Theme customization settings|Notification alerts settings.", orgId));
     }
 

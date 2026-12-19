@@ -274,6 +274,15 @@ export default function ChairmanLayout({ children }: { children: React.ReactNode
     .map((n) => (n === "Executive Summary" ? "Dashboard" : n))
     .filter((n, idx, arr) => arr.indexOf(n) === idx);
 
+  if (!sidebarList.includes("Company Portfolio")) {
+    const dashIdx = sidebarList.indexOf("Dashboard");
+    if (dashIdx >= 0) {
+      sidebarList.splice(dashIdx + 1, 0, "Company Portfolio");
+    } else {
+      sidebarList.unshift("Company Portfolio");
+    }
+  }
+
   const filteredNav = sidebarList.filter(item => {
     const href = getSidebarHref(item);
     const normalizedTier = tier.toLowerCase();
