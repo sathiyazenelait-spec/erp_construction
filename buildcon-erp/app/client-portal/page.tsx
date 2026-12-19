@@ -6,7 +6,7 @@ import OrganizationLogo, { OrganizationName } from "@/components/OrganizationLog
 import {
   Home, CheckCircle2, FileText, CreditCard, LifeBuoy, Bot, Settings,
   LogOut, Plus, Calendar, Send, ShieldCheck, Clock, AlertCircle, X,
-  Building2, Sparkles, MapPin, ChevronRight, Filter, Layers
+  Building2, Sparkles, MapPin, ChevronRight, Filter, Layers, Star
 } from "lucide-react";
 
 interface ClientTicket {
@@ -35,6 +35,18 @@ export default function ClientPortalDashboard() {
   const [handoverTargetDate, setHandoverTargetDate] = useState("2026-12-30");
 
   const [tickets, setTickets] = useState<ClientTicket[]>([]);
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [reviewForm, setReviewForm] = useState({
+    projectId: "",
+    projectName: "",
+    overallRating: 5,
+    workmanshipRating: 5,
+    speedRating: 5,
+    transparencyRating: 5,
+    safetyRating: 5,
+    reviewText: ""
+  });
+  const [reviewStatusMsg, setReviewStatusMsg] = useState("");
   const [projects, setProjects] = useState<any[]>([]);
   const [projectFilter, setProjectFilter] = useState("All Projects");
   const [selectedDossier, setSelectedDossier] = useState<{ title: string; subtitle: string; metrics: any[]; auditNotes: string[]; actions: string[] } | null>(null);
@@ -80,8 +92,61 @@ export default function ClientPortalDashboard() {
         setTickets(data.tickets || []);
         if (data.projects) setProjects(data.projects);
       }
+      const revRes = await fetch(`http://localhost:8081/api/client-portal/reviews/org/${id}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      if (revRes.ok) {
+        const revData = await revRes.json();
+        setReviews(Array.isArray(revData) ? revData : []);
+      }
     } catch (e) {
       console.error("Client dashboard fetch failed:", e);
+    }
+  }
+
+  async function handleSubmitReview(e: React.FormEvent) {
+    e.preventDefault();
+    setReviewStatusMsg("");
+    try {
+      const token = localStorage.getItem("buildcon_token");
+      const matchedProj = projects.find(
+        (p: any) => String(p.id) === reviewForm.projectId || p.name === reviewForm.projectName
+      );
+      const payload = {
+        organizationId: orgId,
+        projectId: matchedProj?.id ?? (reviewForm.projectId ? Number(reviewForm.projectId) : null),
+        projectName: matchedProj?.name || reviewForm.projectName || unitAssigned,
+        clientName: profileName,
+        overallRating: Number(reviewForm.overallRating),
+        workmanshipRating: Number(reviewForm.workmanshipRating),
+        speedRating: Number(reviewForm.speedRating),
+        transparencyRating: Number(reviewForm.transparencyRating),
+        safetyRating: Number(reviewForm.safetyRating),
+        reviewText: reviewForm.reviewText
+      };
+      const res = await fetch("http://localhost:8081/api/client-portal/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        setReviewStatusMsg("Review submitted! It is now visible in Chairman Client Directory 360°.");
+        setReviewForm({
+          projectId: "",
+          projectName: "",
+          overallRating: 5,
+          workmanshipRating: 5,
+          speedRating: 5,
+          transparencyRating: 5,
+          safetyRating: 5,
+          reviewText: ""
+        });
+        fetchDashboard(orgId);
+      } else {
+        setReviewStatusMsg("Failed to submit review. Please try again.");
+      }
+    } catch {
+      setReviewStatusMsg("Backend server down. Please try again.");
     }
   }
 
@@ -160,6 +225,7 @@ export default function ClientPortalDashboard() {
               { name: "Construction Stages", icon: CheckCircle2 },
               { name: "Invoices & Payments", icon: CreditCard },
               { name: "Snag & Warranty (DLP)", icon: LifeBuoy },
+              { name: "Reviews & Feedback", icon: Star },
               { name: "AI Concierge", icon: Bot },
               { name: "Settings", icon: Settings }
             ].map((tab) => {
@@ -637,6 +703,125 @@ export default function ClientPortalDashboard() {
                 >
                   Save Profile to Database
                 </button>
+              </div>
+            </div>
+          )}
+
+          {/* REVIEWS & FEEDBACK TAB */}
+          {activeTab === "Reviews & Feedback" && (
+            <div className="space-y-6">
+              <div className="bg-[#0c1427] border border-slate-800 rounded-xl p-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-base font-bold text-white flex items-center gap-2">
+                      <Star className="h-4 w-4 text-amber-400" /> Rate & Review Your Project
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Submitted reviews save directly to MySQL and appear in the Chairman Client Directory 360°.
+                    </p>
+                  </div>
+                </div>
+                {reviewStatusMsg && (
+                  <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">
+                    {reviewStatusMsg}
+                  </div>
+                )}
+                <form onSubmit={handleSubmitReview} className="space-y-4 text-xs">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-slate-400 block mb-1">Project</label>
+                      <select
+                        value={reviewForm.projectId}
+                        onChange={(e) => {
+                          const p = projects.find((x: any) => String(x.id) === e.target.value);
+                          setReviewForm({ ...reviewForm, projectId: e.target.value, projectName: p?.name || "" });
+                        }}
+                        className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
+                      >
+                        <option value="">Select Project (Optional)</option>
+                        {projects.map((p: any) => (
+                          <option key={p.id} value={p.id}>{p.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-slate-400 block mb-1">Overall Rating (1–5)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={5}
+                        step={0.1}
+                        value={reviewForm.overallRating}
+                        onChange={(e) => setReviewForm({ ...reviewForm, overallRating: Number(e.target.value) })}
+                        className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {[
+                      { key: "workmanshipRating", label: "Quality" },
+                      { key: "speedRating", label: "Speed" },
+                      { key: "transparencyRating", label: "Transparency" },
+                      { key: "safetyRating", label: "Safety" }
+                    ].map((field) => (
+                      <div key={field.key}>
+                        <label className="text-slate-400 block mb-1">{field.label} (1–5)</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={5}
+                          step={0.1}
+                          value={(reviewForm as any)[field.key]}
+                          onChange={(e) => setReviewForm({ ...reviewForm, [field.key]: Number(e.target.value) })}
+                          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div>
+                    <label className="text-slate-400 block mb-1">Review Feedback</label>
+                    <textarea
+                      required
+                      rows={3}
+                      placeholder="Share feedback on construction quality, speed, safety, and communication..."
+                      value={reviewForm.reviewText}
+                      onChange={(e) => setReviewForm({ ...reviewForm, reviewText: e.target.value })}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg text-xs transition"
+                  >
+                    Submit Project Review
+                  </button>
+                </form>
+              </div>
+
+              <div className="bg-[#0c1427] border border-slate-800 rounded-xl p-6 space-y-3">
+                <h3 className="text-sm font-bold text-white">Submitted Reviews ({reviews.length})</h3>
+                {reviews.length === 0 ? (
+                  <p className="text-xs text-slate-400">No project reviews submitted yet for this organization.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {reviews.map((r: any, idx: number) => (
+                      <div key={r.id || idx} className="p-4 rounded-xl bg-slate-900/70 border border-slate-800 space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-bold text-white">{r.projectName || "General Project"} — {r.clientName}</span>
+                          <span className="text-amber-400 font-mono font-bold">{r.overallRating} / 5.0 ★</span>
+                        </div>
+                        <p className="text-xs text-slate-300">&ldquo;{r.reviewText}&rdquo;</p>
+                        <div className="text-[11px] text-slate-400 flex flex-wrap gap-3 font-mono">
+                          <span>Quality: {r.workmanshipRating}★</span>
+                          <span>Speed: {r.speedRating}★</span>
+                          <span>Transparency: {r.transparencyRating}★</span>
+                          <span>Safety: {r.safetyRating}★</span>
+                          <span className="ml-auto">{r.reviewDate}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
